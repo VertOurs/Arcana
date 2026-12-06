@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Packaging
+*.rpm
+rpmbuild/
+
+# Local Claude Code settings (personal, never shared)
+.claude/settings.local.json
+
+# Editors
+.idea/
+.vscode/
+*.swp

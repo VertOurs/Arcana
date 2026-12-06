@@ -1,0 +1,15 @@
+# Control files (gitignore-like patterns, "dir/**" for a whole folder).
+# The agent may create them on a branch during milestone 0.
+# As soon as a file exists on origin/main, only Raf changes it.
+scripts/check.sh
+scripts/checks/**
+.githooks/**
+.github/workflows/**
+ruff.toml
+.ruff.toml
+mypy.ini
+.mypy.ini
+pyrightconfig.json
+pytest.ini
+.coveragerc
+.pre-commit-config.yaml
