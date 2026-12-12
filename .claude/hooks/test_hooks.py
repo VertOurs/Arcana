@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Tests for the safeguard hooks. Run: python3 -m pytest .claude/hooks -q"""
 
 from __future__ import annotations

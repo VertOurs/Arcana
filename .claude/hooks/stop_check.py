@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Stop hook: Claude may not end its turn while scripts/check.sh is red.
 
 * Skips when scripts/check.sh does not exist yet (start of milestone 0).

@@ -15,8 +15,8 @@ Each milestone: one branch, one pull request, merged by Raf.
 A project that does almost nothing, with every safeguard working.
 
 1. Verified facts in `docs/DEPENDENCIES.md`: Python, PySide6 and Qt versions in Mageia 10, package names of the needed PySide6 modules (core, gui, qml, quick, quick controls), licence of each dependency, Mageia 10 container image tag.
-2. `pyproject.toml` (metadata and dependencies only), `src/` layout: `src/ccm/core/` (no Qt import, enforced by a test), `src/ccm/ui/` (QML and the Python bridge), entry point `ccm`.
-3. Tool settings in their own files: `ruff.toml`, `mypy.ini` (strict), `pytest.ini`, `.coveragerc` (branch coverage, 100 % on `src/ccm/core`). These tools exclude `.claude/`.
+2. `pyproject.toml` (metadata and dependencies only), `src/` layout: `src/cca/core/` (no Qt import, enforced by a test), `src/cca/ui/` (QML and the Python bridge), entry point `cca`.
+3. Tool settings in their own files: `ruff.toml`, `mypy.ini` (strict), `pytest.ini`, `.coveragerc` (branch coverage, 100 % on `src/cca/core`). These tools exclude `.claude/`.
 4. `scripts/check.sh`, the single source of truth, under 2 minutes: format check, lint, strict typing, tests with coverage, qmllint when available, translations up to date, `python3 -m pytest .claude/hooks -q`, and `python3 .claude/hooks/guard.py --ci-diff origin/main` when `origin/main` exists. Helpers it calls live in `scripts/checks/`.
 5. `scripts/dev-setup.sh` (idempotent): virtual environment, development dependencies, `git config core.hooksPath .githooks`. `.githooks/pre-commit` runs `scripts/check.sh`.
 6. `.github/workflows/ci.yml` on every pull request and on `main`, with `fetch-depth: 0`:
@@ -41,7 +41,7 @@ Ugly is fine, it must work from end to end.
 
 ## M2 Full catalog
 
-1. `docs/INVENTORY.md`: every entry of the current control center (from its official sources), the tool behind it, and the decision: keep, replace with a neutral widely supported tool, or one tool per desktop, with the reason. No rewriting.
+1. `docs/INVENTORY.md` already holds Raf's decisions. Complete it from the official sources of the current control center: every entry, the tool behind it, the verified command and Mageia package. For an entry Raf has not decided: keep, replace with a neutral widely supported tool, or one tool per desktop, with the reason, marked "proposed". No rewriting.
 2. The full catalog, with a test that validates every entry.
 
 ## M3 Polish

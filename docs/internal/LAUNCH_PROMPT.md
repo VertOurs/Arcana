@@ -3,7 +3,7 @@
 ## 1. Premier lancement (jalon 0)
 
 ```
-# Nouveau CCM (nom de code ccm) : construction en autonomie, niveau vitrine dès le jour 1
+# CCA (Centre de Contrôle Alternatif, dépôt ccm) : construction en autonomie, niveau vitrine dès le jour 1
 
 Tu travailles seul sur ce dépôt. Le cadrage est déjà fait : lis dans l'ordre CLAUDE.md, docs/SPEC.md, docs/adr/, ROADMAP.md et docs/internal/STATE.md. Ces fichiers font foi, ce message ne les remplace pas.
 

@@ -1,6 +1,6 @@
-# Specification: ccm, a new control center for Mageia
+# Specification: CCA, a new control center for Mageia
 
-Working name: `ccm` (final name to be decided by Raf).
+Name: CCA, for "Centre de Contrôle Alternatif" (Raf, December 2026). The name avoids the word "Mageia" because the project is unofficial. Python package and command: `cca`. The repository keeps the name `ccm`.
 
 ## Goal
 
@@ -23,12 +23,14 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 4. No duplication of the desktop's own settings.
 5. Native windows only, no web interface.
 6. Data-driven: adding or replacing a tool means editing the catalog, not the code.
+7. A retired tool keeps its entry: the entry opens the matching setting of the current desktop, or the replacement tool. Tools that do not work are removed clearly.
 
 ## Scope of version 1 (the launcher)
 
 - A catalog of entries (tool, category, name, icon, command, desktop-specific alternatives, Mageia package) stored in a data file.
+- The catalog follows Raf's tool decisions in `docs/INVENTORY.md`.
 - A window showing entries by category, with a search field.
-- Only tools actually installed are shown as launchable; a missing tool can show which Mageia package provides it.
+- A missing tool is never hidden: its entry offers to install the Mageia package that provides it, as the current control center does (its `progs.conf` mechanism; check it on the official sources). The installation goes through Mageia's own tools, which ask for privileges themselves.
 - The right alternative is picked for the current desktop.
 - Launching a tool starts it as a separate process; launch errors are shown clearly.
 - Full keyboard navigation, screen reader labels, light and dark themes, HiDPI.
@@ -37,11 +39,12 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 ## Out of scope for version 1
 
-- Rewriting any tool, including the drak* tools.
+- Rewriting any tool, including the drak* tools (planned rewrites after version 1 are listed in `docs/INVENTORY.md`).
 - The installer.
 - Matching GTK and Qt themes (important, but a separate project).
-- A software store replacing rpmdrake (idea not decided).
+- A software store replacing rpmdrake (separate project, not decided).
 - Any web interface (Cockpit was ruled out).
+- A desktop layout switcher (idea, not decided).
 
 ## Definition of done for version 1
 
@@ -53,5 +56,5 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 ## Open questions
 
-- Final name.
-- For each current control center entry: keep, replace by a neutral tool, or one tool per desktop (inventory in milestone M2).
+- Commands and Mageia package names of every entry in `docs/INVENTORY.md` (verified in milestone M2).
+- Entries of the current control center that `docs/INVENTORY.md` does not decide yet (milestone M2 proposes a conservative choice, marked "proposed").

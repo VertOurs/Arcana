@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-2.0-or-later
 """SessionStart hook: puts the resume point in Claude's context.
 
 Plain stdout of a SessionStart hook is added to Claude's context.
