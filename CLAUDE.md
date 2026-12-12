@@ -61,6 +61,21 @@ When you stop: summary in 5 lines at most, what Raf must check, and ONE action f
 
 Code, comments, commits, pull requests and documentation: English. Messages to Raf in the session: French, short, no em dash (use parentheses or a colon).
 
+## État central (Tour de contrôle)
+
+L'état de ce dépôt est suivi dans le dépôt GitHub privé VertOurs/etats-projets,
+fichier `claude/etat-CCA.md`. Règles : le `CLAUDE.md` de ce dépôt-là.
+
+À la fin de chaque grosse séance, et quand je dis « synchro » :
+1. Si VertOurs/etats-projets est accessible, ou peut être ajouté à la session
+   avec accès en écriture : mets l'état à jour selon ses règles, puis committe
+   sur son `main` avec le message `etat(CCA): synchro du AAAA-MM-JJ`.
+   Ce commit ne touche que etats-projets, jamais ce dépôt-ci.
+2. Sinon : donne-moi le fichier complet dans un bloc de code.
+
+Pour le détail, renvoie au `docs/internal/STATE.md` de ce dépôt s'il existe,
+sans le recopier.
+
 ## Traps to report as soon as you see them
 
 - Endless framing: documents without running code.
