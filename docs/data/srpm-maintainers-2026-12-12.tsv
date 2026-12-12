@@ -1,0 +1,47 @@
+srpm	mga10	cauldron	maintainer	unmaintained
+timeshift	core/release	core	joequant	
+firewalld	core/release	core	neoclust	
+networkmanager	core/release	core	nobody	yes
+networkmanager-applet	core/release	core	nobody	yes
+networkmanager-openvpn	core/release	core	nobody	yes
+networkmanager-vpnc	core/release	core	nobody	yes
+networkmanager-openconnect	core/release	core	nobody	yes
+networkmanager-l2tp	core/release	core	nobody	yes
+networkmanager-pptp	core/release	core	nobody	yes
+networkmanager-strongswan	core/release	core	daviddavid	
+networkmanager-libreswan	core/release	core	nobody	yes
+networkmanager-fortisslvpn	core/release	core	daviddavid	
+networkmanager-ssh	core/release	core	daviddavid	
+wireguard-tools	core/release	core	nobody	yes
+upower	core/release,core/updates	core	nobody	yes
+sssd	core/release	core	nobody	yes
+realmd	absent	absent	?	
+sddm	core/release	core	neoclust	
+timekpr-next	absent	absent	?	
+systemdgenie	core/release	core	daviddavid	
+font-manager	absent	absent	?	
+gnome-font-viewer	core/release	core	nobody	yes
+cabextract	core/release	core	nobody	yes
+ksystemlog	core/release	core	neoclust	
+gnome-logs	core/release	core	nobody	yes
+system-config-printer	core/release,core/updates	core	neoclust	
+print-manager	core/release	core	neoclust	
+gearlever	absent	absent	?	
+k3b	core/release	core	neoclust	
+brasero	core/release	core	nobody	yes
+xfburn	core/release	core	nobody	yes
+pipewire	core/release,core/updates	core	tv	
+gparted	core/release	core	nobody	yes
+sane-airscan	core/release	core	julien	
+msec	core/release	core	nobody	yes
+drakxtools	core/release,core/updates	core	tv	
+drakx-net	core/release,core/updates	core	tv	
+drakx-kbd-mouse-x11	core/release,core/updates	core	tv	
+userdrake	core/release,core/updates	core	nobody	yes
+rpmdrake	core/release,core/updates	core	tv	
+mgaonline	core/release,core/updates	core	nobody	yes
+drakconf	core/release,core/updates	core	tv	
+drakguard	core/release	core	nobody	yes
+draksnapshot	core/release,core/updates	core	tv	
+drakwizard	core/release,core/updates	core	tv	
+drak3d	core/release,core/updates	core	nobody	yes

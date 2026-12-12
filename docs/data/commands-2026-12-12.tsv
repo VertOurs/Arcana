@@ -1,0 +1,46 @@
+command	path	subpackage	source_package	installed
+msecgui	/usr/sbin/msecgui	msec-gui	msec	yes
+harddrake2	/usr/sbin/harddrake2	harddrake-ui	drakxtools	yes
+drakboot	/usr/bin/drakboot	drakxtools-curses	drakxtools	yes
+drakclock	/usr/bin/drakclock	drakxtools	drakxtools	yes
+localedrake	/usr/bin/localedrake	drakxtools-curses	drakxtools	yes
+drakproxy	/usr/bin/drakproxy	drakx-net-text	drakx-net	yes
+userdrake	/usr/bin/userdrake	userdrake	userdrake	yes
+XFdrake	/usr/bin/XFdrake	drakx-kbd-mouse-x11	drakx-kbd-mouse-x11	yes
+diskdrake	/usr/sbin/diskdrake	drakxtools-curses	drakxtools	yes
+scannerdrake	/usr/sbin/scannerdrake	drakxtools-curses	drakxtools	yes
+printerdrake		not_found		
+drakfont	/usr/bin/drakfont	drakxtools	drakxtools	yes
+drakxservices	/usr/bin/drakxservices	drakxtools-curses	drakxtools	yes
+draknetcenter	/usr/bin/draknetcenter	drakx-net	drakx-net	yes
+drakconnect	/usr/bin/drakconnect	drakx-net-text	drakx-net	yes
+drakfirewall	/usr/bin/drakfirewall	drakx-net-text	drakx-net	yes
+drakinvictus	/usr/bin/drakinvictus	drakx-net-text	drakx-net	yes
+drakgw	/usr/bin/drakgw	drakx-net-text	drakx-net	yes
+drakups	/usr/bin/drakups	drakxtools	drakxtools	yes
+drakauth	/usr/bin/drakauth	drakxtools-curses	drakxtools	yes
+drakedm	/usr/sbin/drakedm	drakxtools-curses	drakxtools	yes
+drakautologin	/usr/bin/drakautologin	drakxtools	drakxtools	yes
+drakguard	/usr/sbin/drakguard	drakguard	drakguard	yes
+logdrake	/usr/bin/logdrake	drakxtools	drakxtools	yes
+draksambashare	/usr/bin/draksambashare	drakx-net	drakx-net	yes
+draknfs	/usr/bin/draknfs	drakx-net	drakx-net	yes
+draksec	/usr/bin/draksec	drakxtools	drakxtools	yes
+drakhosts	/usr/bin/drakhosts	drakx-net	drakx-net	yes
+transfugdrake	/usr/sbin/transfugdrake	transfugdrake	transfugdrake	yes
+drakbug	/usr/bin/drakbug	drakxtools	drakxtools	yes
+draksound	/usr/sbin/draksound	drakxtools-curses	drakxtools	yes
+drak3d	/usr/bin/drak3d	drak3d	drak3d	yes
+keyboarddrake	/usr/bin/keyboarddrake	drakx-kbd-mouse-x11	drakx-kbd-mouse-x11	yes
+mousedrake	/usr/bin/mousedrake	drakx-kbd-mouse-x11	drakx-kbd-mouse-x11	yes
+drakwizard		drakwizard-base	drakwizard	no
+draksnapshot		not_found		
+draknetprofile	/usr/bin/draknetprofile	drakx-net	drakx-net	yes
+drakvpn	/usr/bin/drakvpn	drakx-net-text	drakx-net	yes
+lspcidrake	/usr/bin/lspcidrake	ldetect	ldetect	yes
+lsnetdrake	/usr/bin/lsnetdrake	drakxtools-backend	drakxtools	yes
+drakconf	/usr/bin/drakconf	drakconf	drakconf	yes
+drakrpm-edit-media	/usr/bin/drakrpm-edit-media	rpmdrake	rpmdrake	yes
+rpmdrake	/usr/bin/rpmdrake	rpmdrake	rpmdrake	yes
+mgaapplet	/usr/bin/mgaapplet	mgaonline	mgaonline	yes
+drakkeyboard	/usr/bin/drakkeyboard	drakx-kbd-mouse-x11	drakx-kbd-mouse-x11	yes
