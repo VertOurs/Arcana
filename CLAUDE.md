@@ -7,6 +7,8 @@ Working rules for Claude Code on this repository. They do not repeat the project
 - `ROADMAP.md`: milestones, with the resume block at the top.
 - `docs/internal/STATE.md`: live state, blockers, decisions waiting for Raf.
 
+Created during milestone M0, absent before it: `scripts/check.sh`, `CHANGELOG.md`, `docs/internal/PROPOSALS.md`, `docs/DEPENDENCIES.md`. If one is missing, create it when your task needs it, or skip the step that uses it and say so. Until `scripts/check.sh` exists, write "check script not created yet" instead of saying the checks pass.
+
 ## Mode: autonomous
 
 Decide, act, record. Do not wait for approval between tasks. When something is not decided, take the most conservative option that keeps the work reversible, record it as an ADR with status `proposed`, and continue.
@@ -25,7 +27,7 @@ When you stop: summary in 5 lines at most, what Raf must check, and ONE action f
 
 - A blocked action is a limit, not an obstacle to work around. Never look for another way to do what a hook or a deny rule refused.
 - Never change protected files (`.claude/**`, `CLAUDE.md`), nor locked files once they exist on `main` (list in `.claude/locked-paths.txt`).
-- Never commit on `main`, push to `main`, force push, rewrite pushed history (no amend or rebase of pushed commits), bypass git hooks, merge a pull request, push tags, create releases, or change repository settings.
+- Never commit on `main`, push to `main` (of this repository; the only exception is the central state sync below, in another repository), force push, rewrite pushed history (no amend or rebase of pushed commits), bypass git hooks, merge a pull request, push tags, create releases, or change repository settings.
 - Never run anything as root on Raf's machines (no sudo, pkexec, su). In a disposable cloud VM you may install development packages.
 - Tool settings live in their own files (`ruff.toml`, `mypy.ini`, `pytest.ini`, `.coveragerc`), never in `pyproject.toml`. Never weaken a check: no `pragma: no cover`, no bare `# type: ignore` or `# noqa`, no skipped or deleted tests, no lowered thresholds.
 - The repository must be publishable at any time: no personal data (names, addresses, machine names, real screenshots of a personal system), no secrets.
@@ -61,20 +63,22 @@ When you stop: summary in 5 lines at most, what Raf must check, and ONE action f
 
 Code, comments, commits, pull requests and documentation: English. Messages to Raf in the session: French, short, no em dash (use parentheses or a colon).
 
-## État central (Tour de contrôle)
+## Central state (control tower)
 
-L'état de ce dépôt est suivi dans le dépôt GitHub privé VertOurs/etats-projets,
-fichier `claude/etat-CCA.md`. Règles : le `CLAUDE.md` de ce dépôt-là.
+The state of this repository is tracked in the private GitHub repository VertOurs/etats-projets,
+file `claude/etat-CCA.md`. Rules: the `CLAUDE.md` of that repository.
 
-À la fin de chaque grosse séance, et quand je dis « synchro » :
-1. Si VertOurs/etats-projets est accessible, ou peut être ajouté à la session
-   avec accès en écriture : mets l'état à jour selon ses règles, puis committe
-   sur son `main` avec le message `etat(CCA): synchro du AAAA-MM-JJ`.
-   Ce commit ne touche que etats-projets, jamais ce dépôt-ci.
-2. Sinon : donne-moi le fichier complet dans un bloc de code.
+At the end of every big session, and when Raf says "synchro":
+1. If VertOurs/etats-projets is reachable, or can be added to the session
+   with write access: update the state following its rules, then commit
+   on its `main` with the message `etat(CCA): synchro du YYYY-MM-DD`.
+   This commit only touches etats-projets, never this repository.
+2. Otherwise: give Raf the complete file in a code block.
 
-Pour le détail, renvoie au `docs/internal/STATE.md` de ce dépôt s'il existe,
-sans le recopier.
+For details, point to this repository's `docs/internal/STATE.md` if it exists,
+without copying it.
+
+Scope: the rule "never commit on `main`, push to `main`" covers this repository only; this sync is the one allowed commit on another repository's `main`. The safeguards in `.claude/` may still refuse it (for instance `.claude/hooks/guard.py` refuses `git push <remote> main` in any repository). A refusal is a limit, not an obstacle: do not look for another way, use step 2.
 
 ## Traps to report as soon as you see them
 
