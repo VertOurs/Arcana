@@ -133,6 +133,37 @@ def test_commit_on_main_blocked(repo: Path) -> None:
     assert bash(repo, "git push") is not None
 
 
+@pytest.fixture
+def other(tmp_path: Path) -> Path:
+    """Another repository, on its main branch."""
+    root = tmp_path / "other"
+    root.mkdir()
+    sh(root, "git", "init", "-q", "-b", "main")
+    return root.resolve()
+
+
+@pytest.mark.parametrize("url", ["https://github.com/VertOurs/etats-projets", "git@github.com:VertOurs/etats-projets.git"])
+def test_state_repo_main_allowed(repo: Path, other: Path, url: str) -> None:
+    sh(other, "git", "remote", "add", "origin", url)
+    assert bash(repo, f"git -C {other} commit -m x") is None
+    assert bash(repo, f"git -C {other} push origin main") is None
+    assert bash(repo, f"cd {other} && git commit -m x && git push origin main") is None
+    assert bash(repo, f"git -C {other} push") is None
+    sh(repo, "git", "switch", "-q", "main")
+    guard.current_branch.cache_clear()
+    assert bash(repo, f"git -C {other} push") is None  # even while this project is on main
+    assert bash(repo, "git push") is not None
+    assert bash(repo, f"git -C {other} push --force origin main") is not None
+    assert bash(repo, f"cd {other} && cd {repo} && git push origin main") is not None
+
+
+def test_state_repo_exception_needs_the_right_remote(repo: Path, other: Path) -> None:
+    sh(other, "git", "remote", "add", "origin", "https://github.com/VertOurs/etats-projets-fake")
+    assert bash(repo, f"git -C {other} push origin main") is not None
+    sh(repo, "git", "remote", "add", "origin", "https://github.com/VertOurs/etats-projets")
+    assert bash(repo, "git push origin main") is not None  # this project never gets the exception
+
+
 def test_protected_and_locked_files(repo: Path) -> None:
     assert edit(repo, "CLAUDE.md") is not None
     assert edit(repo, ".claude/settings.json", tool="Write") is not None

@@ -34,6 +34,9 @@ PROTECTED = (".claude/**", "CLAUDE.md", ".git/**")
 LOCKED_LIST = ".claude/locked-paths.txt"
 MAIN_REF = "origin/main"
 MAIN_NAMES = {"main", "master"}
+# The only other repository whose main branch the agent may commit and push to:
+# the private state repository (see "Central state" in CLAUDE.md).
+STATE_REPO_URL = re.compile(r"github\.com[:/]VertOurs/etats-projets(\.git)?/?$", re.IGNORECASE)
 
 SEPARATOR_CHARS = set(";&|()\n")
 WRAPPERS = {"env", "command", "builtin", "nice", "nohup", "time", "exec", "stdbuf", "ionice", "xargs"}
@@ -239,8 +242,9 @@ def check_bash(root: Path, command: str, depth: int = 0) -> None:
     if tokens is None:
         check_raw(command)
         return
+    cwd = root
     for segment in segments(tokens):
-        check_segment(root, unwrap(segment), depth)
+        cwd = check_segment(root, unwrap(segment), depth, cwd)
 
 
 def check_raw(command: str) -> None:
@@ -256,9 +260,13 @@ def check_raw(command: str) -> None:
             raise Blocked(f"Blocked ({label}). For file content, use the Write tool instead of a heredoc.")
 
 
-def check_segment(root: Path, tokens: list[str], depth: int) -> None:
+def check_segment(root: Path, tokens: list[str], depth: int, cwd: Path) -> Path:
+    """Check one command; return the working directory for the next one (follows cd)."""
     if not tokens:
-        return
+        return cwd
+    if os.path.basename(tokens[0]) == "cd":
+        target = tokens[1] if len(tokens) > 1 else "~"
+        return (cwd / Path(target).expanduser()).resolve()
     name = os.path.basename(tokens[0])
     args = tokens[1:]
     if name in PRIVILEGE:
@@ -269,11 +277,12 @@ def check_segment(root: Path, tokens: list[str], depth: int) -> None:
             check_bash(root, args[index + 1], depth + 1)
     check_writes(root, name, args)
     if name == "git":
-        check_git(root, args)
+        check_git(root, args, cwd)
     elif name == "gh":
         check_gh(args)
     elif name == "rm":
         check_rm(root, args)
+    return cwd
 
 
 def check_writes(root: Path, name: str, args: list[str]) -> None:
@@ -315,17 +324,44 @@ def current_branch(root: Path) -> str:
     return git(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
 
 
-def check_git(root: Path, args: list[str]) -> None:
+def git_dir(args: list[str], cwd: Path) -> Path:
+    """Directory a git command runs in: the last -C option, else the current directory."""
+    directory = cwd
+    index = 0
+    while index < len(args) and args[index].startswith("-"):
+        if args[index] == "-C" and index + 1 < len(args):
+            directory = (directory / Path(args[index + 1]).expanduser()).resolve()
+        if args[index] in {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}:
+            index += 1
+        index += 1
+    return directory
+
+
+def top_level(directory: Path) -> str:
+    return git(directory, "rev-parse", "--show-toplevel").stdout.strip()
+
+
+def is_state_repo(root: Path, directory: Path, remote: str = "origin") -> bool:
+    """True when directory is a clone of the state repository, outside this project."""
+    here = top_level(directory)
+    if not here or here == top_level(root):
+        return False
+    url = remote if "/" in remote else git(directory, "remote", "get-url", remote).stdout.strip()
+    return bool(STATE_REPO_URL.search(url))
+
+
+def check_git(root: Path, args: list[str], cwd: Path | None = None) -> None:
     sub, rest = git_subcommand(args)
+    directory = git_dir(args, cwd or root)
     if any("hookspath" in token.lower() for token in args):
         check_hooks_path(sub, rest)
     if sub == "commit":
-        if current_branch(root) in MAIN_NAMES:
+        if current_branch(root) in MAIN_NAMES and not is_state_repo(root, directory):
             raise Blocked("Never commit on main: create a branch first (git switch -c <name>).")
         if any("n" in short_flags(token, "mFCct") for token in rest):
             raise Blocked("git commit -n skips the hooks. Fix what the hook reports instead.")
     elif sub == "push":
-        check_push(root, rest)
+        check_push(root, rest, directory)
     elif sub == "reset" and "--hard" in rest:
         raise Blocked("git reset --hard can destroy work. Use git stash or a new branch instead.")
     elif sub == "clean" and not ({"-n", "--dry-run"} & set(rest)):
@@ -358,7 +394,7 @@ def check_git_config(rest: list[str]) -> None:
             raise Blocked("The git identity is set by the environment: do not change it.")
 
 
-def check_push(root: Path, rest: list[str]) -> None:
+def check_push(root: Path, rest: list[str], directory: Path | None = None) -> None:
     forbidden = {
         "--force",
         "--force-with-lease",
@@ -385,7 +421,9 @@ def check_push(root: Path, rest: list[str]) -> None:
             raise Blocked("Force or delete pushes are not allowed.")
         if not token.startswith("-"):
             positional.append(token)
-    on_main = current_branch(root) in MAIN_NAMES
+    remote = positional[0] if positional else "origin"
+    state_repo = directory is not None and is_state_repo(root, directory, remote)
+    on_main = current_branch(root) in MAIN_NAMES and not state_repo
     refspecs = positional[1:]
     if not refspecs and on_main:
         raise Blocked("You are on main: push your own branch instead. Raf merges into main.")
@@ -394,7 +432,7 @@ def check_push(root: Path, rest: list[str]) -> None:
         target = target.removeprefix("refs/heads/")
         if spec.startswith(("+", ":")) or spec.startswith("refs/tags/") or target.startswith("refs/tags/"):
             raise Blocked(f"git push {spec}: force, delete and tag pushes are not allowed.")
-        if target in MAIN_NAMES or (spec == "HEAD" and on_main):
+        if (target in MAIN_NAMES and not state_repo) or (spec == "HEAD" and on_main):
             raise Blocked("Never push to main: push your branch and open a pull request.")
 
 
