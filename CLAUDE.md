@@ -32,6 +32,12 @@ When you stop: summary in 5 lines at most, what Raf must check, and ONE action f
 - Tool settings live in their own files (`ruff.toml`, `mypy.ini`, `pytest.ini`, `.coveragerc`), never in `pyproject.toml`. Never weaken a check: no `pragma: no cover`, no bare `# type: ignore` or `# noqa`, no skipped or deleted tests, no lowered thresholds.
 - The repository must be publishable at any time: no personal data (names, addresses, machine names, real screenshots of a personal system), no secrets.
 
+## Licences and reuse (Raf's safeguard, checked before every commit and in every review)
+
+1. Never copy-paste, adapt or translate line by line the code of another project (other control centers or settings tools, examples found online, any language). Take the idea, then write your own code.
+2. Outside code or data may enter only under a licence compatible with GPL-2.0-or-later, the licence of this project, without changing it: GPL-2.0-or-later, LGPL-2.1-or-later, MIT, BSD, CC0. Never GPL-3.0 (only or or-later), AGPL, Apache-2.0, GPL-2.0-only, a licence you cannot identify, or no licence. Check the licence in the source repository on the day, before taking anything; if you cannot check it, take nothing. Keep the attribution and copyright lines and the SPDX header. Runtime dependencies from the Mageia repositories are not copied code: they follow `docs/DEPENDENCIES.md`.
+3. Every reuse is declared in the pull request description: source (URL and commit or tag), licence, and what was taken. A pull request without that section takes nothing from outside.
+
 ## Product rules (Raf's decisions, non-negotiable)
 
 - Target: Mageia 10 only. The installer is out of scope.
