@@ -77,6 +77,14 @@ def edit(root: Path, rel: str, text: str = "x", tool: str = "Edit") -> str | Non
         "gh repo edit --visibility public",
         "gh release create v1",
         "gh api -X PUT repos/x/y/branches/main/protection",
+        "gh api -XDELETE repos/x/y/git/refs/heads/z",
+        "gh api -iXDELETE repos/x/y/git/refs/heads/z",
+        "gh api repos/x/y/issues -ftitle=z",
+        "gh api --method=PATCH repos/x/y",
+        "gh api repos/x/y \\\n  -X DELETE",
+        "gh pr \\\n  merge 3",
+        "git push \\\n  --force origin feature",
+        "cat <<'EOF'\ndon't\nEOF\ngh api -X DELETE repos/x/y",
         "sudo urpmi foo",
         "FOO=1 env pkexec drakconf",
         "bash -c 'git push --force'",
@@ -114,6 +122,9 @@ def test_bash_blocked(repo: Path, command: str) -> None:
         "git checkout main",
         "gh pr create --draft --title x --body y",
         "gh api repos/x/y/actions/runs",
+        "gh api 'repos/x/y/actions/runs?per_page=5' --jq '.workflow_runs[].name'",
+        "gh api -q.total_count repos/x/y/actions/runs",
+        "gh api \\\n  repos/x/y/actions/runs",
         "bash scripts/check.sh",
         "cat CLAUDE.md",
         "rm -rf build dist",
@@ -125,6 +136,62 @@ def test_bash_blocked(repo: Path, command: str) -> None:
 )
 def test_bash_allowed(repo: Path, command: str) -> None:
     assert bash(repo, command) is None
+
+
+PULLS = "gh api repos/VertOurs/ccm/pulls"
+PULL_REFS = "-f head=milestone/m0-foundation -f base=main"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"{PULLS} -f title='feat: add x (M0)' {PULL_REFS} -F body=@/tmp/body.md -F draft=true",
+        f"{PULLS} -X POST -f title=x {PULL_REFS} -f body='it works; $5 & more' --jq .html_url",
+        f"{PULLS} --method=POST --raw-field title=x {PULL_REFS} --field body=y | tail -1",
+        f"gh api -XPOST /repos/vertours/ccm/pulls -ftitle=x {PULL_REFS}",
+        f"{PULLS} \\\n  -f title=x \\\n  {PULL_REFS}",
+        f"{PULLS} -f title=x -f head=milestone/m2-catalog -f base=milestone/m1-launcher",
+    ],
+)
+def test_pull_request_creation_allowed(repo: Path, command: str) -> None:
+    assert bash(repo, command) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # another repository, another address
+        f"gh api repos/VertOurs/other/pulls -f title=x {PULL_REFS}",
+        f"gh api repos/VertOurs/ccm/pulls/7 -f title=x {PULL_REFS}",
+        f"gh api repos/VertOurs/ccm/pulls/7/merge -X PUT -f title=x {PULL_REFS}",
+        f"gh api repos/VertOurs/ccm/issues -f title=x {PULL_REFS}",
+        f"gh api repos/VertOurs/ccm/pulls/../git/refs -f title=x {PULL_REFS}",
+        f"gh api 'repos/{{owner}}/{{repo}}/pulls' -f title=x {PULL_REFS}",
+        f"{PULLS} repos/VertOurs/ccm/issues -f title=x {PULL_REFS}",
+        f"gh api graphql -f query=x -f title=x {PULL_REFS}",
+        # another method, another option
+        f"{PULLS} -X PATCH -f title=x {PULL_REFS}",
+        f"{PULLS} -XDELETE -f title=x {PULL_REFS}",
+        f"{PULLS} -X POST -X DELETE -f title=x {PULL_REFS}",
+        f"{PULLS} --input body.json -f title=x {PULL_REFS}",
+        f"{PULLS} --hostname example.org -f title=x {PULL_REFS}",
+        f"{PULLS} -H 'X-HTTP-Method-Override: DELETE' -f title=x {PULL_REFS}",
+        # missing, unknown, repeated or disguised fields
+        f"{PULLS} {PULL_REFS}",
+        f"{PULLS} -f title=x -f head=feature",
+        f"{PULLS} -f title=x {PULL_REFS} -f base=main",
+        f"{PULLS} -f title=x {PULL_REFS} -F issue=3",
+        f"{PULLS} -f title=x -f head=main -f base=main",
+        f"{PULLS} -f title=x -f head=someone:feature -f base=main",
+        f"{PULLS} -f title=x -f head=$BRANCH -f base=main",
+        f"{PULLS} -f title=x -F head=@/tmp/name -f base=main",
+        f"{PULLS} -f title=x -f head=feature -f base=other",
+        # a second command after a valid one
+        f"{PULLS} -f title=x {PULL_REFS} && gh api -X PUT repos/VertOurs/ccm/pulls/8/merge",
+    ],
+)
+def test_other_api_writes_blocked(repo: Path, command: str) -> None:
+    assert bash(repo, command) is not None
 
 
 def test_commit_on_main_blocked(repo: Path) -> None:

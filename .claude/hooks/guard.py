@@ -37,8 +37,18 @@ MAIN_NAMES = {"main", "master"}
 # The only other repository whose main branch the agent may commit and push to:
 # the private state repository (see "Central state" in CLAUDE.md).
 STATE_REPO_URL = re.compile(r"github\.com[:/]VertOurs/etats-projets(\.git)?/?$", re.IGNORECASE)
+# The only write allowed through gh api: creating a pull request on this
+# repository (gh pr create does not work in Claude Code cloud sessions).
+PULLS_ENDPOINT = re.compile(r"/?repos/VertOurs/ccm/pulls", re.IGNORECASE)
+PULL_FIELDS = {"title", "head", "base", "body", "draft"}
+PULL_COMMAND = (
+    "gh api repos/VertOurs/ccm/pulls -f title='...' -f head=<your branch> -f base=main "
+    "-F body=@<file> [-F draft=true] [--jq .html_url]"
+)
 
 SEPARATOR_CHARS = set(";&|()\n")
+# A backslash before a line break: the shell joins the two lines.
+CONTINUATION = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
 WRAPPERS = {"env", "command", "builtin", "nice", "nohup", "time", "exec", "stdbuf", "ionice", "xargs"}
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
 PRIVILEGE = {"sudo", "su", "pkexec", "doas", "run0"}
@@ -234,6 +244,7 @@ def short_flags(token: str, with_value: str = "") -> set[str]:
 
 
 def check_bash(root: Path, command: str, depth: int = 0) -> None:
+    command = CONTINUATION.sub(r"\1", command)
     if "--no-verify" in command:
         raise Blocked("Never bypass git hooks (--no-verify). Fix what the hook reports instead.")
     if HOOKS_PATH_RAW.search(command):
@@ -254,6 +265,7 @@ def check_raw(command: str) -> None:
         r"\bgit\b[^\n]*\breset\b[^\n]*--hard": "git reset --hard",
         r"(^|[\s;&|(])(sudo|pkexec|doas|run0)\s": "privilege escalation",
         r"\bgh\s+pr\s+merge\b": "merging a pull request",
+        r"\bgh\s+api\b[^\n]*\s(-i?[XfF]|--(method|field|raw-field|input)\b)": "gh api write",
     }
     for pattern, label in patterns.items():
         if re.search(pattern, command):
@@ -453,9 +465,56 @@ def check_gh(args: list[str]) -> None:
     if (group, action) in denied or group in {"release", "secret", "variable", "ruleset", "auth"}:
         raise Blocked(f"gh {group} {action} is Raf's call, not the agent's.")
     if group == "api":
-        writes = {"-X", "--method", "-f", "-F", "--field", "--raw-field", "--input"}
-        if any(token.split("=", 1)[0] in writes for token in args[1:]):
-            raise Blocked("gh api is read-only for the agent (GET requests only).")
+        if any(is_api_write(token) for token in args[1:]):
+            problem = pull_creation_problem(args[1:])
+            if problem:
+                raise Blocked(
+                    "gh api is read-only for the agent, except to create a pull request on this "
+                    f"repository, written exactly like this: {PULL_COMMAND}. Here: {problem}."
+                )
+
+
+def is_api_write(token: str) -> bool:
+    """True for an option of gh api that changes the method or sends data (-X PUT, -XPUT, -ftitle=x)."""
+    if token.split("=", 1)[0] in {"--method", "--field", "--raw-field", "--input"}:
+        return True
+    return bool({"X", "f", "F"} & short_flags(token, "XfFHpqt"))
+
+
+def pull_creation_problem(args: list[str]) -> str | None:
+    """Why these gh api arguments are not the plain creation of a pull request here (None if they are)."""
+    endpoints: list[str] = []
+    fields: dict[str, str] = {}
+    tokens = iter(args)
+    for token in tokens:
+        if token.startswith("--"):
+            option, _, value = token.partition("=")
+        elif token.startswith("-"):
+            option, value = token[:2], token[2:]
+        else:
+            endpoints.append(token)
+            continue
+        value = value or next(tokens, "")
+        if option in {"-X", "--method"}:
+            if value != "POST":
+                return f"method {value or 'missing'}"
+        elif option in {"-f", "-F", "--field", "--raw-field"}:
+            name, _, content = value.partition("=")
+            if name not in PULL_FIELDS or name in fields:
+                return f"field {name or 'missing'} is unknown or repeated"
+            fields[name] = content
+        elif option not in {"-q", "--jq"}:
+            return f"option {option}"
+    if len(endpoints) != 1 or not PULLS_ENDPOINT.fullmatch(endpoints[0]):
+        return "the address must be repos/VertOurs/ccm/pulls, with nothing else around it"
+    if not fields.get("title"):
+        return "field title is missing"
+    head, base = fields.get("head", ""), fields.get("base", "")
+    if not re.fullmatch(r"[\w./-]+", head) or head in MAIN_NAMES:
+        return "head must be the plain name of your branch"
+    if not re.fullmatch(r"main|milestone/[\w.-]+", base):
+        return "base must be main or a milestone/ branch"
+    return None
 
 
 def check_rm(root: Path, args: list[str]) -> None:
