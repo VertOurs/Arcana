@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Packages installed in the Debian container of the CI job "check".
+
+appstream
+desktop-file-utils
+gettext
+shellcheck
+
+# Libraries that PySide6 from PyPI expects on the system
+libdbus-1-3
+libegl1
+libfontconfig1
+libgl1
+libglib2.0-0
+libxkbcommon0

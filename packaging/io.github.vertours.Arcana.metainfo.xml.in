@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<!-- AppStream asks for a permissive licence for this file. Arcana itself is GPL-2.0-or-later. -->
+<component type="desktop-application">
+  <id>io.github.vertours.Arcana</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <name translate="no">Arcana</name>
+  <summary>Find and open the settings of Mageia</summary>
+  <description>
+    <p>Arcana gathers the system settings of Mageia in one window. It does not replace the tools: it finds them and opens them.</p>
+    <p>Arcana is an unofficial project, not made by Mageia.</p>
+  </description>
+  <developer id="io.github.vertours">
+    <name translate="no">VertOurs</name>
+  </developer>
+  <icon type="stock">preferences-system</icon>
+  <categories>
+    <category>Settings</category>
+  </categories>
+  <launchable type="desktop-id">io.github.vertours.Arcana.desktop</launchable>
+  <url type="homepage">https://github.com/VertOurs/ccm</url>
+  <url type="bugtracker">https://github.com/VertOurs/ccm/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

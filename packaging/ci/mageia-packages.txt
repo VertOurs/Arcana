@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Packages installed in the Mageia 10 container that runs the tests and builds the RPM.
+# The container that proves the RPM installs none of them: only the RPM and what it asks for.
+
+# To run Arcana (same list as the Requires of packaging/arcana.spec)
+kirigami
+python3-pyside6-core
+python3-pyside6-gui
+python3-pyside6-network
+python3-pyside6-opengl
+python3-pyside6-qml
+python3-pyside6-quick
+python3-pyside6-quickcontrols2
+qqc2-desktop-style
+qtdeclarative6
+
+# To run the tests
+gettext
+python3-pytest
+
+# To build and check the RPM (same list as the BuildRequires of packaging/arcana.spec)
+appstream
+desktop-file-utils
+pyproject-rpm-macros
+python3-devel
+python3-setuptools
+python3-wheel
+rpm-build
+rpm-mageia-setup-build
+rpmlint

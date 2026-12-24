@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+[run]
+branch = True
+source = src/arcana/core
+
+[report]
+fail_under = 100
+show_missing = True
+skip_covered = True
+exclude_also =
+    if TYPE_CHECKING:

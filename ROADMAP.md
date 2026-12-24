@@ -1,11 +1,11 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-23)
+**Resume** (updated 2026-12-24)
 
-- Current milestone: M0 Foundation, not started.
-- Next action: verify on official Mageia sources the versions and package names of Python 3, PySide6, Qt 6, Kirigami and qqc2-desktop-style in Mageia 10, and the Mageia 10 container tag; record them in `docs/DEPENDENCIES.md`.
-- Blockers: the agent cannot open pull requests from a cloud session (`docs/internal/PROPOSALS.md`, point 1); Raf opens them.
+- Current milestone: M0 Foundation, finished on `milestone/m0-foundation`. Stop point: waiting for Raf's review and merge.
+- Next action: Raf follows "M0 review" in `docs/internal/STATE.md`, then merges. After that: M1, on a new branch.
+- Blockers: none.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by Raf.
@@ -59,7 +59,7 @@ The first usable version: a launcher in the style of the current control center 
 
 ## After version 1 (ideas, not scheduled)
 
-Raf's ideas of 2026-12-18.
+Raf's ideas of 2026-12-18, unless a line gives another date.
 
 Version 2 or 3:
 
@@ -69,3 +69,5 @@ Later:
 
 - An "Advanced options / developers" module, off by default, that enables Nix for command-line tools (not studied).
 - "Why this tool?" bubbles in English and French, in a small separate package, loaded only if it is installed, never in the normal package.
+- A manager for NVIDIA drivers, modelled on the driver manager of Linux Mint (Raf, 2026-12-24; version not fixed; not studied).
+- An antivirus entry, of the ClamTk kind (Raf, 2026-12-24; version not fixed). Tool not chosen: the README of ClamTk says that it is no longer maintained; ClamUI (Flathub) is a candidate, not tested on Mageia.

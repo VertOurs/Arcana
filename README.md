@@ -1,9 +1,38 @@
 # Arcana
 
-Formerly CCA (Centre de Contrôle Alternatif).
+An unofficial, native control center for Mageia 10, built with Qt 6, Kirigami and Python.
 
-A modern, native control center for Mageia 10, built with Qt 6 and QML (PySide6). It gathers system settings in one window by launching existing, widely supported tools.
+Arcana gathers the system settings of Mageia in one window. It does not replace the tools: it finds them and opens them, and prefers widely used ones. It does not come from the Mageia project.
 
-Work in progress, unofficial project. See `docs/SPEC.md` and `ROADMAP.md`.
+**Status: early work.** Arcana only opens an empty window for now. The first usable version is the next milestone, see [ROADMAP.md](ROADMAP.md).
 
-Licence: GPL-2.0-or-later.
+## Try it on Mageia 10
+
+Every successful run of the [CI](https://github.com/VertOurs/ccm/actions/workflows/ci.yml) has an `arcana-rpm` file to download (a GitHub account is needed). Unzip it, then, as root, in the same folder:
+
+```bash
+dnf install ./arcana-*.noarch.rpm
+```
+
+Start `arcana` as an ordinary user, or "Arcana" in the menu. To remove it: `dnf remove arcana`, as root.
+
+## Develop
+
+You need Python 3.13 and the gettext tools. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+```bash
+bash scripts/dev-setup.sh
+bash scripts/check.sh
+```
+
+## Documents
+
+- [What we build](docs/SPEC.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Decisions](docs/adr/)
+- [Dependencies and their licences](docs/DEPENDENCIES.md)
+- [Changelog](CHANGELOG.md)
+
+## Licence
+
+GPL-2.0-or-later, see [LICENSE](LICENSE). The AppStream file is CC0-1.0, as AppStream asks for a permissive licence.

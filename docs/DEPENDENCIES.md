@@ -1,0 +1,71 @@
+# Dependencies
+
+Checked on 2026-12-24 in the official container image `mageia:10`, with `dnf repoquery` on the official Mageia 10 repositories (core/release and core/updates, x86_64). Package names and versions change only with Mageia updates: check again before relying on them.
+
+## Runtime (Mageia 10 packages)
+
+Everything the application needs at run time. The spec file `packaging/arcana.spec` asks for each of them by name.
+
+| Package | Version | Repository | Why |
+|---|---|---|---|
+| python3 | 3.13.17-1 | core/updates | The language |
+| python3-pyside6-core | 6.10.0-2 | core/release | Qt for Python: base module |
+| python3-pyside6-gui | 6.10.0-2 | core/release | The graphical application |
+| python3-pyside6-network | 6.10.0-2 | core/release | Imported by QtQml |
+| python3-pyside6-opengl | 6.10.0-2 | core/release | Imported by QtQuick |
+| python3-pyside6-qml | 6.10.0-2 | core/release | The QML engine |
+| python3-pyside6-quick | 6.10.0-2 | core/release | Qt Quick |
+| python3-pyside6-quickcontrols2 | 6.10.0-2 | core/release | Choice of the controls style |
+| qtdeclarative6 | 6.10.0-2 | core/release | QML modules, including QtQuick.Controls |
+| kirigami | 6.22.0-1 | core/release | Interface components (ADR 0007) |
+| qqc2-desktop-style | 6.22.0-1 | core/release | The `org.kde.desktop` style outside Plasma |
+
+### Traps
+
+- The Mageia packages of PySide6 do not ask for what they import: `python3-pyside6-qml` works only with `-network`, `python3-pyside6-quick` only with `-opengl`, and nothing pulls `qtdeclarative6`. Without them Arcana does not start, so our spec file asks for them.
+- `python3-pyside6-core` does not provide `python3dist(pyside6)`. The automatic dependency generator of RPM would ask for it because of `pyproject.toml`, and the package could not be installed. The spec file filters it out and names the packages instead.
+- In the container, QML errors are printed only with `QT_FORCE_STDERR_LOGGING=1`.
+- The container image has the `locales` package without its files. The CI scripts reinstall it.
+
+### Icon
+
+The desktop file and the window use the icon name `preferences-system`, from the system theme. In Mageia 10 it exists in Adwaita, Breeze, elementary-xfce, MATE and Mint-Y (checked on 2026-12-24 in the file lists of the packages).
+
+## Licences
+
+Read in the sources, not only in the RPM tags. Arcana is GPL-2.0-or-later (ADR 0002).
+
+| Dependency | RPM tag | Licence in the sources | Compatible |
+|---|---|---|---|
+| Python | Modified CNRI Open Source License | PSF-2.0 | yes |
+| PySide6 | LGPLv2+ (wrong) | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only (metadata of the PyPI package 6.10.0) | yes, thanks to "or later" (ADR 0002) |
+| Qt 6 (qtdeclarative6) | LGPLv2 or GPLv3, with exceptions | LGPL-3.0, or GPL-2.0 (Qt documentation, Qt Qml) | yes |
+| Kirigami | LGPLv2 | LGPL-2.0-or-later for most files; LGPL-2.1-or-later; LGPL-2.1-only OR LGPL-3.0-only; a few permissive files | yes |
+| qqc2-desktop-style | GPLv2 (imprecise) | No file is GPL-2.0-only alone. Most files: LGPL-3.0-only OR GPL-2.0-or-later; the others: LGPL-2.0-or-later, LGPL-2.1-or-later, or a choice that includes LGPL-3.0-only or GPL-3.0-only | yes |
+
+For Kirigami and qqc2-desktop-style, the SPDX headers of the source packages `kirigami-6.22.0-1.mga10` and `qqc2-desktop-style-6.22.0-1.mga10` were read on 2026-12-24.
+
+## Build and checks (Mageia 10 packages, not needed at run time)
+
+The lists used by CI are in `packaging/ci/`. Main ones: rpm-build 4.20.1, rpm-mageia-setup-build 2.84, python3-setuptools 80.9.0, gettext 0.26, desktop-file-utils 0.28, appstream 1.1.1, rpmlint 1.11, python3-pytest 9.0.3.
+
+## Development (PyPI)
+
+Pinned in `requirements-dev.txt` and `requirements-qt.txt`. Versions read on PyPI on 2026-12-24.
+
+| Package | Version | Licence |
+|---|---|---|
+| ruff | 0.17.8 | MIT |
+| mypy | 2.5.0 | MIT |
+| pytest | 9.2.0 | MIT |
+| pytest-cov | 7.1.0 | MIT |
+| PySide6-Essentials | 6.10.0 | see PySide6 above |
+
+PySide6-Essentials is the part of PySide6 that holds the modules we use. It is pinned to the version of Mageia 10. Version 6.10.0 asks for Python older than 3.14: develop with Python 3.13, the version of Mageia 10.
+
+These tools are run, not copied or linked: their licences do not affect the licence of Arcana. The same goes for the gettext command line tools (GPL-3.0-or-later).
+
+## Container image
+
+- `docker.io/library/mageia:10`, digest `sha256:384eb924d1eea66f835e87aaed1463316da5e8c4b58fdf96831060e783b3db0c` (official image, pulled on 2026-12-24). The digest used by CI is in `packaging/ci/image.txt`.
+- Mirrors reachable from the CI and from cloud sessions: `mirrors.kernel.org/mageia`, `ftp.fau.de/mirrors/Mageia`.

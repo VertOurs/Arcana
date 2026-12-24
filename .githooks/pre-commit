@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Refuse a commit that does not pass the checks.
+set -euo pipefail
+
+# Git gives its hooks variables that would send the git commands of the tests to this repository.
+while read -r name; do
+    unset "$name"
+done < <(git rev-parse --local-env-vars)
+
+exec bash "$(git rev-parse --show-toplevel)/scripts/check.sh"

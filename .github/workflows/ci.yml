@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Two jobs (ADR 0003, ADR 0008): "check" runs scripts/check.sh, "mageia" tests on Mageia 10 and
+# builds the RPM. The packages, the image and the mirrors are listed in packaging/ci/.
+name: CI
+
+on:
+  push:
+    branches: [main, "milestone/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    # A push to a milestone branch of this repository already runs CI: its pull request does not
+    # run it again. Pull requests from other branches and from forks do.
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository
+      || !startsWith(github.head_ref, 'milestone/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Python 3.13, the version of Mageia 10. Root in the container: packages install directly.
+    container: docker.io/library/python:3.13-trixie
+    env:
+      # The files belong to another user than the one of the container: git asks for this.
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      PIP_ROOT_USER_ACTION: ignore
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the system packages
+        run: |
+          apt-get update -q
+          grep -Ev '^(#|$)' packaging/ci/debian-packages.txt | xargs apt-get install -y -q --no-install-recommends
+      - name: Set up the development environment
+        run: bash scripts/dev-setup.sh
+      - name: Run every check
+        run: bash scripts/check.sh
+
+  mageia:
+    if: >-
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository
+      || !startsWith(github.head_ref, 'milestone/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test on Mageia 10, build the RPM and install it alone
+        run: bash scripts/checks/mageia.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arcana-rpm
+          path: build/mageia/rpms/*.rpm
+          if-no-files-found: error

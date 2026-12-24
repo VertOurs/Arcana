@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Work on the translations with the gettext tools (ADR 0006).
+
+* ``update``: read the texts again, then update po/arcana.pot and every po/*.po file.
+* ``pot FILE``: only write the template to FILE.
+* ``compile DIR``: write the compiled translations to DIR/<language>/LC_MESSAGES/arcana.mo.
+* ``merge DIR``: write the translated desktop file and AppStream file to DIR.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PO = ROOT / "po"
+POT = PO / "arcana.pot"
+APP_ID = "io.github.vertours.Arcana"
+DESKTOP = f"packaging/{APP_ID}.desktop.in"
+DESKTOP_KEYS = ("GenericName", "Comment", "Keywords")
+METAINFO = f"packaging/{APP_ID}.metainfo.xml.in"
+
+HEADER = r"""# Translations of Arcana.
+# SPDX-FileCopyrightText: The Arcana authors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: arcana\n"
+"Report-Msgid-Bugs-To: https://github.com/VertOurs/ccm/issues\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+"""
+
+
+def languages() -> list[str]:
+    """Languages listed in po/LINGUAS."""
+    lines = (PO / "LINGUAS").read_text(encoding="utf-8").splitlines()
+    return [line.strip() for line in lines if line.strip() and not line.startswith("#")]
+
+
+def run(*command: str) -> str:
+    """Run a gettext tool from the root of the repository and return its output."""
+    try:
+        result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, encoding="utf-8", check=True)
+    except FileNotFoundError:
+        sys.exit(f"{command[0]} not found: install the gettext package of your distribution.")
+    except subprocess.CalledProcessError as error:
+        sys.exit(f"{command[0]} failed (status {error.returncode}).")
+    return result.stdout
+
+
+def sources(directory: str, pattern: str) -> list[str]:
+    return sorted(str(path.relative_to(ROOT)) for path in (ROOT / directory).rglob(pattern))
+
+
+def extract(language: str | None, files: list[str], *options: str) -> str:
+    """Extract the texts of files of one kind, without header."""
+    selected = [f"--language={language}"] if language else []
+    return run(
+        "xgettext",
+        *selected,
+        *options,
+        "--from-code=UTF-8",
+        "--add-location=file",
+        "--add-comments=TRANSLATORS:",
+        "--omit-header",
+        "--output=-",
+        *files,
+    )
+
+
+def write_pot(target: Path) -> None:
+    """Extract every text to translate."""
+    parts = [
+        extract("Python", sources("src", "*.py"), "--keyword=pgettext:1c,2"),
+        # The syntax of the calls in QML is the one of JavaScript.
+        extract("JavaScript", sources("src", "*.qml"), "--keyword=qsTr:1,1t", "--keyword=qsTr:1,2c,2t"),
+        extract("Desktop", [DESKTOP], *(f"--keyword={key}" for key in ("", *DESKTOP_KEYS))),
+        extract(None, [METAINFO]),
+    ]
+    target.write_text(HEADER + "\n".join(parts), encoding="utf-8")
+    run("msguniq", "--use-first", "--add-location=file", f"--output-file={target}", str(target))
+
+
+def update() -> None:
+    """Update the template and the translations."""
+    write_pot(POT)
+    for language in languages():
+        po = str(PO / f"{language}.po")
+        run("msgmerge", "--quiet", "--update", "--backup=none", "--add-location=file", po, str(POT))
+
+
+def compile_all(target: Path) -> None:
+    """Compile every translation."""
+    for language in languages():
+        directory = target / language / "LC_MESSAGES"
+        directory.mkdir(parents=True, exist_ok=True)
+        run("msgfmt", "--check", f"--output-file={directory / 'arcana.mo'}", str(PO / f"{language}.po"))
+
+
+def merge(target: Path) -> None:
+    """Write the desktop file and the AppStream file with their translations."""
+    target.mkdir(parents=True, exist_ok=True)
+    for kind, template in (("--desktop", DESKTOP), ("--xml", METAINFO)):
+        output = target.resolve() / Path(template).name.removesuffix(".in")
+        run("msgfmt", kind, f"--template={template}", "-d", str(PO), f"--output-file={output}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("update")
+    for name in ("pot", "compile", "merge"):
+        commands.add_parser(name).add_argument("target", type=Path)
+    options = parser.parse_args()
+    match options.command:
+        case "update":
+            update()
+        case "pot":
+            write_pot(options.target.resolve())
+        case "compile":
+            compile_all(options.target.resolve())
+        case "merge":
+            merge(options.target.resolve())
+
+
+if __name__ == "__main__":
+    main()

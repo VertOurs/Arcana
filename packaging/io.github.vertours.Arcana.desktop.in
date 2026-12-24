@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Desktop Entry]
+Type=Application
+Name=Arcana
+GenericName=Control Center
+Comment=Find and open the settings of Mageia
+Keywords=settings;configuration;system;administration;
+Exec=arcana
+Icon=preferences-system
+Categories=Qt;Settings;
+StartupNotify=true

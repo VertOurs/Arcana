@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Mageia 10 container image used by CI (one line). Official image on Docker Hub, pinned by digest.
+docker.io/library/mageia:10@sha256:384eb924d1eea66f835e87aaed1463316da5e8c4b58fdf96831060e783b3db0c

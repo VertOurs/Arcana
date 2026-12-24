@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+target-version = "py313"
+line-length = 110
+extend-exclude = [".claude"]
+
+[lint]
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # order of the imports
+    "N",            # names
+    "UP",           # modern syntax
+    "B",            # likely bugs
+    "C4",           # comprehensions
+    "SIM",          # simplifications
+    "PTH",          # pathlib instead of os.path
+    "RET",          # returns
+    "ARG",          # unused arguments
+    "S",            # security: shell=True, eval, temporary files
+    "T10",          # forgotten debugger
+    "RUF",
+]
+ignore = [
+    "S404", "S603", "S607",         # subprocess with an argument list is how Arcana works; S602 (shell) stays on
+    "RUF001", "RUF002", "RUF003",   # typographic characters are wanted in translations
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S101", "ARG"]                             # assert is how pytest works
+# Qt chooses the names (camelCase) and the arguments of the methods we override.
+"src/arcana/ui/**" = ["N802", "N803", "N815", "N816", "ARG002"]
+"tests/ui/**" = ["N802", "N803", "N815", "N816", "S101", "ARG"]

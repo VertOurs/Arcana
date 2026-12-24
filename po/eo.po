@@ -1,0 +1,66 @@
+# Esperanto translation of Arcana.
+# SPDX-FileCopyrightText: The Arcana authors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: arcana\n"
+"Report-Msgid-Bugs-To: https://github.com/VertOurs/ccm/issues\n"
+"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"Last-Translator: VertOurs\n"
+"Language-Team: Esperanto\n"
+"Language: eo\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/arcana/__main__.py
+msgid ""
+"Arcana does not run as root. Start it as an ordinary user: the tools it "
+"opens ask for the administrator password themselves."
+msgstr ""
+"Arcana ne funkcias kiel ĉefuzanto (root). Lanĉu ĝin per ordinara konto: la "
+"iloj, kiujn ĝi malfermas, mem petas la pasvorton de la administranto."
+
+#: src/arcana/ui/application.py
+msgid ""
+"Arcana could not open its window. Check that Kirigami and qqc2-desktop-style "
+"are installed."
+msgstr ""
+"Arcana ne povis malfermi sian fenestron. Kontrolu, ĉu Kirigami kaj qqc2-"
+"desktop-style estas instalitaj."
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Control Center"
+msgstr "Stircentro"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "No tools yet"
+msgstr "Ankoraŭ neniuj iloj"
+
+#: src/arcana/ui/qml/Main.qml
+msgid ""
+"This early version only opens its window. The tools come with the next one."
+msgstr ""
+"Ĉi tiu frua versio nur malfermas sian fenestron. La iloj venos kun la sekva."
+
+#: packaging/io.github.vertours.Arcana.desktop.in
+msgid "Find and open the settings of Mageia"
+msgstr "Trovi kaj malfermi la agordojn de Mageia"
+
+#: packaging/io.github.vertours.Arcana.desktop.in
+msgid "settings;configuration;system;administration;"
+msgstr "agordoj;agordado;sistemo;administrado;"
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid ""
+"Arcana gathers the system settings of Mageia in one window. It does not "
+"replace the tools: it finds them and opens them."
+msgstr ""
+"Arcana kunigas la sistemajn agordojn de Mageia en unu fenestro. Ĝi ne "
+"anstataŭas la ilojn: ĝi trovas kaj malfermas ilin."
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "Arcana is an unofficial project, not made by Mageia."
+msgstr "Arcana estas neoficiala projekto, ne farita de Mageia."

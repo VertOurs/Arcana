@@ -1,0 +1,55 @@
+# Translations of Arcana.
+# SPDX-FileCopyrightText: The Arcana authors
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: arcana\n"
+"Report-Msgid-Bugs-To: https://github.com/VertOurs/ccm/issues\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/arcana/__main__.py
+msgid ""
+"Arcana does not run as root. Start it as an ordinary user: the tools it "
+"opens ask for the administrator password themselves."
+msgstr ""
+
+#: src/arcana/ui/application.py
+msgid ""
+"Arcana could not open its window. Check that Kirigami and qqc2-desktop-style "
+"are installed."
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Control Center"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "No tools yet"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid ""
+"This early version only opens its window. The tools come with the next one."
+msgstr ""
+
+#: packaging/io.github.vertours.Arcana.desktop.in
+msgid "Find and open the settings of Mageia"
+msgstr ""
+
+#: packaging/io.github.vertours.Arcana.desktop.in
+msgid "settings;configuration;system;administration;"
+msgstr ""
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid ""
+"Arcana gathers the system settings of Mageia in one window. It does not "
+"replace the tools: it finds them and opens them."
+msgstr ""
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "Arcana is an unofficial project, not made by Mageia."
+msgstr ""

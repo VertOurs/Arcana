@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Official Mageia 10 repositories, on two mirrors: dnf moves to the second one if the first fails.
+[mageia-release]
+name=Mageia 10 core release
+baseurl=https://mirrors.kernel.org/mageia/distrib/10/x86_64/media/core/release/
+        https://ftp.fau.de/mirrors/Mageia/distrib/10/x86_64/media/core/release/
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Mageia
+
+[mageia-updates]
+name=Mageia 10 core updates
+baseurl=https://mirrors.kernel.org/mageia/distrib/10/x86_64/media/core/updates/
+        https://ftp.fau.de/mirrors/Mageia/distrib/10/x86_64/media/core/updates/
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Mageia

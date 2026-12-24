@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+%global app_id io.github.vertours.Arcana
+
+# RPM reads the Python metadata and asks for python3dist(pyside6-essentials). No Mageia package
+# provides that name: the PySide6 packages are listed one by one below instead.
+%global __requires_exclude ^python3(\\.[0-9]+)?dist\\(pyside6
+
+Name:           arcana
+Version:        0.1.0
+Release:        %mkrel 1
+Summary:        Unofficial control center for Mageia
+Group:          System/Configuration/Other
+# Name used by Mageia for GPL-2.0-or-later.
+License:        GPLv2+
+URL:            https://github.com/VertOurs/ccm
+Source0:        %{name}-%{version}.tar.gz
+BuildArch:      noarch
+
+BuildRequires:  appstream
+BuildRequires:  desktop-file-utils
+BuildRequires:  gettext
+BuildRequires:  pyproject-rpm-macros
+BuildRequires:  python3-devel
+BuildRequires:  python3-pytest
+BuildRequires:  python3-setuptools
+BuildRequires:  python3-wheel
+
+Requires:       kirigami >= 6.22
+Requires:       python3-pyside6-core >= 6.10
+Requires:       python3-pyside6-gui
+Requires:       python3-pyside6-qml
+Requires:       python3-pyside6-quick
+Requires:       python3-pyside6-quickcontrols2
+# Needed by the packages above, which do not ask for them:
+# QtQml imports QtNetwork, QtQuick imports QtOpenGL.
+Requires:       python3-pyside6-network
+Requires:       python3-pyside6-opengl
+# QtQuick.Controls and the other QML modules of Qt.
+Requires:       qtdeclarative6
+Requires:       qqc2-desktop-style >= 6.22
+
+%description
+Arcana gathers the system settings of Mageia in one window. It does not
+replace the tools: it finds them and opens them.
+
+This is an unofficial project, not made by Mageia.
+
+%prep
+%autosetup
+
+%build
+%pyproject_wheel
+%{python3} scripts/translations.py compile build/locale
+%{python3} scripts/translations.py merge build/desktop
+
+%install
+%pyproject_install
+%pyproject_save_files arcana
+
+install -d %{buildroot}%{_datadir}/locale
+cp -r build/locale/* %{buildroot}%{_datadir}/locale/
+install -D -m 644 build/desktop/%{app_id}.desktop -t %{buildroot}%{_datadir}/applications
+install -D -m 644 build/desktop/%{app_id}.metainfo.xml -t %{buildroot}%{_metainfodir}
+%find_lang %{name}
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/%{app_id}.desktop
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/%{app_id}.metainfo.xml
+# The tests of the interface need Qt: they run in CI, not at each build.
+%{python3} -m pytest -q tests/core tests/test_architecture.py tests/test_main.py
+
+%files -f %{pyproject_files} -f %{name}.lang
+%license LICENSE
+%doc README.md CHANGELOG.md
+%{_bindir}/arcana
+%{_datadir}/applications/%{app_id}.desktop
+%{_metainfodir}/%{app_id}.metainfo.xml
