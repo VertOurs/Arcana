@@ -1,11 +1,11 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-06)
+**Resume** (updated 2026-12-23)
 
 - Current milestone: M0 Foundation, not started.
-- Next action: verify on official Mageia sources the versions and package names of Python 3, PySide6 and Qt 6 in Mageia 10, and the Mageia 10 container tag; record them in `docs/DEPENDENCIES.md`.
-- Blockers: none.
+- Next action: verify on official Mageia sources the versions and package names of Python 3, PySide6, Qt 6, Kirigami and qqc2-desktop-style in Mageia 10, and the Mageia 10 container tag; record them in `docs/DEPENDENCIES.md`.
+- Blockers: the agent cannot open pull requests from a cloud session (`docs/internal/PROPOSALS.md`, point 1); Raf opens them.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by Raf.
@@ -14,16 +14,16 @@ Each milestone: one branch, one pull request, merged by Raf.
 
 A project that does almost nothing, with every safeguard working.
 
-1. Verified facts in `docs/DEPENDENCIES.md`: Python, PySide6 and Qt versions in Mageia 10, package names of the needed PySide6 modules (core, gui, qml, quick, quick controls), licence of each dependency, Mageia 10 container image tag.
-2. `pyproject.toml` (metadata and dependencies only), `src/` layout: `src/cca/core/` (no Qt import, enforced by a test), `src/cca/ui/` (QML and the Python bridge), entry point `cca`.
-3. Tool settings in their own files: `ruff.toml`, `mypy.ini` (strict), `pytest.ini`, `.coveragerc` (branch coverage, 100 % on `src/cca/core`). These tools exclude `.claude/`.
-4. `scripts/check.sh`, the single source of truth, under 2 minutes: format check, lint, strict typing, tests with coverage, qmllint when available, translations up to date, `python3 -m pytest .claude/hooks -q`, and `python3 .claude/hooks/guard.py --ci-diff origin/main` when `origin/main` exists. Helpers it calls live in `scripts/checks/`.
+1. Verified facts in `docs/DEPENDENCIES.md`: Python, PySide6 and Qt versions in Mageia 10, package names of the needed PySide6 modules (core, gui, qml, quick, quick controls), versions and binary package names of Kirigami and qqc2-desktop-style (ADR 0007), licence of each dependency, Mageia 10 container image tag.
+2. `pyproject.toml` (metadata and dependencies only), `src/` layout: `src/arcana/core/` (no Qt import, enforced by a test), `src/arcana/ui/` (QML and the Python bridge), entry point `arcana`.
+3. Tool settings in their own files: `ruff.toml`, `mypy.ini` (strict), `pytest.ini`, `.coveragerc` (branch coverage, 100 % on `src/arcana/core`). These tools exclude `.claude/`.
+4. `scripts/check.sh`, the single source of truth, under 2 minutes: format check, lint, strict typing, tests with coverage (the window smoke test is skipped, with a clear message, when Kirigami is missing: ADR 0007, exact way to decide in M0), qmllint when available, translations up to date, `python3 -m pytest .claude/hooks -q`, and `python3 .claude/hooks/guard.py --ci-diff origin/main` when `origin/main` exists. Helpers it calls live in `scripts/checks/`.
 5. `scripts/dev-setup.sh` (idempotent): virtual environment, development dependencies, `git config core.hooksPath .githooks`. `.githooks/pre-commit` runs `scripts/check.sh`.
 6. `.github/workflows/ci.yml` on every pull request and on `main`, with `fetch-depth: 0`:
-   - job `check`: Ubuntu, PyPI dependencies, `QT_QPA_PLATFORM=offscreen`, runs `scripts/check.sh`;
-   - job `mageia`: Mageia 10 container, runtime dependencies from Mageia repositories, tests against the system PySide6, RPM build uploaded as an artifact.
+   - job `check`: Ubuntu, PyPI dependencies, `QT_QPA_PLATFORM=offscreen`, runs `scripts/check.sh`: the core without Qt, and whatever does not need Kirigami;
+   - job `mageia`: Mageia 10 container, runtime dependencies from Mageia repositories, tests against the system PySide6 and Kirigami, including the window smoke test, RPM build uploaded as an artifact.
 7. Translation pipeline for English, French and Esperanto (ADR 0006), compatible with the `.po` workflow Mageia translators use if possible; a check fails on untranslated or obsolete strings.
-8. A minimal window: QML window titled "Control Center" (translated), with an offscreen smoke test. The app refuses to start as root (tested).
+8. A minimal window: Kirigami window titled "Control Center" (translated), with an offscreen smoke test that runs in the job `mageia` (ADR 0007). The app refuses to start as root (tested).
 9. `packaging/` with the RPM spec, a desktop file and AppStream metainfo (validated in CI when the tools are available).
 10. README (English), CHANGELOG (Keep a Changelog), CONTRIBUTING, SECURITY, `docs/ARCHITECTURE.md`, SPDX headers on every source file.
 
@@ -31,12 +31,12 @@ Done when: `scripts/check.sh` is green locally and in CI, the RPM artifact is bu
 
 ## M1 Thin launcher, end to end
 
-Ugly is fine, it must work from end to end.
+The first usable version: a launcher in the style of the current control center (Raf, 2026-12-18). Ugly is fine, it must work from end to end.
 
 1. Catalog schema, loader and validation with clear errors (core, 100 % branch coverage).
-2. Five real entries from the current Mageia Control Center, with commands verified on official Mageia sources (for example software management, network, date and time, services, disks).
-3. Detection of installed tools and choice of the per-desktop alternative.
-4. QML window: categories, grid of entries, search field, launch, readable error when a launch fails.
+2. Several categories of the current Mageia Control Center; one entry per category is enough at first. Commands verified on official Mageia sources (for example software management, network, date and time, services, disks).
+3. Detection of installed tools and choice of the alternative: the one of the current desktop (`XDG_CURRENT_DESKTOP`) if it is installed, otherwise the first installed one in catalog order (rule in `docs/SPEC.md`, "Scope of version 1"). Real values of `XDG_CURRENT_DESKTOP` on Mageia 10: to verify.
+4. Kirigami window: categories on the left; entries on the right, each with its icon, everyday name and one-sentence description; search field with the cursor in it at opening; launch; readable error when a launch fails.
 5. Manual test checklist for Raf on his Mageia 10 machine.
 
 ## M2 Full catalog
@@ -48,7 +48,7 @@ Ugly is fine, it must work from end to end.
 
 1. Visual design pass: layout, system icon theme, light and dark, HiDPI.
 2. Accessibility: full keyboard navigation, screen reader labels, contrast.
-3. Choice between plain Qt Quick Controls and a component library (ADR), with desktop neutrality as the main criterion.
+3. Check the Kirigami look on Plasma, GNOME and Xfce (with qqc2-desktop-style).
 4. Screenshots for the README, with no personal data.
 
 ## M4 Release candidate (stop point at the end)
@@ -56,3 +56,16 @@ Ugly is fine, it must work from end to end.
 1. RPM install test checklist on a fresh Mageia 10 (Plasma, GNOME, Xfce).
 2. Publication checklist ready: no personal data in files or history, internal files listed for removal, README with screenshot, CHANGELOG with a version number.
 3. STOP: Raf decides on tag, release and visibility.
+
+## After version 1 (ideas, not scheduled)
+
+Raf's ideas of 2026-12-18.
+
+Version 2 or 3:
+
+- An "experienced user" setting to replace the default tool of an entry with another installed alternative. The choice is written in a configuration file of the user; the shared catalog does not change. A "Back to the default choice" button undoes it.
+
+Later:
+
+- An "Advanced options / developers" module, off by default, that enables Nix for command-line tools (not studied).
+- "Why this tool?" bubbles in English and French, in a small separate package, loaded only if it is installed, never in the normal package.

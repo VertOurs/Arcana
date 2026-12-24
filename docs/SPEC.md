@@ -1,12 +1,22 @@
-# Specification: CCA, a new control center for Mageia
+# Specification: Arcana, a new control center for Mageia
 
-Name: CCA, for "Centre de Contrôle Alternatif" (Raf, December 2026). The name avoids the word "Mageia" because the project is unofficial. Python package and command: `cca`. The repository keeps the name `ccm`.
+Name: Arcana, as the English word (Raf, 2026-12-15). Former name: CCA, for "Centre de Contrôle Alternatif". The name avoids the word "Mageia" because the project is unofficial. Python package, command and RPM: `arcana`. The repository keeps the name `ccm`.
+
+Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software; French and EU trademark registers: to verify.
 
 ## Goal
 
-Replace the current Mageia Control Center (drakconf: Perl and GTK, with a recurring WebKit2 problem) with a modern, good-looking control center built with Qt 6, that gathers the system settings of Mageia 10 in one native window.
+Replace the current Mageia Control Center (drakconf: Perl and GTK 3, without a native Wayland mode) with a modern, good-looking control center built with Qt 6, that gathers the system settings of Mageia 10 in one native window.
 
 It does not reinvent anything: it finds and launches existing tools, preferring widely supported ones, so that maintenance stays light.
+
+Why Wayland matters here:
+
+- drakconf shows its tools inside its own window with GtkSocket and GtkPlug, which only work on X11 ([GTK 3 documentation](https://docs.gtk.org/gtk3/class.Socket.html)).
+- So it forces X11 (`GDK_BACKEND=x11` when `WAYLAND_DISPLAY` exists) and runs through XWayland. Checked on 2026-12-23 in the source package `drakconf-13.45-1.mga10` (core/updates), file `control-center`.
+- Plasma on Wayland is the default session on a clean installation of Mageia 10 ([release notes](https://mirrors.kernel.org/mageia/distrib/10/x86_64/release-notes.html), read on 2026-12-23).
+
+History: drakconf also had display problems with WebKit2 (Mageia bugs 30332 and 32185). Raf did not reproduce them on Mageia 10 in December 2026, so they are not an argument any more.
 
 ## Audience
 
@@ -24,17 +34,30 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 5. Native windows only, no web interface.
 6. Data-driven: adding or replacing a tool means editing the catalog, not the code.
 7. A retired tool keeps its entry: the entry opens the matching setting of the current desktop, or the replacement tool. Tools that do not work are removed clearly.
+8. Native Wayland: the interface runs on Wayland without forcing X11.
+9. No hard-coded colours (theme colours only) and no embedded images (icon names from the system theme only).
+10. A familiar layout: the layout of the current control center (Raf, 2026-12-18), never its code or its images. The interface follows the KDE Human Interface Guidelines.
 
 ## Scope of version 1 (the launcher)
 
-- A catalog of entries (tool, category, name, icon, command, desktop-specific alternatives, Mageia package) stored in a data file.
+- A catalog of entries (tool, category, name, icon, command, desktop-specific alternatives, Mageia package) stored in a TOML data file (ADR 0004), read with `tomllib` (Mageia 10 ships Python 3.13).
 - The catalog follows Raf's tool decisions in `docs/INVENTORY.md`.
-- A window showing entries by category, with a search field.
+- A window with categories on the left and entries on the right. The model for the two columns is Plasma's System Settings.
+- Each entry has its icon, a name in everyday language and a one-sentence description ("Disks and partitions", not "diskdrake").
+- Search is the way in: the cursor is in the search field when the window opens.
 - A missing tool is never hidden: its entry offers to install the Mageia package that provides it, as the current control center does (its `progs.conf` mechanism; check it on the official sources). The installation goes through Mageia's own tools, which ask for privileges themselves.
-- The right alternative is picked for the current desktop.
+- Every desktop is supported from version 1 (Raf, 2026-12-18):
+  - In the TOML catalog, each entry lists its alternatives: one per desktop when needed (Plasma, GNOME) and a generic tool.
+  - Arcana takes the alternative of the current desktop, read from `XDG_CURRENT_DESKTOP`, if it is installed. Otherwise it takes the first installed alternative, in catalog order.
+  - The code knows no desktop: it compares strings that come from the catalog.
+  - `XDG_CURRENT_DESKTOP` is a colon-separated list, read in order ([Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest-single/), checked on 2026-12-23). The registered names are `KDE` (not "Plasma"), `GNOME` and `XFCE` ([registry](https://specifications.freedesktop.org/menu/1.0/onlyshowin-registry.html)). Real values of each desktop on Mageia 10: to verify in M1.
+  - The exact TOML schema is decided in M1. "Desktop-neutral tools first" (principle 3) does not change.
 - Launching a tool starts it as a separate process; launch errors are shown clearly.
 - Full keyboard navigation, screen reader labels, light and dark themes, HiDPI.
-- Translations: English, French, Esperanto.
+- Translations:
+  - English, French and Esperanto are complete.
+  - The 81 `.po` files of drakconf are reused for the strings kept word for word (same msgid; GPL-2.0-or-later, compatible). Only titles and obscure labels are rewritten.
+  - Never AI-generated translations for the other languages: too much review work for Mageia's volunteers.
 - An RPM package for Mageia 10, built in CI.
 
 ## Out of scope for version 1
@@ -42,9 +65,14 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 - Rewriting any tool, including the drak* tools (planned rewrites after version 1 are listed in `docs/INVENTORY.md`).
 - The installer.
 - Matching GTK and Qt themes (important, but a separate project).
-- A software store replacing rpmdrake (separate project, not decided).
+- Installing and removing software: Emporium, a separate project (VertOurs/Emporium), replaces rpmdrake for that. Arcana only launches it.
 - Any web interface (Cockpit was ruled out).
 - A desktop layout switcher (idea, not decided).
+- The text mode: drakxconf, the console version of the current control center, stays as it is.
+- An "Administrator" checkbox (wheel group) in user management.
+- A Conky configuration tool.
+- A Secure Boot tool that automates sbctl.
+- The ideas listed in `ROADMAP.md`, section "After version 1 (ideas, not scheduled)".
 
 ## Definition of done for version 1
 
@@ -58,3 +86,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 - Commands and Mageia package names of every entry in `docs/INVENTORY.md` (verified in milestone M2).
 - Entries of the current control center that `docs/INVENTORY.md` does not decide yet (milestone M2 proposes a conservative choice, marked "proposed").
+- Missing tool: which candidate should be offered for installation when an entry has several alternatives, and with which graphical tool? Raf wants dnf, not urpmi (gurpmi goes through urpmi).
+- Do the drak* tools started through consolehelper launch correctly from Arcana on Wayland? To test early, in M1.
+- What replaces the contextual help of the current control center?
+- How does Arcana live next to an installed drakconf (two menu entries)?

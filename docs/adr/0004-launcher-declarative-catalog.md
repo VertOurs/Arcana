@@ -1,6 +1,6 @@
 # ADR 0004: A launcher driven by a declarative catalog
 
-Status: accepted (Raf chose "launcher first"; catalog format chosen by Claude, December 2026)
+Status: accepted (Raf chose "launcher first"; catalog format chosen by Claude, December 2026); format confirmed by Raf on 2026-12-15; choice between alternatives detailed in docs/SPEC.md (Raf, 2026-12-18)
 
 ## Context
 
