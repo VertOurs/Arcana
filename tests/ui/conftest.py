@@ -167,7 +167,9 @@ class Desktop:
             found = [line for line in log.splitlines(keepends=True) if mark in line and line.endswith("\n")]
             return found[0].partition(mark)[2] if found else None
 
-        return [Window(**values) for values in json.loads(self.wait_until("the answer of KWin", answer))]
+        windows = [Window(**values) for values in json.loads(self.wait_until("the answer of KWin", answer))]
+        # KWin sometimes lists one with neither name nor title: there is nothing to see in it.
+        return [window for window in windows if window.name or window.caption]
 
     def active(self) -> str:
         """The name of the active window."""

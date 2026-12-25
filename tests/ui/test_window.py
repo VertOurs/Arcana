@@ -154,7 +154,7 @@ def test_opens_with_the_style_of_arcana_on_plasma(
     locale_dir: Path, tools: Path, plasma: dict[str, str]
 ) -> None:
     # The Breeze style, which Plasma prefers for some programs, needs a module that nothing installs.
-    found = states(locale_dir, tools, "en", "Down", "Up", "type:disk", variables=plasma)
+    found = states(locale_dir, tools, "en", "Down", "Up", "type:partition", variables=plasma)
     assert {state["style"] for state in found} == {"org.kde.desktop"}
     assert found[-1]["entries"] == ["disks"]
 
@@ -312,8 +312,8 @@ def test_the_tab_key_goes_through_the_window(locale_dir: Path, tools: Path) -> N
 def test_choosing_a_category_ends_the_search(
     locale_dir: Path, tools: Path, steps: tuple[str, ...], entries: list[str]
 ) -> None:
-    found = states(locale_dir, tools, "en", "type:disk", *steps)
-    assert (found[1]["search"], found[1]["entries"]) == ("disk", ["disks"])
+    found = states(locale_dir, tools, "en", "type:partition", *steps)
+    assert (found[1]["search"], found[1]["entries"]) == ("partition", ["disks"])
     assert (found[-1]["search"], found[-1]["entries"]) == ("", entries)
 
 
