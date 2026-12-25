@@ -4,24 +4,19 @@ Updated: 2026-12-25
 
 ## Now
 
-Milestone M1 is merged (2026-12-25). Nothing of M2 is started. Branch `milestone/acceptance`: finished, its pull request waits for VertOurs. The next step is the first run of the acceptance test in the virtual machine ("M1 review").
+Milestone M2, branch `milestone/m2-catalog` (VertOurs, 2026-12-25). The acceptance test ran for the first time in the virtual machine on 2026-12-25, on commit 34b89ee: nine scenarios, ten minutes, the VM powered off at the end. What it confirmed and found: `scripts/acceptance/README.md`, "After the first run".
 
 The same day, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
-## M1 review
+## M2 review
 
 For VertOurs. Only what no automatic test checks, with the reason. The rest is in the tests of the window, the tests with real tools and the acceptance test.
 
-- [ ] Run the acceptance test in the virtual machine and read its report (`scripts/acceptance/README.md`). **Not run on a VM yet**: the real password window, the real drak* tools, Emporium and Timeshift exist only there. It replaces the old steps that opened each tool by hand.
-- [ ] In the report, look at the pictures: a test knows that a line is highlighted or that a text is there, not that the window is pleasant or easy to read, in light and in dark.
-- [ ] In the report, look at "Connexions réseau" and at the state of NetworkManager: the page may be empty when the service `network` manages the connections, and only you can say if this is acceptable.
-- [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it never applies anything.
-- [ ] Install the RPM over version 0.1.0 if you still have it: the acceptance test removes the old package first.
+- [ ] Run the acceptance test on this branch: what changed since the first run was **not run on a VM yet**. In its report, look at the pictures: a test knows that a text is there, not that the window is pleasant.
+- [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it applies nothing.
 - [ ] Read the texts below again: a test knows that a translation exists, not that it is right.
 
 Later, in M3: GNOME and Xfce (the acceptance test runs on Plasma only), and a real screen reader (the tests read what a screen reader receives, nobody has listened to it).
-
-If a tool shows an error message in Arcana although it worked, the report gives its status: the rule of ADR 0009 may have to change.
 
 ### Texts to read again
 
@@ -100,19 +95,19 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 - Framing of 2026-12-15, 18 and 23 synced: name Arcana (formerly CCA), Kirigami (ADR 0007), software management through Emporium, firewall, maintenance, first usable version (M1), ideas after version 1.
 - M0 (merged, pull request 9 of `ccm`): verified dependencies, minimal window, root refused, translations, checks, git hook, two CI jobs, RPM built and proven alone on a bare Mageia 10, documentation.
 - M1 (merged, pull request 10 of `ccm`): catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
+- Defects of M1, tests with real tools and acceptance test in the virtual machine (merged, pull request 2, 2026-12-25).
 - New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools.
 
 ## Current task plan
 
-Branch `milestone/acceptance` (VertOurs, 2026-12-25). Goal: VertOurs no longer opens the tools one by one. One commit for each task.
+Branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Goal: every entry decided in `docs/INVENTORY.md`, each with a tool that really opens, and a button that installs a missing tool. Version 0.3.0. One commit for each task, in this order; a part is delivered finished or not at all.
 
-- [x] A0. The window opens on Plasma without kguiaddons: `QApplication`, tests with plasma-integration and qqc2-breeze-style.
-- [x] A1. Search: the entries whose name matches come first (`core/search.py`, `core/control_center.py`).
-- [x] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
-- [x] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
-- [x] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
-- [x] C. Real tools in a KWin without a screen, in the CI job `mageia` (`tests/ui/`).
-- [x] D. Acceptance test in the virtual machine of VertOurs (`scripts/acceptance/`), engine taken from Emporium. Proven with a fake VBoxManage and in a KWin without a screen; not run on a VM yet.
+- [x] A. What the first run taught: classes of the windows, Esperanto really installed and really checked, cause of the firewall in the report (`scripts/acceptance/`, `tests/acceptance/`, `tests/ui/test_scenarios.py`).
+- [ ] B. A tool that is there but cannot be used: files that must exist next to the command, network without NetworkManager.
+- [ ] C. Search with everyday words: translated keywords.
+- [ ] D. Button "Install": Emporium, otherwise dnfdragora.
+- [ ] E. The entries of `docs/INVENTORY.md`, checked on six desktops.
+- [ ] F. The acceptance test follows the catalog, and new real tools in the CI.
 
 ## Blockers
 
@@ -120,6 +115,7 @@ None.
 
 ## Decisions waiting for VertOurs
 
+- The firewall does not open on Mageia 10: a defect of drakx-net-text 2.65 (`docs/INVENTORY.md`, "Facts to keep in mind"). Report it to Mageia?
 - ADR 0006 (translations), ADR 0008 (the two CI jobs) and ADR 0009 (catalog schema, missing tools, launch errors): accept or change.
 - "Control Center" in Esperanto: "Stircentro" or a word in "-Regejo".
 - `docs/internal/PROPOSALS.md`, number 2: start the RPM alone with the theme of Plasma too (locked file).
@@ -127,7 +123,6 @@ None.
 
 ## Notes for later
 
-- After the first run of the acceptance test: write the classes of the windows in `scripts/acceptance/windows.toml` (`?` today), and confirm the list "After the first run" of its README.
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
 - M2: msecgui refuses an ordinary user and has no polkit rule: Arcana cannot open it as it is (`docs/INVENTORY.md`, "For M2").
 - M2: a desktop setting counts as installed when its command exists, even if the page it must open belongs to a missing package (ADR 0009).

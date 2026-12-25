@@ -45,6 +45,10 @@ ARCANA = "io.github.vertours.Arcana"
 ARCANA_UNIT = "arcana-vm-acceptance-app"
 COMMAND = "/usr/bin/arcana"
 BUS_INTERFACE = f"{ARCANA}.Acceptance"
+# drakx-net-text 2.65 gives the same name to two actions, and polkitd keeps the wrong one
+# (docs/INVENTORY.md, "Facts to keep in mind").
+FIREWALL_ACTION = "org.mageia.drakfirewall.pkexec.run"
+FIREWALL_PROGRAM = "/usr/libexec/drakfirewall"
 
 # Where the translations of the installed package are. Another place in the tests.
 LOCALES = Path(os.environ.get("ARCANA_VM_LOCALES") or locale_directory())
@@ -376,12 +380,28 @@ class Opened:
     ended_before: int
 
 
-def expected_class(entry_id: str, command: str) -> str:
-    """The class of window that windows.toml gives for a tool."""
+def expected_classes(entry_id: str, command: str) -> list[str]:
+    """The classes of window that windows.toml gives for a tool. Empty when it is not known yet."""
     with TABLE.open("rb") as file:
         rows = tomllib.load(file)["tool"]
-    return next(
-        (str(row["class"]) for row in rows if (row["entry"], row["command"]) == (entry_id, command)), UNKNOWN
+    for row in rows:
+        if (row["entry"], row["command"]) == (entry_id, command):
+            classes = row["class"] if isinstance(row["class"], list) else [row["class"]]
+            return [name for name in classes if name != UNKNOWN]
+    return []
+
+
+def known_cause(command: str) -> str:
+    """Why a tool has no window, when the cause is a known defect of Mageia. Empty otherwise."""
+    if command != "drakfirewall":
+        return ""
+    action = output("pkaction", "--verbose", "--action-id", FIREWALL_ACTION)
+    path = re.search(r"org\.freedesktop\.policykit\.exec\.path -> (\S+)", action)
+    if path is None or path[1] == FIREWALL_PROGRAM:
+        return ""
+    return (
+        f"bogue de Mageia, l'action polkit {FIREWALL_ACTION} désigne {path[1]} au lieu de "
+        f"{FIREWALL_PROGRAM}, et pkexec retire DISPLAY"
     )
 
 
@@ -521,20 +541,21 @@ class Scenarios:
         statuses = ended()
         problems = []
         if not opened.windows:
-            problems.append("aucune fenêtre")
+            cause = known_cause(tool.command[0])
+            problems.append(f"aucune fenêtre ({cause})" if cause else "aucune fenêtre")
         if not closed:
             problems.append("ne se ferme pas")
         if message:
             problems.append("Arcana a affiché un message")
         elif any(statuses):
             problems.append("code de sortie sans message")
-        expected = expected_class(entry_id, tool.command[0])
+        expected = expected_classes(entry_id, tool.command[0])
         names = sorted({window.name for window in opened.windows})
-        if expected == UNKNOWN:
+        if not expected:
             verdict = "à compléter : classe à écrire dans windows.toml"
         else:
             verdict = "OK"
-            if opened.windows and expected not in names:
+            if opened.windows and not set(expected) & set(names):
                 problems.append("autre fenêtre que prévu")
         self.report.check(not problems, f"{item.name} ({tool.tool}) : {', '.join(problems)}")
         if problems:
@@ -543,7 +564,7 @@ class Scenarios:
         cells = [
             item.name,
             tool.tool,
-            "pas encore connue" if expected == UNKNOWN else expected,
+            " ou ".join(expected) or "pas encore connue",
             ", ".join(names),
             captions,
             ", ".join(map(str, statuses)) or "encore ouvert",
@@ -714,12 +735,13 @@ class Scenarios:
         windows = self.settle(known, "type", lambda: False)
         self.host.shot(f"keys-{entry_id}")
         names = {found.name for found in windows}
-        expected = expected_class(entry_id, tool.command[0])
+        expected = expected_classes(entry_id, tool.command[0])
         if not self.report.check(bool(windows), f"Entrée n'a pas ouvert {tool.tool}"):
             return
         say("INFO", f"Entrée a ouvert {', '.join(map(str, windows))}")
         self.report.check(
-            expected in (UNKNOWN, *names), f"{tool.tool} : fenêtre {names} au lieu de {expected}"
+            not expected or bool(names & set(expected)),
+            f"{tool.tool} : fenêtre {names} au lieu de {' ou '.join(expected)}",
         )
         self.front(windows[-1])
         self.host.keys("AltF4")
@@ -822,7 +844,12 @@ class Scenarios:
 
     def esperanto(self) -> None:
         window = self.start_installed(language="eo")
-        title = load_translations(LOCALES, ["eo"]).gettext("Control Center")
+        english = "Control Center"
+        title = load_translations(LOCALES, ["eo"]).gettext(english)
+        # gettext gives the English text back when the translation is not installed.
+        self.report.check(
+            title != english, "l'espéranto n'est pas installé (arcana.mo absent) : la fenêtre est en anglais"
+        )
         found = self.desktop.arcana() or window
         self.report.check(title in found.caption, f"titre « {found.caption} » au lieu de « {title} »")
         self.browse(window)

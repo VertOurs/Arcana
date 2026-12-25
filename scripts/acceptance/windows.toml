@@ -4,21 +4,68 @@
 # (resourceClass). Read by scenarios.py. tests/acceptance/test_windows_table.py refuses a tool of
 # the catalog without a line here.
 #
-# "?": not known yet. The report then shows the class that was seen, and the entry is "à
-# compléter" instead of KO. After the first run, write here what the report shows.
+# A list: the same window has one class or another, any of them is right. System Settings is
+# "systemsettings" in a full session and "kdesystemsettings" in the KWin without a screen of the CI.
 #
+# "?": not known yet. The report then shows the class that was seen, and the entry is "à
+# compléter" instead of KO. After a run, write here what the report shows.
 
-# Seen in the KWin without a screen of tests/ui/test_real_tools.py, Mageia 10, 2026-12-25
+# Seen in the virtual machine, commit 34b89ee, 2026-12-25
+
+[[tool]]
+entry = "install-software"
+command = "emporium"
+class = "io.github.vertours.Emporium"
+
+[[tool]]
+entry = "install-software"
+command = "drakrpm"
+class = "Drakrpm"
+
+[[tool]]
+entry = "software-sources"
+command = "emporium"
+class = "io.github.vertours.Emporium"
+
+[[tool]]
+entry = "software-sources"
+command = "drakrpm-editmedia"
+class = "Drakrpm-editmedia"
 
 [[tool]]
 entry = "network-connections"
 command = "systemsettings"
-class = "kdesystemsettings"
+class = ["systemsettings", "kdesystemsettings"]
 
 [[tool]]
 entry = "date-time"
 command = "systemsettings"
-class = "kdesystemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "services"
+command = "systemdgenie"
+class = "org.kde.systemdgenie"
+
+[[tool]]
+entry = "startup"
+command = "drakboot"
+class = "Drakboot"
+
+[[tool]]
+entry = "hardware"
+command = "drakhardware"
+class = "Drakhardware"
+
+[[tool]]
+entry = "disks"
+command = "partitionmanager"
+class = "org.kde.partitionmanager"
+
+[[tool]]
+entry = "system-backups"
+command = "timeshift-launcher"
+class = "timeshift-gtk"
 
 [[tool]]
 entry = "free-space"
@@ -28,30 +75,11 @@ class = "org.bleachbit.BleachBit"
 # Not known
 
 [[tool]]
-entry = "install-software"
-command = "emporium"
-class = "?"
-
-[[tool]]
-entry = "install-software"
-command = "drakrpm"
-class = "?"
-
-[[tool]]
-entry = "software-sources"
-command = "emporium"
-class = "?"
-
-[[tool]]
-entry = "software-sources"
-command = "drakrpm-editmedia"
-class = "?"
-
-[[tool]]
 entry = "network-connections"
 command = "nm-connection-editor"
 class = "?"
 
+# No window in the virtual machine: a defect of Mageia (docs/INVENTORY.md)
 [[tool]]
 entry = "firewall"
 command = "drakfirewall"
@@ -63,31 +91,6 @@ command = "drakclock"
 class = "?"
 
 [[tool]]
-entry = "services"
-command = "systemdgenie"
-class = "?"
-
-[[tool]]
-entry = "startup"
-command = "drakboot"
-class = "?"
-
-[[tool]]
-entry = "hardware"
-command = "drakhardware"
-class = "?"
-
-[[tool]]
-entry = "disks"
-command = "partitionmanager"
-class = "?"
-
-[[tool]]
 entry = "disks"
 command = "gparted"
-class = "?"
-
-[[tool]]
-entry = "system-backups"
-command = "timeshift-launcher"
 class = "?"

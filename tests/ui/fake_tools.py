@@ -17,15 +17,24 @@ import os
 import subprocess
 import sys
 import time
+import tomllib
 from pathlib import Path
 
 FOLDER = Path(os.environ["FAKE_FOLDER"])
 PASSWORD = FOLDER / "password"
 FAULTS = FOLDER / "faults"
+TABLE = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "windows.toml"
 PROBE = Path(__file__).with_name("window_probe.py")
 
 
-def show(name: str, closes_with: Path | None = None) -> None:
+def window_class(command: str) -> str:
+    """The class of the window of the real tool, when it is known."""
+    rows = tomllib.loads(TABLE.read_text(encoding="utf-8"))["tool"]
+    name = next((row["class"] for row in rows if row["command"] == command), "?")
+    return f"fake-{command}" if name == "?" else str(name)
+
+
+def show(name: str, title: str = "", closes_with: Path | None = None) -> None:
     """Show a window, until it is closed or until a file appears."""
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QApplication, QLabel
@@ -33,7 +42,7 @@ def show(name: str, closes_with: Path | None = None) -> None:
     app = QApplication(["fake"])
     app.setDesktopFileName(name)
     label = QLabel(f"This is {name}")
-    label.setWindowTitle(f"Title of {name}")
+    label.setWindowTitle(title or f"Title of {name}")
     label.show()
     timer = QTimer()
     if closes_with:
@@ -82,17 +91,17 @@ def tool(name: str, arguments: list[str]) -> int:
         return 127
     if name == "partitionmanager" and not has_password():
         # Opens all the same, without what it could not read.
-        show("fake-partitionmanager-empty")
+        show(window_class(name), "An empty window")
         return 0
     if name == "emporium":
         running = FOLDER / "emporium-is-open"
         if running.exists():
             return 0
         running.touch()
-        show("fake-emporium")
+        show(window_class(name))
         running.unlink()
         return 0
-    show(f"fake-{name}")
+    show(window_class(name))
     return 0
 
 
@@ -108,6 +117,9 @@ def main(name: str, arguments: list[str]) -> int:
         print("inactive")
     elif name == "rpm":
         return 1
+    elif name == "pkaction":
+        # What Mageia 10 answers: the program of the other action of the same name.
+        print("  annotation:        org.freedesktop.policykit.exec.path -> /usr/libexec/drakfirewall6")
     elif name == "sudo":
         # sudo -n dnf -y remove emporium
         if arguments[1:] != ["dnf", "-y", "remove", "emporium"]:

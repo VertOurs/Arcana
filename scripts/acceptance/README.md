@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-**Not run on a VM yet** (2026-12-25). The first run is for tuning: the script always says where it is and why it stops. What is proved without a VM: "What the tests prove" below.
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -62,15 +62,22 @@ Unpacked there, it needs `--branch` or `--commit`.
 
 ## After the first run
 
-The report shows the class of every window. Copy the ones that are still `?` into `windows.toml`: from then on, another window is an error.
+Confirmed in the VM on 2026-12-25 (Plasma, service `network`, NetworkManager not installed):
 
-To confirm in the VM, because nothing here could prove it:
-
-- `ExitType=cgroup` keeps the tools open when Arcana closes (systemd.service(5), scenario 5);
+- `ExitType=cgroup` keeps the tools open when Arcana closes;
 - KWin sends its list of windows to `busctl --user monitor` in a full session too;
-- the password window of Plasma is recognised (a window or a program with "polkit" in its name) and gets the keyboard;
-- the exit status of each tool closed normally is 0: this is the rule of ADR 0009;
-- what KDE Partition Manager does when its password is refused.
+- the password window of Plasma is recognised and gets the keyboard (8 validated, 2 cancelled);
+- the exit status is 0 for each tool closed normally, and 127 for HardDrake when its password window is closed: the rule of ADR 0009 holds;
+- KDE Partition Manager, when its password is refused, opens empty, with a banner that asks for the privileges, then ends with status 0;
+- the window is readable in light and in dark.
+
+Found by this run, and changed since (**not run on a VM yet**):
+
+- System Settings has the class `systemsettings` in a full session and `kdesystemsettings` in the KWin of the CI: `windows.toml` accepts both, and has the class of every window that was seen.
+- The scenario `esperanto` showed Arcana in English and did not see it. Mageia writes in `/etc/rpm/macros` the languages chosen at the installation (`%_install_langs`), and rpm then skips the translations in the other languages, without an error and without a word of `rpm -V`. The package is right. The test now installs Arcana in every language, writes the value of `%_install_langs` in the report, and the scenario fails when the expected title is the English one.
+- The firewall opened no window after the password: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Arcana does not work around it. The entry stays KO, and the report names the cause as long as the defect is there.
+
+After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 
 ## The files
 

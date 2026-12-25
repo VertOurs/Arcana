@@ -25,7 +25,8 @@ if TYPE_CHECKING:
 SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "scenarios.py"
 FAKES = Path(__file__).with_name("fake_tools.py")
 COMMANDS = (
-    *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "emporium", "drakrpm", "drakrpm-editmedia"),
+    *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
+    *("emporium", "drakrpm", "drakrpm-editmedia"),
     *("drakfirewall", "systemdgenie", "drakboot", "drakhardware", "partitionmanager", "timeshift-launcher"),
 )
 Play = Callable[..., list[str]]
@@ -55,14 +56,14 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
                 # The probe reads one step at a time.
                 desktop.wait_until("the key", lambda: not key_is_waiting(keyboard))
 
-    def play(name: str, faults: str = "") -> list[str]:
+    def play(name: str, faults: str = "", locales: Path = locale_dir) -> list[str]:
         folder.joinpath("faults").write_text(faults)
         environment = desktop.environment | {
-            "ARCANA_VM_LOCALES": str(locale_dir),
+            "ARCANA_VM_LOCALES": str(locales),
             "ARCANA_VM_PATIENCE": "40",
             "ARCANA_VM_SETTLE": "0.6",
             "FAKE_FOLDER": str(folder),
-            "FAKE_LOCALES": str(locale_dir),
+            "FAKE_LOCALES": str(locales),
             "FAKE_QML": str(MAIN_QML),
             "PATH": f"{commands}:{os.environ['PATH']}",
             "PYTHONPATH": str(MAIN_QML.parents[3]),
@@ -139,7 +140,7 @@ def test_start(play: Play) -> None:
 
 
 def test_tools(play: Play) -> None:
-    said = play("tools", "drakboot")
+    said = play("tools", "drakboot drakfirewall")
     lines = [line.split(" | ") for line in of(said, "TOOL")]
     assert len(lines) == 11
     assert all(len(line) == 8 for line in lines)
@@ -147,7 +148,7 @@ def test_tools(play: Play) -> None:
     assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "-", "OK")
     assert results["Free up space"] == ("BleachBit", "org.bleachbit.BleachBit", "0", "-", "OK")
     # A window whose class is not known yet is shown, and is not an error.
-    assert results["Firewall"] == ("drakfirewall", "fake-drakfirewall", "0", "-", "à compléter")
+    assert results["Network connections"][1] == "kdesystemsettings"
     # The password was typed for the two tools that asked for it.
     assert of(said, "PASSWORD") == ["type", "type"]
     assert of(said, "WINDOWS") == ["2-2"]
@@ -155,8 +156,12 @@ def test_tools(play: Play) -> None:
     name, window, status, message, verdict = results["Computer startup"]
     assert (name, window, status, verdict) == ("drakboot", "-", "3", "KO")
     assert message.startswith("drakboot stopped with an error (status 3)")
+    # The firewall without a window: the report names the defect of Mageia.
+    (firewall,) = [line for line in lines if line[0] == "Firewall"]
+    assert firewall[7].startswith("KO : aucune fenêtre (bogue de Mageia, ")
+    assert "/usr/libexec/drakfirewall6 au lieu de /usr/libexec/drakfirewall," in firewall[7]
     (result,) = of(said, "RESULT")
-    assert result.startswith("1 échec(s) sur ")
+    assert result.startswith("2 échec(s) sur ")
     assert "drakboot" in result
     assert "Arcana a affiché un message" in result
 
@@ -171,7 +176,7 @@ def test_cancelled_password(play: Play) -> None:
         in facts
     )
     assert "HardDrake : code de sortie [127]" in facts
-    assert "KDE Partition Manager après Échap : fenêtres « Title of fake-partitionmanager-empty »" in facts
+    assert "KDE Partition Manager après Échap : fenêtres « An empty window »" in facts
 
 
 def test_keyboard(play: Play, desktop: Desktop) -> None:
@@ -197,6 +202,13 @@ def test_other_starts(play: Play, name: str) -> None:
     said = play(name)
     assert passed(said), said
     assert of(said, "SHOT")[:5] == CATEGORIES
+
+
+def test_esperanto_not_installed(play: Play, tmp_path: Path) -> None:
+    """rpm skipped arcana.mo: the window is in English, and the report must say so."""
+    said = play("esperanto", locales=tmp_path / "no-locales")
+    assert not passed(said), said
+    assert "l'espéranto n'est pas installé" in of(said, "RESULT")[-1]
 
 
 def test_software(play: Play) -> None:
