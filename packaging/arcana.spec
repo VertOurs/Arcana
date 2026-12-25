@@ -13,7 +13,7 @@ Summary:        Unofficial control center for Mageia
 Group:          System/Configuration/Other
 # Name used by Mageia for GPL-2.0-or-later.
 License:        GPLv2+
-URL:            https://github.com/VertOurs/ccm
+URL:            https://github.com/VertOurs/Arcana
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      noarch
 

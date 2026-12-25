@@ -18,8 +18,8 @@ dependencies = ["PySide6-Essentials>=6.10,<7"]
 dynamic = ["version"]
 
 [project.urls]
-Homepage = "https://github.com/VertOurs/ccm"
-Issues = "https://github.com/VertOurs/ccm/issues"
+Homepage = "https://github.com/VertOurs/Arcana"
+Issues = "https://github.com/VertOurs/Arcana/issues"
 
 [project.scripts]
 arcana = "arcana.__main__:main"

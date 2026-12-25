@@ -39,10 +39,10 @@ MAIN_NAMES = {"main", "master"}
 STATE_REPO_URL = re.compile(r"github\.com[:/]VertOurs/etats-projets(\.git)?/?$", re.IGNORECASE)
 # The only write allowed through gh api: creating a pull request on this
 # repository (gh pr create does not work in Claude Code cloud sessions).
-PULLS_ENDPOINT = re.compile(r"/?repos/VertOurs/ccm/pulls", re.IGNORECASE)
+PULLS_ENDPOINT = re.compile(r"/?repos/VertOurs/Arcana/pulls", re.IGNORECASE)
 PULL_FIELDS = {"title", "head", "base", "body", "draft"}
 PULL_COMMAND = (
-    "gh api repos/VertOurs/ccm/pulls -f title='...' -f head=<your branch> -f base=main "
+    "gh api repos/VertOurs/Arcana/pulls -f title='...' -f head=<your branch> -f base=main "
     "-F body=@<file> [-F draft=true] [--jq .html_url]"
 )
 
@@ -506,7 +506,7 @@ def pull_creation_problem(args: list[str]) -> str | None:
         elif option not in {"-q", "--jq"}:
             return f"option {option}"
     if len(endpoints) != 1 or not PULLS_ENDPOINT.fullmatch(endpoints[0]):
-        return "the address must be repos/VertOurs/ccm/pulls, with nothing else around it"
+        return "the address must be repos/VertOurs/Arcana/pulls, with nothing else around it"
     if not fields.get("title"):
         return "field title is missing"
     head, base = fields.get("head", ""), fields.get("base", "")

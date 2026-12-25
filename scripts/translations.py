@@ -33,7 +33,7 @@ HEADER = r"""# Translations of Arcana.
 msgid ""
 msgstr ""
 "Project-Id-Version: arcana\n"
-"Report-Msgid-Bugs-To: https://github.com/VertOurs/ccm/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/VertOurs/Arcana/issues\n"
 "Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"

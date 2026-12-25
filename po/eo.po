@@ -5,7 +5,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: arcana\n"
-"Report-Msgid-Bugs-To: https://github.com/VertOurs/ccm/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/VertOurs/Arcana/issues\n"
 "PO-Revision-Date: 2026-12-24 12:00+0000\n"
 "Last-Translator: VertOurs\n"
 "Language-Team: Esperanto\n"

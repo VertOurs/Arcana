@@ -128,7 +128,7 @@ def test_bash_blocked(repo: Path, command: str) -> None:
         "bash scripts/check.sh",
         "cat CLAUDE.md",
         "rm -rf build dist",
-        "rm -rf /tmp/ccm-test",
+        "rm -rf /tmp/arcana-test",
         "python3 .claude/hooks/guard.py --ci-diff origin/main",
         "echo 'git is fine' > notes.txt",
         "cat <<'EOF' > docs/x.md\ndon't panic\nEOF",
@@ -138,7 +138,7 @@ def test_bash_allowed(repo: Path, command: str) -> None:
     assert bash(repo, command) is None
 
 
-PULLS = "gh api repos/VertOurs/ccm/pulls"
+PULLS = "gh api repos/VertOurs/Arcana/pulls"
 PULL_REFS = "-f head=milestone/m0-foundation -f base=main"
 
 
@@ -148,7 +148,7 @@ PULL_REFS = "-f head=milestone/m0-foundation -f base=main"
         f"{PULLS} -f title='feat: add x (M0)' {PULL_REFS} -F body=@/tmp/body.md -F draft=true",
         f"{PULLS} -X POST -f title=x {PULL_REFS} -f body='it works; $5 & more' --jq .html_url",
         f"{PULLS} --method=POST --raw-field title=x {PULL_REFS} --field body=y | tail -1",
-        f"gh api -XPOST /repos/vertours/ccm/pulls -ftitle=x {PULL_REFS}",
+        f"gh api -XPOST /repos/vertours/arcana/pulls -ftitle=x {PULL_REFS}",
         f"{PULLS} \\\n  -f title=x \\\n  {PULL_REFS}",
         f"{PULLS} -f title=x -f head=milestone/m2-catalog -f base=milestone/m1-launcher",
     ],
@@ -162,12 +162,12 @@ def test_pull_request_creation_allowed(repo: Path, command: str) -> None:
     [
         # another repository, another address
         f"gh api repos/VertOurs/other/pulls -f title=x {PULL_REFS}",
-        f"gh api repos/VertOurs/ccm/pulls/7 -f title=x {PULL_REFS}",
-        f"gh api repos/VertOurs/ccm/pulls/7/merge -X PUT -f title=x {PULL_REFS}",
-        f"gh api repos/VertOurs/ccm/issues -f title=x {PULL_REFS}",
-        f"gh api repos/VertOurs/ccm/pulls/../git/refs -f title=x {PULL_REFS}",
+        f"gh api repos/VertOurs/Arcana/pulls/7 -f title=x {PULL_REFS}",
+        f"gh api repos/VertOurs/Arcana/pulls/7/merge -X PUT -f title=x {PULL_REFS}",
+        f"gh api repos/VertOurs/Arcana/issues -f title=x {PULL_REFS}",
+        f"gh api repos/VertOurs/Arcana/pulls/../git/refs -f title=x {PULL_REFS}",
         f"gh api 'repos/{{owner}}/{{repo}}/pulls' -f title=x {PULL_REFS}",
-        f"{PULLS} repos/VertOurs/ccm/issues -f title=x {PULL_REFS}",
+        f"{PULLS} repos/VertOurs/Arcana/issues -f title=x {PULL_REFS}",
         f"gh api graphql -f query=x -f title=x {PULL_REFS}",
         # another method, another option
         f"{PULLS} -X PATCH -f title=x {PULL_REFS}",
@@ -187,7 +187,7 @@ def test_pull_request_creation_allowed(repo: Path, command: str) -> None:
         f"{PULLS} -f title=x -F head=@/tmp/name -f base=main",
         f"{PULLS} -f title=x -f head=feature -f base=other",
         # a second command after a valid one
-        f"{PULLS} -f title=x {PULL_REFS} && gh api -X PUT repos/VertOurs/ccm/pulls/8/merge",
+        f"{PULLS} -f title=x {PULL_REFS} && gh api -X PUT repos/VertOurs/Arcana/pulls/8/merge",
     ],
 )
 def test_other_api_writes_blocked(repo: Path, command: str) -> None:
@@ -236,7 +236,7 @@ def test_protected_and_locked_files(repo: Path) -> None:
     assert edit(repo, ".claude/settings.json", tool="Write") is not None
     assert edit(repo, "scripts/check.sh") is not None
     assert edit(repo, "ruff.toml", tool="Write") is None  # not on main yet: may be created
-    assert edit(repo, "src/ccm/core/catalog.py", "def f() -> int:\n    return 1\n") is None
+    assert edit(repo, "src/arcana/core/catalog.py", "def f() -> int:\n    return 1\n") is None
 
 
 def test_locked_file_becomes_read_only_once_on_main(repo: Path) -> None:
@@ -251,10 +251,10 @@ def test_locked_file_becomes_read_only_once_on_main(repo: Path) -> None:
 
 def test_pyproject_and_bypass_markers(repo: Path) -> None:
     assert edit(repo, "pyproject.toml", "[tool.ruff]\nline-length = 200\n") is not None
-    assert edit(repo, "pyproject.toml", "[project]\nname = 'ccm'\n") is None
-    assert edit(repo, "src/ccm/x.py", "x = 1  # pragma: no cover") is not None
-    assert edit(repo, "src/ccm/x.py", "x = f()  # type: ignore") is not None
-    assert edit(repo, "src/ccm/x.py", "x = f()  # type: ignore[no-untyped-call]") is None
+    assert edit(repo, "pyproject.toml", "[project]\nname = 'arcana'\n") is None
+    assert edit(repo, "src/arcana/x.py", "x = 1  # pragma: no cover") is not None
+    assert edit(repo, "src/arcana/x.py", "x = f()  # type: ignore") is not None
+    assert edit(repo, "src/arcana/x.py", "x = f()  # type: ignore[no-untyped-call]") is None
 
 
 def test_ci_diff(repo: Path) -> None:

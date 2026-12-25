@@ -38,7 +38,7 @@ def fingerprint(root: Path) -> str:
 
 def state_file(root: Path, name: str) -> Path:
     key = hashlib.sha256(str(root).encode()).hexdigest()[:16]
-    return Path(tempfile.gettempdir()) / f"ccm-guard-{key}-{name}"
+    return Path(tempfile.gettempdir()) / f"arcana-guard-{key}-{name}"
 
 
 def read(path: Path) -> str:

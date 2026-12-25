@@ -1,6 +1,6 @@
 # Specification: Arcana, a new control center for Mageia
 
-Name: Arcana, as the English word (Raf, 2026-12-15). Former name: CCA, for "Centre de Contrôle Alternatif". The name avoids the word "Mageia" because the project is unofficial. Python package, command and RPM: `arcana`. The repository keeps the name `ccm`.
+Name: Arcana, as the English word (Raf, 2026-12-15). Former name: CCA, for "Centre de Contrôle Alternatif". The name avoids the word "Mageia" because the project is unofficial. Python package, command and RPM: `arcana`. The repository is `VertOurs/Arcana` (`ccm` until December 2026).
 
 Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software; French and EU trademark registers: to verify.
 

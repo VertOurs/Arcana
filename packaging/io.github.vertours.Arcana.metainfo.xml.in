@@ -19,7 +19,7 @@
     <category>Settings</category>
   </categories>
   <launchable type="desktop-id">io.github.vertours.Arcana.desktop</launchable>
-  <url type="homepage">https://github.com/VertOurs/ccm</url>
-  <url type="bugtracker">https://github.com/VertOurs/ccm/issues</url>
+  <url type="homepage">https://github.com/VertOurs/Arcana</url>
+  <url type="bugtracker">https://github.com/VertOurs/Arcana/issues</url>
   <content_rating type="oars-1.1"/>
 </component>

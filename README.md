@@ -8,7 +8,7 @@ Arcana gathers the system settings of Mageia in one window. It does not replace 
 
 ## Try it on Mageia 10
 
-Every successful run of the [CI](https://github.com/VertOurs/ccm/actions/workflows/ci.yml) has an `arcana-rpm` file to download (a GitHub account is needed). Unzip it, then, as root, in the same folder:
+Every successful run of the [CI](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml) has an `arcana-rpm` file to download (a GitHub account is needed). Unzip it, then, as root, in the same folder:
 
 ```bash
 dnf install ./arcana-*.noarch.rpm

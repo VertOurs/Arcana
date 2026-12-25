@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Please do not describe a security problem in a public issue. Use "Report a vulnerability" in the [Security tab](https://github.com/VertOurs/ccm/security) of the repository. If that button is missing, open an issue that only asks for a private contact, without any detail.
+Please do not describe a security problem in a public issue. Use "Report a vulnerability" in the [Security tab](https://github.com/VertOurs/Arcana/security) of the repository. If that button is missing, open an issue that only asks for a private contact, without any detail.
 
 This is a small project run by volunteers: expect an answer within a few days, not hours.
 
