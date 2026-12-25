@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Monthly updates of what is pinned: the actions of .github/workflows (by commit) and the
+# development tools of requirements-dev.txt.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+    ignore:
+      # Same version as Mageia 10, changed by hand (requirements-qt.txt, ADR 0008).
+      - dependency-name: "PySide6*"

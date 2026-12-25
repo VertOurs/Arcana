@@ -19,11 +19,12 @@ Without Kirigami, the window test is skipped and qmllint checks only the syntax.
 
 What changes often is not locked: `packaging/ci/` holds the package lists, the image digest, the mirrors and the rpmlint settings; `requirements-*.txt` hold the versions of the development tools.
 
-CI runs on pushes to `main` and `milestone/**`, on pull requests, and by hand. A pull request from a `milestone/**` branch of this repository does not run it a second time: the results of the push show on the pull request.
+A third job, `test`, succeeds only when both succeed. The rules of the branch `main` on GitHub require this one, so jobs can be added or renamed without changing the rules.
+
+CI runs on pushes to `main` and `milestone/**`, on pull requests, and by hand. A pull request from a `milestone/**` branch runs it twice: once for the branch, once for the branch merged with `main`. Until December 2026 the second run was skipped, but GitHub counts a skipped job as a success, so it could not protect `main`.
 
 ## Consequences
 
 - The PySide6 of PyPI and the one of Mageia have the same version (6.10.0). When Mageia updates it, change `requirements-qt.txt`.
-- The pull request of a milestone is tested as it is on its branch, not merged with `main`. If `main` moved since, merge it into the branch first.
-- The actions are pinned by commit. Updating them means changing a locked file.
+- The actions are pinned by commit. Dependabot proposes their updates each month. They change a locked file, so the guard refuses them: VertOurs reads them, then merges past the rules.
 - The job `mageia` depends on two mirrors. If both are down, it fails without any fault in the code.

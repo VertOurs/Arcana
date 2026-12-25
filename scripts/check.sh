@@ -67,6 +67,7 @@ step "QML (qmllint)" bash scripts/checks/qmllint.sh
 step "Translations" python3 scripts/checks/check_translations.py
 step "Version numbers" python3 scripts/checks/check_versions.py
 step "Licence headers" python3 scripts/checks/check_spdx.py
+step "Names and addresses in the history" python3 scripts/checks/check_identities.py
 step "Desktop and AppStream files" check_packaging
 step "Shell scripts (shellcheck)" run_tool shellcheck --severity=warning "${shell_scripts[@]}"
 step "Safeguards (tests)" python3 -m pytest .claude/hooks -q

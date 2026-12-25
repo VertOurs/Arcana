@@ -21,5 +21,5 @@ VertOurs delegates the construction to Claude Code working on its own, while kee
 ## Consequences
 
 - Hooks are a strong safety net, not a security boundary (a script can still write a file). The final guarantees are CI and VertOurs's review of each milestone PR.
-- On GitHub Free, branch protection exists only for public repositories. While the repository is private, the safeguards above are the protection.
-- VertOurs alone changes protected files (direct commit or admin merge).
+- On GitHub Free, branch protection exists only for public repositories. While the repository is private, the safeguards above are the protection. Once it is public, the rules of `main` ask for a pull request, signed commits, a squash merge and the CI job `test`.
+- VertOurs alone changes protected files (admin merge of a pull request, the only exception to the rules of `main`).
