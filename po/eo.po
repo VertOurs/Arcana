@@ -59,8 +59,8 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} did not start: permission was refused, or an error prevented it."
-msgstr "{tool} ne startis: la permeso estis rifuzita, aŭ eraro malhelpis tion."
+msgid "{tool} was not opened."
+msgstr "{tool} ne estis malfermita."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
@@ -78,6 +78,11 @@ msgid ""
 msgstr ""
 "Arcana ne povis malfermi sian fenestron. Kontrolu, ĉu Kirigami kaj qqc2-"
 "desktop-style estas instalitaj."
+
+#: src/arcana/ui/application.py
+#, python-brace-format
+msgid "Cause given by Qt: {cause}"
+msgstr "Kialo donita de Qt: {cause}"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Control Center"

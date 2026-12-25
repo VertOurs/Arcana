@@ -23,8 +23,6 @@ Every successful run of the [CI](https://github.com/VertOurs/Arcana/actions/work
 dnf install ./arcana-*.noarch.rpm
 ```
 
-On Plasma, if the window does not open, install the package `kguiaddons` too: the next version will take care of it.
-
 The tools that Arcana opens are not installed with it: a missing one says which package to install.
 
 Start `arcana` as an ordinary user, or "Arcana" in the menu. To remove it: `dnf remove arcana`, as root.

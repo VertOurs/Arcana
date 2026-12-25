@@ -1,0 +1,417 @@
+# SPDX-FileCopyrightText: 2026 VertOurs
+# SPDX-License-Identifier: GPL-2.0-or-later AND BSD-3-Clause
+# From the cases of tools/tests/vm-acceptance-mock.sh of Emporium, commit
+# cb6c3e1a6e73a3118c4d11b9d33b5a1d68c4d7ee, BSD-3-Clause (LICENSES/BSD-3-Clause.txt), written again in Python.
+"""scripts/acceptance/vm-acceptance.sh without VirtualBox: fake-vboxmanage.sh plays the VM.
+
+Every run, whatever its end, is checked for what the script must never do: a command of VBoxManage
+that is not allowed, a VM left on, a file that holds the password.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import signal
+import subprocess
+import tarfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "acceptance" / "vm-acceptance.sh"
+SHA = "0123456789abcdef0123456789abcdef01234567"
+# Made of the letters that are at the same place on an AZERTY and on a US keyboard
+NEUTRAL = "nbvcxkjhgfdlp"
+ALLOWED = re.compile(
+    r"showvminfo |startvm |guestcontrol "
+    r"|snapshot Mageia-arcana (list --machinereadable|restore arcana-base-1)$"
+    r"|controlvm Mageia-arcana (screenshotpng|keyboardputfile|keyboardputscancode|poweroff)\b"
+)
+
+
+@dataclass
+class Run:
+    folder: Path
+    status: int
+    said: str
+
+    def text(self, name: str) -> str:
+        """A file of the state of the fake VBoxManage. Empty when nothing was written."""
+        file = self.folder / "state" / name
+        return file.read_text(encoding="utf-8") if file.exists() else ""
+
+    def written(self, pattern: str) -> list[Path]:
+        return sorted((self.folder / "out").glob(f"*/{pattern}"))
+
+    @property
+    def calls(self) -> str:
+        return self.text("calls.log")
+
+    @property
+    def keyboard(self) -> list[str]:
+        return self.text("keyboard.log").splitlines()
+
+    @property
+    def report(self) -> str:
+        (report,) = self.written("rapport.html")
+        return report.read_text(encoding="utf-8")
+
+    @property
+    def events(self) -> str:
+        (events,) = self.written("events.txt")
+        return events.read_text(encoding="utf-8")
+
+
+class Computer:
+    """The computer that hosts the VM: its password file, its VBoxManage, its folders."""
+
+    def __init__(self, folder: Path, password: str = NEUTRAL) -> None:
+        self.folder = folder
+        self.password = password
+        self.script = SCRIPT
+        self.password_file = folder / "password"
+        self.reference = ["--commit", SHA]
+        for name in ("bin", "state", "out"):
+            folder.joinpath(name).mkdir()
+        shutil.copy(Path(__file__).with_name("fake-vboxmanage.sh"), folder / "bin" / "VBoxManage")
+        folder.joinpath("state", "vmstate").write_text("poweroff\n")
+
+    def write_password(self, content: str | None = None, mode: int = 0o600) -> None:
+        self.password_file.touch()
+        self.password_file.chmod(mode)
+        self.password_file.write_text(f"{self.password}\n" if content is None else content)
+
+    def start(self, *scenarios: str, **variables: str) -> subprocess.Popen[str]:
+        if not self.password_file.exists():
+            self.write_password()
+        pauses = ("SHOT_PAUSE", "WINDOW_PAUSE", "KEY_PAUSE", "FETCH_PAUSE", "LOCK_PAUSE")
+        environment = {
+            **{name: value for name, value in os.environ.items() if not name.startswith("ARCANA_VM_")},
+            "PATH": f"{self.folder / 'bin'}:{os.environ['PATH']}",
+            "MOCK_STATE": str(self.folder / "state"),
+            "MOCK_PASSWORD": self.password,
+            "MOCK_SHA": SHA,
+            "ARCANA_VM_POLL_SECONDS": "0.05",
+            "ARCANA_VM_NETWORK_POLL": "0.05",
+            **{f"ARCANA_VM_{pause}": "0" for pause in pauses},
+            **variables,
+        }
+        options = ["--password-file", str(self.password_file), "--out", str(self.folder / "out")]
+        return subprocess.Popen(
+            [str(self.script), *self.reference, *options, *scenarios],
+            env=environment,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            start_new_session=True,
+        )
+
+    def end(self, process: subprocess.Popen[str]) -> Run:
+        said, _ = process.communicate(timeout=60)
+        run = Run(self.folder, process.returncode, said)
+        self.check_what_never_changes(run)
+        return run
+
+    def run(self, *scenarios: str, **variables: str) -> Run:
+        return self.end(self.start(*scenarios, **variables))
+
+    def check_what_never_changes(self, run: Run) -> None:
+        refused = [call for call in run.calls.splitlines() if not ALLOWED.match(call)]
+        assert refused == []
+        if "startvm" in run.calls:
+            assert run.text("vmstate") == "poweroff\n"
+        word = re.compile(rf"(?<!\w){self.password}(?!\w)" if len(self.password) < 8 else self.password)
+        assert not word.search(run.said)
+        texts = [
+            file
+            for file in self.folder.joinpath("out").rglob("*")
+            if file.suffix in (".txt", ".html", ".log")
+        ]
+        assert [file for file in texts if word.search(file.read_text(encoding="utf-8"))] == []
+        for archive in self.folder.joinpath("out").glob("*.tar.gz"):
+            with tarfile.open(archive) as content:
+                for member in filter(tarfile.TarInfo.isfile, content.getmembers()):
+                    file = content.extractfile(member)
+                    assert file
+                    assert not word.search(file.read().decode()), member.name
+
+
+@pytest.fixture
+def computer(tmp_path: Path) -> Computer:
+    return Computer(tmp_path)
+
+
+def verdict(run: Run, scenario: str) -> str:
+    found = re.search(f'<h2 id="{scenario}">{scenario} : ([^<]*)</h2>', run.report)
+    assert found
+    return found.group(1)
+
+
+def test_a_full_run(computer: Computer) -> None:
+    scenarios = subprocess.run(
+        [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
+    ).stdout.split()
+    run = computer.run(MOCK_SCENARIO="judge")
+    assert run.status == 0, run.said
+    assert [verdict(run, scenario) for scenario in scenarios] == ["à juger sur la capture"] * len(scenarios)
+    assert "Avant de partager : vérifier qu'aucune capture ne montre de compte" in run.report
+    assert SHA in run.report
+    assert "data:image/" in run.report
+    # The RPM, and what its installation says
+    assert "rpm -V arcana : aucune différence" in run.report
+    # What comes from the VM is text, never HTML
+    assert "a fact &lt;escaped&gt; of the VM" in run.report
+    assert "a point &lt;judged&gt; by a person" in run.report
+    assert "<escaped>" not in run.report
+    assert "<judged>" not in run.report
+    assert "<td>drakfirewall</td><td>pas encore connue</td><td>drakfw</td>" in run.report
+    assert "1 ouverte(s) (attendu : 1-1), 1 validée(s)" in run.report
+    assert run.keyboard.count("typed") == len(scenarios)
+    # The pictures are in the report: the archive has only texts
+    (archive,) = computer.folder.joinpath("out").glob("*.tar.gz")
+    with tarfile.open(archive) as content:
+        names = content.getnames()
+    assert any(name.endswith("rapport.html") for name in names)
+    assert any(name.endswith("scenario.log") for name in names)
+    assert not any(name.endswith(".png") for name in names)
+
+
+def test_each_point_of_the_report_has_its_scenarios(computer: Computer) -> None:
+    run = computer.run("tools", "cancelled")
+    assert run.status == 0
+    points = re.findall(r'<tr><td>(\d)\. [^<]*</td><td class="(\w+)">', run.report)
+    assert points == [("1", "none"), ("2", "ok"), ("3", "ok"), *[(number, "none") for number in "4567"]]
+
+
+@pytest.mark.parametrize(("layout", "letters"), [("fr", "20 10 14 12"), ("us", "20 1e 14 12")])
+def test_real_keys(computer: Computer, layout: str, letters: str) -> None:
+    run = computer.run("keyboard", MOCK_LAYOUT=layout)
+    assert run.status == 0
+    typed = [f"scancode {place} {int(place, 16) + 0x80:02x}" for place in letters.split()]
+    arrows = ["scancode e0 50 e0 d0", "scancode e0 4b e0 cb", "scancode 38 3e be b8"]
+    assert run.keyboard == ["typed", *arrows, *typed]
+
+
+def test_letters_on_a_keyboard_that_is_not_known(computer: Computer) -> None:
+    run = computer.run("keyboard", MOCK_LAYOUT="de")
+    assert verdict(run, "keyboard") == "KO"
+    assert "ni français ni américain" in run.report
+    assert run.keyboard[-1] == "scancode 38 3e be b8"
+
+
+def test_requests_that_are_not_allowed(computer: Computer) -> None:
+    """What the VM says is data: a wrong name is refused, never used."""
+    run = computer.run("tools", MOCK_SCENARIO="orders")
+    assert verdict(run, "tools") == "KO"
+    assert "une capture a été demandée avec un nom refusé" in run.report
+    assert len(run.written("*/*.png")) == 2
+    assert not list(computer.folder.glob("*.png"))
+    assert run.keyboard[-1] == "scancode 12 92"
+
+
+def test_unknown_key(computer: Computer) -> None:
+    run = computer.run("tools", MOCK_SCENARIO="bad-keys")
+    assert verdict(run, "tools") == "KO"
+    assert "des touches n'ont pas pu être envoyées (KEYS Delete)" in run.report
+
+
+def test_a_scenario_that_fails(computer: Computer) -> None:
+    run = computer.run("left-open", "tools", MOCK_SCENARIO="fail")
+    assert run.status == 0
+    assert verdict(run, "left-open") == "KO"
+    assert "<li>1 échec(s) sur 2 vérifications : HardDrake ne se ferme pas</li>" in run.report
+
+
+def test_a_password_that_leaks_into_a_log(computer: Computer) -> None:
+    run = computer.run("tools", MOCK_SCENARIO="leak")
+    assert "Fichiers supprimés, ils contenaient le mot de passe" in run.report
+    assert run.written("*/scenario.log") == []
+
+
+@pytest.mark.parametrize(("scenario", "is_kept"), [("leak", False), ("leak-word", True)])
+def test_a_short_password(tmp_path: Path, scenario: str, is_kept: bool) -> None:
+    """Three letters are in many words: only a whole word is the password."""
+    run = Computer(tmp_path, "kfj").run("tools", MOCK_SCENARIO=scenario)
+    assert "comme mot entier" in run.report
+    assert bool(run.written("*/scenario.log")) == is_kept
+    assert ("Fichiers supprimés" in run.report) != is_kept
+
+
+def test_a_password_window_that_nobody_asked_for(computer: Computer) -> None:
+    run = computer.run("tools", MOCK_UNASKED="1", ARCANA_VM_UNEXPECTED_WAIT="1")
+    assert "scancode 01 81" in run.keyboard
+    assert verdict(run, "tools") == "KO"
+    assert "2 fenêtre(s) de mot de passe, attendu de 1 à 1" in run.report
+
+
+def test_the_uid_is_read_from_one_line(computer: Computer) -> None:
+    run = computer.run("tools", MOCK_ID="thrice-first", ARCANA_VM_LOCK_PAUSE="0")
+    assert run.status == 0
+    assert r'id -u, try 1: code 0, output "1000\n1000\n1000\n" (15 bytes)' in run.events
+    assert "XDG_RUNTIME_DIR=/run/user/1000 " in run.calls
+    assert "100010001000" not in run.calls
+
+
+def test_the_screen_is_kept_on_and_unlocked(computer: Computer) -> None:
+    run = computer.run("tools")
+    written = run.text("written").splitlines()
+    assert written == [
+        "--file kscreenlockerrc --group Daemon --key Autolock",
+        "--file powerdevilrc --group AC --group Display --key DimDisplayWhenIdle",
+        "--file powerdevilrc --group AC --group Display --key TurnOffDisplayWhenIdle",
+    ]
+    assert run.text("screen.log").split() == ["configure", "refreshStatus"]
+    # Before the screen stage, before the scenario, before the password
+    assert run.calls.count("--property=LockedHint --value") == 3
+
+
+def test_the_network_comes_late(computer: Computer) -> None:
+    computer.reference = ["--branch", "milestone/acceptance"]
+    run = computer.run("tools", MOCK_NETWORK="3", MOCK_FETCH_FAILS="1")
+    assert run.status == 0
+    assert run.calls.count("ls-remote --heads origin milestone/acceptance\n") == 4
+    assert run.calls.count(" fetch --quiet origin milestone/acceptance\n") == 2
+    assert "GIT_TERMINAL_PROMPT=0" in run.calls
+
+
+# What goes wrong: the step that the report names, the reason, and a call that must not come after.
+STOPS = {
+    "uid": ({"MOCK_ID": "whole"}, "Lecture du compte", "the uid of vertours could not be read", " fetch "),
+    "locked": ({"MOCK_LOCKED": "start"}, "Écran de la VM", "a été pris écran verrouillé", "kwriteconfig6"),
+    "screen call": ({"MOCK_SCREEN_FAIL": "busctl"}, "Écran de la VM", "pas pu être tenu allumé", " fetch "),
+    "screen setting": (
+        {"MOCK_SCREEN_FAIL": "readback"},
+        "Écran de la VM",
+        "pas pu être tenu allumé",
+        " fetch ",
+    ),
+    "network": (
+        {"MOCK_NETWORK": "never", "ARCANA_VM_NETWORK_TIMEOUT": "1"},
+        *("Attente du réseau", "is not reachable from the VM", " fetch "),
+    ),
+    "protocol": ({"MOCK_PROTOCOL": "99"}, "Récupération de", "this script speaks protocol", " install"),
+    "install": ({"MOCK_INSTALL_FAIL": "1"}, "Construction et", "rpmbuild failed", " prepare "),
+    "locked later": ({"MOCK_LOCKED": "password"}, "Scénario tools", "VM est verrouillé", "keyboardputfile"),
+}
+
+
+def test_it_stops_and_says_why(tmp_path: Path) -> None:
+    """All at the same time: most of a run is waiting."""
+    runs = {}
+    for name, (variables, *_) in STOPS.items():
+        tmp_path.joinpath(name).mkdir()
+        computer = Computer(tmp_path / name)
+        runs[name] = (computer, computer.start("tools", **variables))
+    for name, (computer, process) in runs.items():
+        run = computer.end(process)
+        _, stage, reason, not_reached = STOPS[name]
+        assert run.status == 1, name
+        assert f"Arrêté pendant « {stage}" in run.report, name
+        assert reason in run.report, name
+        assert "STOPPED during" in run.said, name
+        assert not_reached not in run.calls, name
+
+
+def test_a_crash_goes_to_its_scenario(computer: Computer) -> None:
+    run = computer.run("tools", "cancelled", MOCK_CRASH="late")
+    assert verdict(run, "tools") == "KO"
+    assert verdict(run, "cancelled") == "OK"
+    assert "plantage pendant le scénario, trouvé après ses vérifications" in run.report
+    assert "crash outside the scenarios" in run.events
+
+
+def test_the_colours_of_the_start_cannot_come_back(computer: Computer) -> None:
+    run = computer.run("start-dark", MOCK_THEME_FAIL="1")
+    assert run.status == 0
+    assert 'colour scheme after start-dark: Could not find theme "Breeze"' in run.events
+
+
+def test_a_running_vm_is_left_alone(computer: Computer) -> None:
+    computer.folder.joinpath("state", "vmstate").write_text("running\n")
+    run = computer.run("tools")
+    assert run.status == 1
+    assert "not powered off" in run.said
+    assert "restore" not in run.calls
+    assert run.text("vmstate") == "running\n"
+
+
+def test_password_files_that_are_refused(tmp_path: Path) -> None:
+    def readable(computer: Computer) -> None:
+        computer.write_password(mode=0o644)
+
+    def two_lines(computer: Computer) -> None:
+        computer.write_password(content=f"{NEUTRAL}\nsecond\n")
+
+    def inside_the_repository(computer: Computer) -> None:
+        # The script judges by its own place: a copy, not the real repository.
+        tree = computer.folder / "tree"
+        tree.joinpath("scripts", "acceptance").mkdir(parents=True)
+        computer.script = Path(shutil.copy(SCRIPT, tree / "scripts" / "acceptance"))
+        computer.password_file = tree / "password"
+
+    cases = {
+        "can be read by others": readable,
+        "has more than one line": two_lines,
+        "is inside the repository": inside_the_repository,
+    }
+    for reason, change in cases.items():
+        tmp_path.joinpath(reason).mkdir()
+        computer = Computer(tmp_path / reason)
+        change(computer)
+        run = computer.run("tools")
+        assert run.status == 1, reason
+        assert reason in run.said
+        assert "restore" not in run.calls, reason
+
+
+def test_a_password_that_moves_on_the_keyboard(tmp_path: Path) -> None:
+    computer = Computer(tmp_path, "azerty12")
+    run = computer.run("tools")
+    assert run.status == 1
+    assert 'the keyboard of the VM is "fr"' in run.said
+    assert "b c d e f g h i j k l n o p r s t u v x y" in run.said
+    assert run.keyboard == []
+
+
+def test_the_same_password_on_a_us_keyboard(tmp_path: Path) -> None:
+    assert Computer(tmp_path, "azerty12").run("tools", MOCK_LAYOUT="us").status == 0
+
+
+def test_interrupted(computer: Computer) -> None:
+    """Ctrl-C while a scenario runs: the VM is powered off, and the report is there."""
+    process = computer.start("tools", MOCK_SCENARIO="hang")
+    deadline = time.monotonic() + 30
+    calls = computer.folder / "state" / "calls.log"
+    while not calls.exists() or " start tools" not in calls.read_text():
+        assert time.monotonic() < deadline
+        time.sleep(0.1)
+    time.sleep(0.5)
+    os.killpg(process.pid, signal.SIGINT)
+    run = computer.end(process)
+    assert run.status == 130
+    assert "interrupted (Ctrl-C)" in run.report
+
+
+def test_it_never_uses_what_it_must_not() -> None:
+    """The words that change a VM or open a browser are not in the scripts at all."""
+    code = "\n".join(
+        line
+        for file in (SCRIPT, SCRIPT.with_name("vm-acceptance-guest.sh"))
+        for line in file.read_text(encoding="utf-8").splitlines()
+        if not line.lstrip().startswith("#")
+    )
+    for word in ("modifyvm", "clonevm", "xdg-open", "urpmi ", '"$VM" take', '"$VM" delete', '"$VM" edit'):
+        assert word not in code
+
+
+def test_the_host_and_the_vm_know_the_same_scenarios() -> None:
+    listed = subprocess.run(
+        [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
+    ).stdout.split()
+    source = SCRIPT.with_name("scenarios.py").read_text(encoding="utf-8")
+    assert sorted(re.findall(r'^ +"([a-z-]+)": self\.\w+,$', source, re.MULTILINE)) == sorted(listed)

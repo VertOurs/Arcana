@@ -16,6 +16,7 @@ Everything the application needs at run time. The spec file `packaging/arcana.sp
 | python3-pyside6-qml | 6.10.0-2 | core/release | The QML engine |
 | python3-pyside6-quick | 6.10.0-2 | core/release | Qt Quick |
 | python3-pyside6-quickcontrols2 | 6.10.0-2 | core/release | Choice of the controls style |
+| python3-pyside6-widgets | 6.10.0-2 | core/release | `QApplication`, for the style on Plasma (see "Traps"). 7.7 MB installed. Checked on 2026-12-25 |
 | qtdeclarative6 | 6.10.0-2 | core/release | QML modules, including QtQuick.Controls |
 | kirigami | 6.22.0-1 | core/release | Interface components (ADR 0007) |
 | qqc2-desktop-style | 6.22.0-1 | core/release | The `org.kde.desktop` style outside Plasma |
@@ -24,6 +25,7 @@ Everything the application needs at run time. The spec file `packaging/arcana.sp
 
 - The Mageia packages of PySide6 do not ask for what they import: `python3-pyside6-qml` works only with `-network`, `python3-pyside6-quick` only with `-opengl`, and nothing pulls `qtdeclarative6`. Without them Arcana does not start, so our spec file asks for them.
 - `python3-pyside6-core` does not provide `python3dist(pyside6)`. The automatic dependency generator of RPM would ask for it because of `pyproject.toml`, and the package could not be installed. The spec file filters it out and names the packages instead.
+- On Plasma, the platform theme (plasma-integration 6.5.5, `KdePlatformTheme::setQtQuickControlsTheme()`) replaces the style of a program that only has a `QGuiApplication` by `org.kde.breeze`, when qqc2-breeze-style is installed. That style needs the QML module of kguiaddons, which the Mageia package of qqc2-breeze-style does not ask for: the window did not open (found by VertOurs on 2026-12-25). For a `QApplication`, Plasma keeps the style that the program chose. So Arcana creates a `QApplication`, although it uses no widget. The tests run with plasma-integration and qqc2-breeze-style, and never with kguiaddons, which would hide the error. A system may have it all the same: lib64kf6guiaddons6 recommends it, and dnf installs what a new package recommends (seen on 2026-12-25 on a bare system).
 - In the container, QML errors are printed only with `QT_FORCE_STDERR_LOGGING=1`.
 - The container image has the `locales` package without its files. The CI scripts reinstall it.
 

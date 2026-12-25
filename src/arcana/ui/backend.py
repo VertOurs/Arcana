@@ -18,6 +18,8 @@ class Backend(QObject):
 
     # A tool stopped with an error: the text to display.
     toolFailed = Signal(str)
+    # A tool did not open, most often because the user closed the password window: the text to display.
+    toolNotOpened = Signal(str)
 
     def __init__(self, control_center: ControlCenter, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -46,7 +48,8 @@ class Backend(QObject):
         return answer
 
     def _look_at_tools(self) -> None:
-        for message in self._control_center.errors():
-            self.toolFailed.emit(message)
+        for ending in self._control_center.endings():
+            signal = self.toolFailed if ending.error else self.toolNotOpened
+            signal.emit(ending.message)
         if not self._control_center.is_waiting:
             self._timer.stop()

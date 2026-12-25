@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from arcana.core.catalog import Alternative, Catalog, Category, Entry
-from arcana.core.control_center import Answer, ControlCenter, Item
+from arcana.core.control_center import Answer, ControlCenter, Ending, Item
 
 CATALOG = Catalog(
     (Category("system", "System", "computer"), Category("disks", "Disks", "drive-harddisk")),
@@ -58,14 +58,14 @@ def center() -> ControlCenter:
     return ControlCenter(CATALOG, gettext.NullTranslations(), ("DESK",))
 
 
-def errors_at_the_end(center: ControlCenter) -> list[str]:
+def endings(center: ControlCenter) -> list[Ending]:
     deadline = time.monotonic() + 10
-    messages: list[str] = []
+    found: list[Ending] = []
     while center.is_waiting:
         assert time.monotonic() < deadline, "the fake tool did not end"
         time.sleep(0.01)
-        messages += center.errors()
-    return messages
+        found += center.endings()
+    return found
 
 
 def test_lists_the_categories_and_their_entries(install: Callable[..., Path], center: ControlCenter) -> None:
@@ -108,7 +108,7 @@ def test_opens_the_tool_of_the_desktop(
     install("neutral-clock", f"echo neutral > '{result}'")
     install("desk-settings", f"echo \"$1\" > '{result}'")
     assert center.open("clock") == Answer(True, "Opening Desk Settings...")
-    assert errors_at_the_end(center) == []
+    assert endings(center) == []
     assert result.read_text(encoding="utf-8") == "the clock\n"
 
 
@@ -132,20 +132,24 @@ def test_explains_a_refusal_of_the_system(install: Callable[..., Path], center: 
     ("status", "expected"),
     [
         (0, []),
-        (126, []),
-        (127, ["Desk Settings did not start: permission was refused, or an error prevented it."]),
+        # The password window was closed: 126 by the manual page of pkexec, 127 on Plasma.
+        (126, [Ending(False, "Desk Settings was not opened.")]),
+        (127, [Ending(False, "Desk Settings was not opened.")]),
         (
             1,
             [
-                "Desk Settings stopped with an error (status 1). "
-                "To see the details, run this command in a terminal: desk-settings 'the clock'"
+                Ending(
+                    True,
+                    "Desk Settings stopped with an error (status 1). "
+                    "To see the details, run this command in a terminal: desk-settings 'the clock'",
+                )
             ],
         ),
     ],
 )
-def test_reports_only_real_errors(
-    install: Callable[..., Path], center: ControlCenter, status: int, expected: list[str]
+def test_says_how_a_tool_ended(
+    install: Callable[..., Path], center: ControlCenter, status: int, expected: list[Ending]
 ) -> None:
     install("desk-settings", f"exit {status}")
     assert center.open("clock").started
-    assert errors_at_the_end(center) == expected
+    assert endings(center) == expected

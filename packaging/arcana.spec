@@ -32,6 +32,7 @@ Requires:       python3-pyside6-gui
 Requires:       python3-pyside6-qml
 Requires:       python3-pyside6-quick
 Requires:       python3-pyside6-quickcontrols2
+Requires:       python3-pyside6-widgets
 # Needed by the packages above, which do not ask for them:
 # QtQml imports QtNetwork, QtQuick imports QtOpenGL.
 Requires:       python3-pyside6-network

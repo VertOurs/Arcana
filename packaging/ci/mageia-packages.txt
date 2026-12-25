@@ -11,12 +11,22 @@ python3-pyside6-opengl
 python3-pyside6-qml
 python3-pyside6-quick
 python3-pyside6-quickcontrols2
+python3-pyside6-widgets
 qqc2-desktop-style
 qtdeclarative6
 
 # To run the tests
 gettext
 python3-pytest
+# The window as Plasma changes it. Never kguiaddons here: it hides an error (docs/DEPENDENCIES.md, "Traps").
+plasma-integration
+qqc2-breeze-style
+# Real tools in a KWin without a screen (tests/ui/test_real_tools.py).
+bleachbit
+kwin-wayland
+plasma-applet-nm
+plasma-desktop
+systemsettings
 
 # To build and check the RPM (same list as the BuildRequires of packaging/arcana.spec)
 appstream

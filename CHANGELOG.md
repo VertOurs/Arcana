@@ -12,6 +12,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Eleven entries in five categories. Each one opens an existing tool: the one of the desktop on Plasma and GNOME when there is one, a neutral tool elsewhere.
 - Search by name and description, without regard to capital letters and accents. The whole window works with the keyboard.
 - A tool that is not installed stays visible, with the name of its Mageia package.
-- A message when a tool cannot start or stops with an error. Nothing when the user closes the password window.
+- A message when a tool cannot start or stops with an error. When the user closes the password window, only a short notification.
 - English, French and Esperanto.
 - An RPM package for Mageia 10, with a menu entry.
+
+### Changed
+
+- "Software sources" opens the page "Sources" of Emporium when it is installed.
+- "Disks and partitions" opens KDE Partition Manager on Plasma and GNOME Disks on GNOME, GParted elsewhere.
+
+### Fixed
+
+- Search puts the entries whose name matches first: "services" then Enter opens the services, not the firewall.
+- On Plasma, closing the password window no longer shows an error message.
+- On Plasma, the window opens without the package `kguiaddons`, and the terminal no longer fills with "Binding loop" warnings.
+- When the window cannot open, the message gives the cause found by Qt.

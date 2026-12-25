@@ -6,8 +6,11 @@ Usage: window_probe.py LOCALE_DIR LANGUAGE QML_FILE [STEP...]
 A step is one of:
 * the name of a key ("Down", "Return");
 * a text to type ("type:disk");
-* "click", which clicks on the current entry;
-* "wait-message", which waits for an error message.
+* "click:TEXT", which clicks on the line or on the button that has this text;
+* "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
+* "look", which does nothing: only the state is printed;
+* "stdin", always the last one: the next steps come from the standard input, one line for each. The
+  caller waits for the state before it sends the next step. The window closes at the end of the input.
 
 The state of the window is printed when it opens and after each step, as one line of JSON.
 """
@@ -17,47 +20,150 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
+from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
-from PySide6.QtCore import QEvent, QObject, QPointF, Qt, QTimer
-from PySide6.QtGui import QGuiApplication, QKeyEvent, QMouseEvent
+from PySide6.QtCore import QEvent, QObject, QPointF, QSocketNotifier, Qt, QTimer
+from PySide6.QtGui import QAccessible, QColor, QKeyEvent, QMouseEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
+from PySide6.QtQuickControls2 import QQuickStyle
 
-from arcana.core.catalog import load_catalog
-from arcana.core.control_center import ControlCenter
+from arcana.core import control_center
+from arcana.core.catalog import Alternative, load_catalog
 from arcana.core.i18n import load_translations
+from arcana.core.launcher import Launcher
 from arcana.core.selection import current_desktops
 from arcana.ui import application
 
 DELAY = 150
+PATIENCE = 10
+# Command and exit status of the tools that ended.
+ENDED: list[tuple[str, int]] = []
 
 
-class ProbeApplication(QGuiApplication):
+class RecordingLauncher(Launcher):
+    """The launcher of Arcana, which also notes how each tool ended."""
+
+    def ended(self) -> list[tuple[Alternative, int]]:
+        ended = super().ended()
+        ENDED.extend((tool.command[0], status) for tool, status in ended)
+        return ended
+
+
+def descendants(item: QQuickItem) -> Iterator[QQuickItem]:
+    """What an item shows, down to the last level. What is hidden is left out."""
+    for child in item.childItems():
+        if child.isVisible():
+            yield child
+            yield from descendants(child)
+
+
+def labels(item: QQuickItem) -> list[QQuickItem]:
+    kinds = ("QQuickText", "QQuickTextEdit")
+    return [
+        child for child in descendants(item) if any(map(child.inherits, kinds)) and child.property("text")
+    ]
+
+
+def texts(item: QQuickItem) -> list[str]:
+    """The texts that an item shows."""
+    return [str(label.property("text")) for label in labels(item)]
+
+
+def for_screen_reader(item: QObject) -> list[str]:
+    """The name and the description that a screen reader gets."""
+    interface = QAccessible.queryAccessibleInterface(item)
+    return [interface.text(kind).strip() for kind in (QAccessible.Text.Name, QAccessible.Text.Description)]
+
+
+def role(item: QObject) -> str:
+    """The kind of thing that a screen reader announces."""
+    return QAccessible.queryAccessibleInterface(item).role().name
+
+
+def lines(view: QQuickItem) -> list[dict[str, object]]:
+    """What each line of a list shows, from top to bottom."""
+    delegates = [child for child in descendants(view) if child.inherits("QQuickItemDelegate")]
+    return [
+        {
+            "texts": texts(delegate),
+            # The colours of the texts: another one shows which line is selected.
+            "colors": [QColor(label.property("color")).name() for label in labels(delegate)],
+            "icons": [
+                [str(icon.property("source")), str(icon.property("fallback"))]
+                for icon in descendants(delegate)
+                if str(icon.metaObject().className()) == "Icon"
+            ],
+            "selected": delegate.property("highlighted"),
+            "reader": for_screen_reader(delegate),
+        }
+        for delegate in sorted(delegates, key=QQuickItem.y)
+    ]
+
+
+class ProbeApplication(application.QApplication):  # type: ignore[name-defined,misc]  # as Arcana has it
     """An application that plays its steps, then closes itself."""
 
     steps: list[str]
+    waiting_since: float | None = None
+    reading = False
 
-    def exec(self) -> int:  # type: ignore[override]  # static in the stubs, called on the instance
+    def __init__(self, arguments: list[str]) -> None:
+        super().__init__(arguments)
+        # Qt Quick gives some names to the screen reader only when one is there.
+        QAccessible.setActive(True)
+
+    def exec(self) -> int:
         QTimer.singleShot(500, self.play)
-        return QGuiApplication.exec()
+        return int(super().exec())
 
     def play(self) -> None:
-        window = next(window for window in self.topLevelWindows() if isinstance(window, QQuickWindow))
+        window = self.window()
         state = self.state(window)
-        if self.steps and self.steps[0] == "wait-message" and not state["message"]:
+        if self.steps and self.steps[0].startswith("wait:") and self.must_wait(state):
             QTimer.singleShot(DELAY, self.play)
             return
         print(json.dumps(state), flush=True)
-        if self.steps:
+        if self.steps == ["stdin"]:
+            # From now on, read_step() presses the keys.
+            QSocketNotifier(0, QSocketNotifier.Type.Read, self).activated.connect(self.read_step)
+            self.steps = []
+            self.reading = True
+        elif self.steps:
             self.press(window, self.steps.pop(0))
+            QTimer.singleShot(DELAY, self.play)
+        elif not self.reading:
+            self.quit()
+
+    def read_step(self) -> None:
+        # Not sys.stdin, which could keep a line for itself.
+        step = os.read(0, 1000).decode().strip()
+        if step:
+            self.press(self.window(), step)
             QTimer.singleShot(DELAY, self.play)
         else:
             self.quit()
 
-    def click(self, window: QQuickWindow) -> None:
-        entries = window.findChild(QObject, "entryList")
-        item = entries.property("currentItem") if entries else None
-        assert isinstance(item, QQuickItem)
+    def window(self) -> QQuickWindow:
+        return next(window for window in self.topLevelWindows() if isinstance(window, QQuickWindow))
+
+    def must_wait(self, state: dict[str, object]) -> bool:
+        """Tell whether the text of the step is still missing. Too late, the test shows what is there."""
+        self.waiting_since = self.waiting_since or time.monotonic()
+        said = f"{state['message']}\n{state['notifications']}"
+        missing = self.steps[0].removeprefix("wait:") not in said
+        if missing and time.monotonic() - self.waiting_since < PATIENCE:
+            return True
+        self.waiting_since = None
+        return False
+
+    def click(self, window: QQuickWindow, text: str) -> None:
+        buttons_shown = [
+            child for child in descendants(window.contentItem()) if child.inherits("QQuickAbstractButton")
+        ]
+        item = next(button for button in buttons_shown if button.property("text") == text)
         place = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
         left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
         for kind, buttons in ((QEvent.Type.MouseButtonPress, left), (QEvent.Type.MouseButtonRelease, none)):
@@ -65,12 +171,12 @@ class ProbeApplication(QGuiApplication):
             self.sendEvent(window, event)
 
     def press(self, window: QQuickWindow, step: str) -> None:
-        if step == "click":
-            self.click(window)
+        if step.startswith("click:"):
+            self.click(window, step.removeprefix("click:"))
             return
         if step.startswith("type:"):
             keys = [(Qt.Key.Key_unknown, character) for character in step.removeprefix("type:")]
-        elif step == "wait-message":
+        elif step == "look" or step.startswith("wait:"):
             keys = []
         else:
             keys = [(Qt.Key[f"Key_{step}"], "")]
@@ -80,27 +186,47 @@ class ProbeApplication(QGuiApplication):
 
     @staticmethod
     def state(window: QQuickWindow) -> dict[str, object]:
-        def child(name: str) -> QObject:
+        def child(name: str) -> QQuickItem:
             found = window.findChild(QObject, name)
-            assert found, f"no {name} in the window"
+            assert isinstance(found, QQuickItem), f"no {name} in the window"
             return found
 
         names = ("searchField", "categoryList", "entryList")
         message = child("message")
+        watch = window.property("backend").findChild(QTimer)
+        notifications = [
+            text
+            for item in descendants(window.contentItem())
+            if str(item.metaObject().className()).startswith("PassiveNotificationsManager")
+            for text in texts(item)
+        ]
         entries = child("entryList").property("model")
+        tools = lines(child("entryList"))
+        in_lines = [text for line in tools for text in cast(list[str], line["texts"])]
         return {
             "title": window.title(),
+            "style": QQuickStyle.name(),
             "focus": next((name for name in names if child(name).property("activeFocus")), ""),
             "search": child("searchField").property("text"),
             "entries": [entry["id"] for entry in entries],
             "current": child("entryList").property("currentIndex"),
+            # Whether Arcana still watches an open tool.
+            "watching": watch.isActive(),
+            "ended": ENDED,
             "message": message.property("text") if message.property("visible") else "",
+            "notifications": notifications,
+            "categories": lines(child("categoryList")),
+            "tools": tools,
+            # What the list of the tools shows outside its lines.
+            "placeholder": [text for text in texts(child("entryList")) if text not in in_lines],
+            "readers": {name: [*for_screen_reader(child(name)), role(child(name))] for name in names},
         }
 
 
 if __name__ == "__main__":
-    application.QGuiApplication = ProbeApplication  # type: ignore[attr-defined]  # only in this process
+    application.QApplication = ProbeApplication  # type: ignore[assignment,attr-defined]  # only in this process
+    control_center.Launcher = RecordingLauncher  # type: ignore[attr-defined]  # only in this process
     ProbeApplication.steps = sys.argv[4:]
     translations = load_translations(Path(sys.argv[1]), [sys.argv[2]])
-    center = ControlCenter(load_catalog(), translations, current_desktops(os.environ))
+    center = control_center.ControlCenter(load_catalog(), translations, current_desktops(os.environ))
     sys.exit(application.run(["arcana"], translations, center, Path(sys.argv[3])))

@@ -1,0 +1,402 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 VertOurs
+# SPDX-License-Identifier: GPL-2.0-or-later AND BSD-3-Clause
+# From tools/vm-acceptance-guest.sh of Emporium, https://github.com/VertOurs/Emporium,
+# commit cb6c3e1a6e73a3118c4d11b9d33b5a1d68c4d7ee, BSD-3-Clause (LICENSES/BSD-3-Clause.txt), changed for Arcana.
+#
+# The part of vm-acceptance.sh that runs inside the Mageia 10 VM, one command at a time, through
+# "VBoxManage guestcontrol run", as the user of the Plasma session. It is the copy of the commit
+# under test: the host checks it out first, then asks for "version" and stops if it does not
+# speak the same protocol. Not meant to be run by hand.
+#
+# Usage: vm-acceptance-guest.sh COMMAND [ARGUMENTS]
+#   version                      the protocol it speaks
+#   status                       sudo, session, agent, keyboard, environment, versions
+#   install                      builds the RPM, installs it with dnf, verifies it (rpm -V)
+#   prepare SCENARIO             the starting state of one scenario
+#   start SCENARIO               the level "info" of polkit, the recorder of the password windows,
+#                                then the scenario (scenarios.py)
+#   poll SCENARIO OFFSET         one line "STATE <running|ended|gone> <code> <windows>", then the
+#                                log from byte OFFSET
+#   ack SCENARIO NUMBER WORD     the answer to the request NUMBER of the scenario
+#   stop SCENARIO                stops the scenario, what it left open, and the recorder
+#   after SCENARIO               what the system says after the scenario
+#   crashes                      the crashes of the boot, with their time
+#   theme restore                the colour scheme of the start again
+#   show install.log             prints that file
+#
+# Everything it writes goes to <tree>/build/vm-acceptance/. Root (sudo -n) is used for: dnf,
+# journalctl, the level of polkitd, the recorder of the password windows (busctl monitor of the
+# system bus) and the tools that a scenario could not close.
+
+set -euo pipefail
+
+PROTOCOL=1
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+RUN=$ROOT/build/vm-acceptance
+SCENARIOS_PY=$ROOT/scripts/acceptance/scenarios.py
+MONITOR_UNIT=arcana-vm-acceptance-monitor
+# Arcana itself, when a scenario starts the installed command (scenarios.py)
+ARCANA_UNIT=arcana-vm-acceptance-app
+
+# guestcontrol gives a short environment: what the commands below need
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+USER_ID=$(id -u)
+USER_NAME=$(id -un)
+if [ -z "${HOME:-}" ]; then
+    HOME=$(getent passwd "$USER_NAME" | cut -d: -f6)
+    export HOME
+fi
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$USER_ID}
+export DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}
+
+fail() {
+    printf 'vm-acceptance-guest: %s\n' "$*" >&2
+    exit 1
+}
+
+# The arguments come from the host script; they are checked all the same
+scenario_name() {
+    [[ ${1:-} =~ ^[a-z0-9-]{1,40}$ ]] || fail "not a scenario name: ${1:-}"
+    printf '%s' "$1"
+}
+
+unit_of() { printf 'arcana-vm-%s' "$1"; }
+
+say() { printf '%s\n' "$*"; }
+
+# --- The package -----------------------------------------------------------------
+
+# dnf_log COMMAND...: dnf as root (never urpmi), its output in install.log
+# shellcheck disable=SC2024  # the log belongs to the user on purpose
+dnf_log() { sudo -n dnf -y "$@" >> "$RUN/install.log" 2>&1; }
+# dnf_tools COMMAND...: the same for what the test adds, without the optional packages:
+# lib64kf6guiaddons6 recommends kguiaddons, see below
+dnf_tools() { dnf_log --setopt=install_weak_deps=False "$@"; }
+
+# The window of Arcana once needed kguiaddons, which nothing installs (docs/DEPENDENCIES.md,
+# "Traps"): a VM that has it would hide the defect. "rpm -q" says "not installed" in the
+# language of the VM: only its status counts.
+kguiaddons() {
+    if rpm -q kguiaddons > /dev/null 2>&1; then
+        say "kguiaddons $1 : INSTALLÉ ($(rpm -q kguiaddons)) : cette VM ne prouve pas qu'Arcana s'ouvre sans lui"
+    else
+        say "kguiaddons $1 : non installé (attendu)"
+    fi
+}
+
+cmd_install() {
+    local version top package differences requires=()
+    mkdir -p "$RUN"
+    : > "$RUN/install.log"
+    top=$RUN/rpmbuild
+    rm -rf "$top"
+    mkdir -p "$top/SOURCES"
+    cd "$ROOT"
+    kguiaddons "avant l'installation"
+    version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/arcana/__init__.py)
+    [[ $version =~ ^[0-9][0-9A-Za-z.]*$ ]] || fail "the version of Arcana could not be read"
+    # Exactly the commit, whatever lies in the tree
+    git archive --format=tar.gz --prefix="arcana-$version/" -o "$top/SOURCES/arcana-$version.tar.gz" HEAD
+    # rpm-mageia-setup-build has the macro %mkrel of the spec file
+    dnf_tools install rpm-build rpm-mageia-setup-build || fail "dnf install rpm-build failed (see install.log)"
+    mapfile -t requires < <(rpmspec -q --buildrequires packaging/arcana.spec 2>> "$RUN/install.log")
+    [ "${#requires[@]}" -gt 0 ] || fail "the BuildRequires of packaging/arcana.spec could not be read (see install.log)"
+    dnf_tools install "${requires[@]}" || fail "dnf install of the BuildRequires failed (see install.log)"
+    rpmbuild -bb --define "_topdir $top" packaging/arcana.spec >> "$RUN/install.log" 2>&1 || fail "rpmbuild failed (see install.log)"
+    package=$(find "$top/RPMS" -name 'arcana-*.noarch.rpm')
+    [ -f "$package" ] || fail "rpmbuild gave no package, or several (see install.log)"
+    # The same version may be there already, from another commit: dnf would keep it
+    if rpm -q arcana > /dev/null 2>&1; then
+        say "retiré d'abord : $(rpm -q arcana)"
+        dnf_log remove arcana || fail "dnf remove arcana failed (see install.log)"
+    fi
+    # As a user does, with the optional packages
+    dnf_log install "$package" || fail "dnf install of the RPM failed (see install.log)"
+    say "installé : $(rpm -q arcana), construit depuis $(git rev-parse HEAD)"
+    differences=$(rpm -V arcana 2>&1) || fail "rpm -V arcana: $differences"
+    say "rpm -V arcana : aucune différence"
+    kguiaddons "après l'installation"
+}
+
+# The tools of the catalog that the snapshot does not have: installed for the run (the next
+# restore forgets them), so that every entry is tried. Only for the scenarios that open tools:
+# start-light and start-dark must see the system as the RPM left it.
+install_tools() {
+    local packages=()
+    mapfile -t packages < <(XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-KDE} /usr/bin/python3 "$SCENARIOS_PY" missing-packages)
+    if [ "${#packages[@]}" = 0 ]; then
+        say "tools: every package of the catalog is there"
+        return
+    fi
+    say "tools installed for this run, missing from the snapshot: ${packages[*]}"
+    dnf_tools install "${packages[@]}" || fail "dnf install ${packages[*]} failed: $(tail -n 3 "$RUN/install.log" | tr '\n' ' ')"
+}
+
+cmd_prepare() {
+    local name
+    name=$(scenario_name "${1:-}")
+    mkdir -p "$RUN"
+    case $name in
+        start-light) theme_save; apply_scheme BreezeLight ;;
+        start-dark) theme_save; apply_scheme BreezeDark ;;
+        cancelled | tools | left-open | software | keyboard) install_tools ;;
+        *) say "nothing to prepare" ;;
+    esac
+    say "prepared: $name"
+}
+
+# --- The colour scheme of the session ------------------------------------------
+
+theme_save() {
+    if [ ! -f "$RUN/theme-start" ]; then
+        kreadconfig6 --file kdeglobals --group General --key ColorScheme > "$RUN/theme-start" 2> /dev/null || : > "$RUN/theme-start"
+        say "colour scheme at the start: $(cat "$RUN/theme-start")"
+    fi
+}
+apply_scheme() {
+    [[ $1 =~ ^[A-Za-z0-9]+$ ]] || fail "not a colour scheme: $1"
+    # plasma-apply-colorscheme makes a QGuiApplication (plasma-workspace 6.5.5,
+    # kcms/colors/plasma-apply-colorscheme.cpp) and guestcontrol gives no
+    # display: the platform "offscreen" is enough, it only writes kdeglobals
+    # and tells the session over D-Bus
+    local rc=0
+    QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme "$1" > "$RUN/theme.log" 2>&1 || rc=$?
+    if [ "$rc" != 0 ]; then
+        # Its message says why (for instance a scheme that does not exist, with the list of those that do)
+        cat "$RUN/theme.log"
+        fail "plasma-apply-colorscheme $1 failed (code $rc): $(head -c 600 "$RUN/theme.log" | tr '\n' ' ')"
+    fi
+    say "colour scheme: $1 (kdeglobals: $(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2> /dev/null || true))"
+}
+# scheme_known NAME: whether plasma-apply-colorscheme --list-schemes lists
+# NAME (lines " * NAME" or " * NAME (current color scheme)", the second one
+# translated; plasma-workspace 6.5.5, plasma-apply-colorscheme.cpp)
+scheme_known() {
+    [[ $1 =~ ^[A-Za-z0-9]+$ ]] || return 1
+    QT_QPA_PLATFORM=offscreen plasma-apply-colorscheme --list-schemes > "$RUN/theme-list.log" 2>&1 || return 1
+    grep -q -E "^ \* $1( |\$)" "$RUN/theme-list.log"
+}
+cmd_theme() {
+    mkdir -p "$RUN"
+    case ${1:-} in
+        restore)
+            # The name kept at the start may not be one plasma-apply-colorscheme knows: in the
+            # VM of Emporium it was "Breeze", and Breeze 6.5.5 has BreezeClassic, BreezeDark and
+            # BreezeLight only (colors/ of plasma/breeze, tag v6.5.5).
+            local start=
+            [ -f "$RUN/theme-start" ] && start=$(head -n 1 "$RUN/theme-start")
+            if [ -z "$start" ]; then
+                say "no colour scheme kept at the start: BreezeLight"
+                start=BreezeLight
+            elif ! scheme_known "$start"; then
+                say "the colour scheme of the start, \"$(printf '%s' "$start" | head -c 60)\", is not in plasma-apply-colorscheme --list-schemes: BreezeLight instead"
+                start=BreezeLight
+            fi
+            apply_scheme "$start"
+            ;;
+        *) fail "theme restore" ;;
+    esac
+}
+
+# --- Status ----------------------------------------------------------------------
+
+# The first layout of the keyboard of the session: Plasma's own setting,
+# else the one of the system
+keyboard_layout() {
+    local layout
+    layout=$(kreadconfig6 --file kxkbrc --group Layout --key LayoutList 2> /dev/null | cut -d, -f1 || true)
+    if [ -z "$layout" ]; then
+        layout=$(localectl status 2> /dev/null | sed -n 's/^ *X11 Layout: *//p' | cut -d, -f1 || true)
+    fi
+    printf '%s' "${layout:-unknown}"
+}
+
+cmd_status() {
+    local display type active
+    if sudo -n true 2> /dev/null; then say "sudo: yes"; else say "sudo: no"; fi
+    display=$(loginctl show-user "$USER_NAME" --property=Display --value 2> /dev/null || true)
+    if [ -n "$display" ]; then
+        type=$(loginctl show-session "$display" --property=Type --value 2> /dev/null || true)
+        active=$(loginctl show-session "$display" --property=Active --value 2> /dev/null || true)
+        say "session: $display $type active=$active"
+    else
+        say "session: none"
+    fi
+    if pgrep -u "$USER_ID" -f polkit-kde-authentication-agent-1 > /dev/null; then say "agent: yes"; else say "agent: no"; fi
+    say "keyboard: $(keyboard_layout)"
+    # The names of the variables of the user manager, and the values of a few
+    say "environment: $(systemctl --user show-environment 2> /dev/null | cut -d= -f1 | tr '\n' ' ')"
+    systemctl --user show-environment 2> /dev/null | grep -E '^(WAYLAND_DISPLAY|DISPLAY|XDG_CURRENT_DESKTOP|XDG_SESSION_TYPE|QT_QPA_PLATFORMTHEME|LANG)=' | sed 's/^/environment: /' || true
+    say "versions: $(rpm -q polkit polkit-kde-agent-1 plasma-workspace kwin-wayland systemd emporium timeshift partitionmanager systemdgenie bleachbit 2>&1 | tr '\n' ' ')"
+    # The page "Network connections" of Plasma is empty when another service has the network
+    say "NetworkManager: $(systemctl is-active NetworkManager 2> /dev/null || true); network: $(systemctl is-active network 2> /dev/null || true)"
+}
+
+# --- One scenario ------------------------------------------------------------------
+
+polkit_level() {
+    sudo -n busctl set-property org.freedesktop.PolicyKit1 /org/freedesktop/LogControl1 org.freedesktop.LogControl1 LogLevel s info > /dev/null 2>&1 || true
+    sudo -n busctl get-property org.freedesktop.PolicyKit1 /org/freedesktop/LogControl1 org.freedesktop.LogControl1 LogLevel 2> /dev/null || echo "unknown"
+}
+
+cmd_start() {
+    local name dir unit
+    name=$(scenario_name "${1:-}")
+    dir=$RUN/$name
+    unit=$(unit_of "$name")
+    rm -rf "$dir" "$RUN/ack"
+    mkdir -p "$dir" "$RUN/ack"
+    date +%s > "$dir/start-time"
+    say "polkit level: $(polkit_level)"
+    # The recorder of the password windows: every call of polkitd to the agent.
+    # stdbuf: one line at a time in the file, not a block
+    sudo -n systemctl stop "$MONITOR_UNIT.service" > /dev/null 2>&1 || true
+    sudo -n systemctl reset-failed "$MONITOR_UNIT.service" > /dev/null 2>&1 || true
+    sudo -n systemd-run --unit="$MONITOR_UNIT" --collect --quiet \
+        -p "StandardOutput=file:$dir/windows.log" -p "StandardError=file:$dir/windows.err" \
+        -- /usr/bin/stdbuf -oL /usr/bin/busctl monitor --system \
+        "--match=type='method_call',interface='org.freedesktop.PolicyKit1.AuthenticationAgent',member='BeginAuthentication'" \
+        || fail "could not start the recorder of the password windows"
+    systemctl --user stop "$unit.service" > /dev/null 2>&1 || true
+    systemctl --user reset-failed "$unit.service" > /dev/null 2>&1 || true
+    # By systemd --user, not by guestcontrol: only a program of the session gets a password window.
+    # No ExitType=cgroup here: the end of the scenario must end what it left open.
+    systemd-run --user --unit="$unit" --collect --quiet \
+        -- /bin/bash "$ROOT/scripts/acceptance/vm-acceptance-guest.sh" run-scenario "$name" \
+        || fail "systemd-run --user could not start the scenario"
+    say "started: $unit"
+}
+
+# Run by systemd --user (cmd_start): the scenario, its output in its log, its exit code in a file
+cmd_run_scenario() {
+    local name dir rc=0
+    name=$(scenario_name "${1:-}")
+    dir=$RUN/$name
+    # /usr/bin/python3 and the installed package: never the sources of the tree
+    env -u PYTHONPATH /usr/bin/python3 "$SCENARIOS_PY" run "$name" "$dir" "$RUN/ack" > "$dir/scenario.log" 2>&1 || rc=$?
+    echo "$rc" > "$dir/exit-code"
+}
+
+cmd_poll() {
+    local name dir offset state=gone code=- windows=0
+    name=$(scenario_name "${1:-}")
+    [[ ${2:-} =~ ^[0-9]{1,12}$ ]] || fail "not an offset: ${2:-}"
+    offset=$2
+    dir=$RUN/$name
+    if [ -f "$dir/exit-code" ]; then
+        state=ended
+        code=$(head -c 8 "$dir/exit-code" | tr -dc '0-9')
+    elif systemctl --user is-active --quiet "$(unit_of "$name").service"; then
+        state=running
+    fi
+    if [ -f "$dir/windows.log" ]; then
+        windows=$(grep -c 'Member=BeginAuthentication' "$dir/windows.log" || true)
+    fi
+    printf 'STATE %s %s %s\n' "$state" "${code:--}" "$windows"
+    # At most 1 MiB at a time: the host asks again
+    if [ -f "$dir/scenario.log" ]; then
+        tail -c +"$((offset + 1))" "$dir/scenario.log" | head -c 1048576
+    fi
+}
+
+cmd_ack() {
+    local name number word
+    name=$(scenario_name "${1:-}")
+    [[ ${2:-} =~ ^[0-9]{1,4}$ ]] || fail "not a request number: ${2:-}"
+    number=$2
+    case ${3:-} in
+        ok | typed | cancelled | none) word=$3 ;;
+        *) fail "not an answer: ${3:-}" ;;
+    esac
+    mkdir -p "$RUN/ack"
+    printf '%s\n' "$word" > "$RUN/ack/.$number"
+    mv "$RUN/ack/.$number" "$RUN/ack/$number"
+    say "answered $number: $word ($name)"
+}
+
+cmd_stop() {
+    local name
+    name=$(scenario_name "${1:-}")
+    systemctl --user stop "$(unit_of "$name").service" "$ARCANA_UNIT.service" > /dev/null 2>&1 || true
+    sudo -n systemctl stop "$MONITOR_UNIT.service" > /dev/null 2>&1 || true
+    say "stopped: $name"
+}
+
+cmd_after() {
+    local name dir start
+    name=$(scenario_name "${1:-}")
+    dir=$RUN/$name
+    start=$(cat "$dir/start-time" 2> /dev/null || date +%s)
+    {
+        echo "== rpm -q"
+        rpm -q arcana kguiaddons emporium 2>&1 || true
+        echo "== NetworkManager, network"
+        systemctl is-active NetworkManager network 2>&1 || true
+        echo "== password windows (calls of polkitd to the agent: action)"
+        if [ -f "$dir/windows.log" ]; then
+            awk '/Member=BeginAuthentication/ { want = 1; next } want && /STRING "/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print; want = 0 }' "$dir/windows.log"
+        fi
+        echo "== polkitd since the start of the scenario"
+        sudo -n journalctl -b --since "@$start" -u polkit.service -o short-iso --no-pager 2>&1 | grep -E 'successfully authenticated|FAILED to authenticate' || true
+        crash_list
+        echo "== the scenario (start and now, seconds since 1970, clock of the VM)"
+        echo "WINDOW $start $(date +%s)"
+    } > "$dir/after.txt" 2>&1
+    cat "$dir/after.txt"
+}
+
+# The crashes of the boot, one line each, "CRASH <time> <pid> <signal>
+# <program>", the time being the one of the crash (seconds since 1970): the
+# field COREDUMP_TIMESTAMP that systemd-coredump writes from the kernel ("%t:
+# time of dump", coredump.c of systemd 258). The time of the entry in the
+# journal is later: systemd-coredump writes it once the core is saved and
+# read, and "coredumpctl list --since" and its column TIME use that one
+# (sd_journal_seek_realtime_usec() and sd_journal_get_realtime_usec(),
+# coredumpctl.c). The host gives each
+# crash to the scenario that ran at its time. The services of systemd-coredump
+# still at work are waited for first (2 minutes at most), so that a crash
+# that already happened is in the journal.
+crash_list() {
+    local waited entry time pid signal program
+    echo "== crashes of the boot (time of the crash, systemd-coredump)"
+    for waited in $(seq 0 60); do
+        systemctl list-units --no-legend --plain --state=active,activating 'systemd-coredump@*' 2> /dev/null | grep -q . || break
+        [ "$waited" -lt 60 ] || { echo "systemd-coredump still at work after 120 s"; break; }
+        sleep 2
+    done
+    sudo -n journalctl -b MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1 -o json --no-pager \
+        --output-fields=COREDUMP_TIMESTAMP,COREDUMP_PID,COREDUMP_SIGNAL_NAME,COREDUMP_EXE 2> /dev/null | head -n 200 \
+        | while IFS= read -r entry; do
+            # One JSON object a line (journalctl -o json); its fields are strings
+            time=$(printf '%s\n' "$entry" | sed -n -E 's/.*"COREDUMP_TIMESTAMP" *: *"([0-9]{7,20})".*/\1/p')
+            pid=$(printf '%s\n' "$entry" | sed -n -E 's/.*"COREDUMP_PID" *: *"([0-9]{1,10})".*/\1/p')
+            signal=$(printf '%s\n' "$entry" | sed -n -E 's/.*"COREDUMP_SIGNAL_NAME" *: *"([A-Z0-9]{1,12})".*/\1/p')
+            program=$(printf '%s\n' "$entry" | sed -n -E 's/.*"COREDUMP_EXE" *: *"([^"]{1,300})".*/\1/p')
+            [ "${#time}" -gt 6 ] || continue
+            echo "CRASH ${time%??????} ${pid:-0} ${signal:--} ${program:-?}"
+        done || true
+}
+
+cmd_show() {
+    [ "${1:-}" = install.log ] || fail "not a file of the run: ${1:-}"
+    if [ -f "$RUN/install.log" ]; then cat "$RUN/install.log"; fi
+}
+
+case ${1:-} in
+    version) say "arcana-vm-acceptance-guest $PROTOCOL" ;;
+    status) cmd_status ;;
+    install) cmd_install ;;
+    prepare) shift; cmd_prepare "$@" ;;
+    start) shift; cmd_start "$@" ;;
+    run-scenario) shift; cmd_run_scenario "$@" ;;
+    poll) shift; cmd_poll "$@" ;;
+    ack) shift; cmd_ack "$@" ;;
+    stop) shift; cmd_stop "$@" ;;
+    after) shift; cmd_after "$@" ;;
+    crashes) crash_list ;;
+    theme) shift; cmd_theme "$@" ;;
+    show) shift; cmd_show "$@" ;;
+    -h | --help) sed -n '7,/^$/{/^$/!p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+    *) fail "unknown command: ${1:-} (see --help)" ;;
+esac

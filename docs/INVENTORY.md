@@ -5,7 +5,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 ## Rules
 
 - A retired tool keeps its entry in Arcana: the entry opens the matching setting of the current desktop, or the replacement below.
-- Desktop-neutral tools first (for example GParted rather than a desktop-specific disk tool). One tool per desktop only when no neutral one exists.
+- Desktop-neutral tools first (for example BleachBit for cleaning). One tool per desktop only when no neutral one exists, or when VertOurs decides it (disks, 2026-12-25).
 - Tools that do not work are removed clearly rather than kept.
 
 ## Replaced
@@ -26,7 +26,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 | logdrake | KSystemLog on Plasma, GNOME Logs elsewhere |
 | Printers | A CUPS printer tool (exact tool to choose and verify in M2; no web interface) |
 | Samba shares (draksambashare) | The file manager of each desktop |
-| diskdrake (partitions) | GParted (see "Disks and scanners") |
+| diskdrake (partitions) | KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere (VertOurs, 2026-12-25; see "Disks and scanners") |
 | scannerdrake | Skanpage on Plasma, Simple Scan ("Document Scanner") elsewhere, with sane-airscan (see "Disks and scanners") |
 | Network shares in diskdrake (Samba, NFS, WebDAV) | The file manager and its bookmarks, or `fstab` by hand |
 
@@ -76,12 +76,12 @@ Decided on 2026-12-15: the entry that installs and removes software launches Emp
 Proposed:
 
 - If Emporium is not installed, the entry launches rpmdrake. Emporium is not in the Mageia repositories, so the entry does not offer to install it.
-- Media setup stays drakrpm-edit-media until Emporium has its dnf settings.
+- Media setup: the page "Sources" of Emporium (`emporium --mode sources`), otherwise drakrpm-editmedia when Emporium is not installed (VertOurs, 2026-12-25). The option was checked in Emporium 1.0.0. When Emporium is already open, its window should come forward and change page (read in its `discover/main.cpp`): to verify in the virtual machine.
 - Update notifications stay mgaapplet.
 
 ## Disks and scanners
 
-Decided on 2026-12-12. Availability and maintainers checked in the Mageia 10 repositories; what the old tools do in addition is **to verify** in a virtual machine.
+Decided on 2026-12-12; the disks were decided again on 2026-12-25: KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere. On Plasma, when only GParted is installed, it is the one that opens. task-plasma does not install KDE Partition Manager, so the entry may say "Not installed" on a new Plasma: this is expected. Availability and maintainers checked in the Mageia 10 repositories; what the old tools do in addition is **to verify** in a virtual machine.
 
 | Tool | Source package | Mageia 10 maintainer |
 |---|---|---|
@@ -174,7 +174,7 @@ Read on 2026-12-24 in the packages of the official Mageia 10 repositories (core/
 | Entry | Command | Package that holds it | Password |
 |---|---|---|---|
 | Install and remove software | `emporium`, otherwise `drakrpm` | none; rpmdrake 6.36 | drakrpm: at start |
-| Software sources | `drakrpm-editmedia` | rpmdrake 6.36 | at start |
+| Software sources | `emporium --mode sources`, otherwise `drakrpm-editmedia` | none; rpmdrake 6.36 | drakrpm-editmedia: at start |
 | Network connections | `systemsettings kcm_networkmanagement` on Plasma | systemsettings 6.5.5 (module in plasma-applet-nm) | asked by the tool when needed |
 | | `gnome-control-center network` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
 | | `nm-connection-editor` elsewhere | networkmanager-applet 1.36.0 | asked by the tool when needed |
@@ -185,7 +185,9 @@ Read on 2026-12-24 in the packages of the official Mageia 10 repositories (core/
 | System services | `systemdgenie` | systemdgenie 0.100.0 | when acting on a service |
 | Computer startup | `drakboot` | drakxtools-curses 18.87 | at start |
 | Hardware | `drakhardware` | drakxtools 18.87 | at start |
-| Disks and partitions | `gparted` | gparted 1.7.0 | at start |
+| Disks and partitions | `partitionmanager` on Plasma | partitionmanager 25.12.1 (2026-12-25) | asked by the tool, through polkit |
+| | `gnome-disks` on GNOME | gnome-disk-utility 46.1 (2026-12-25) | asked by the tool when needed |
+| | `gparted` elsewhere | gparted 1.7.0 | at start |
 | System backups | `timeshift-launcher` | timeshift 25.12.2 | at start |
 | Free up space | `bleachbit` | bleachbit 5.0.2 | **never**: it cleans the files of the user only |
 
@@ -195,7 +197,7 @@ Facts to keep in mind:
 - The old names are links: rpmdrake to drakrpm, drakrpm-edit-media to drakrpm-editmedia, harddrake2 to drakhardware, userdrake to drakuser. harddrake2 exists only in `/usr/sbin`, which may be missing from the `PATH` of an ordinary user. The catalog uses the new names, all in `/usr/bin`.
 - `drakhardware` takes its pictures from the package harddrake-ui, which requires drakxtools. So the entry names harddrake-ui as the package to install.
 - The polkit rule of `drakclock` says `yes` for the active session: no password. The other drak* tools above ask for the password of the administrator and keep it for a few minutes (`auth_admin_keep`).
-- BleachBit has a polkit rule, used only when it is started with `pkexec bleachbit`. For M2: does Arcana also offer the cleaning of the system?
+- BleachBit has a polkit rule, used only when it is started with `pkexec bleachbit`. Arcana never does it: it cleans the files of the user only, never the system (VertOurs, 2026-12-25).
 - `gnome-control-center` refuses to run outside GNOME and Unity (message read in the program). It is the last alternative of its entries.
 
 ### Desktop names

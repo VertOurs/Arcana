@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Fake commands of a Mageia system, for the scenarios of the acceptance test (test_scenarios.py).
+
+Usage: fake_tools.py NAME [ARGUMENT...]
+
+FAKE_FOLDER is the folder that these commands share with the test:
+* bin/: the fake commands themselves, first in the PATH;
+* scenario/windows.log: where the real test records the password windows;
+* password: what the test answered to the last password window;
+* arcana: the pipe that gives Arcana its keys;
+* faults: words that ask for a tool that behaves badly.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+FOLDER = Path(os.environ["FAKE_FOLDER"])
+PASSWORD = FOLDER / "password"
+FAULTS = FOLDER / "faults"
+PROBE = Path(__file__).with_name("window_probe.py")
+
+
+def show(name: str, closes_with: Path | None = None) -> None:
+    """Show a window, until it is closed or until a file appears."""
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication, QLabel
+
+    app = QApplication(["fake"])
+    app.setDesktopFileName(name)
+    label = QLabel(f"This is {name}")
+    label.setWindowTitle(f"Title of {name}")
+    label.show()
+    timer = QTimer()
+    if closes_with:
+        timer.timeout.connect(lambda: closes_with.exists() and app.quit())
+        timer.start(100)
+    app.exec()
+
+
+def has_password() -> bool:
+    """Ask for the password as polkit does: a line in the record, then a window."""
+    PASSWORD.unlink(missing_ok=True)
+    with (FOLDER / "scenario" / "windows.log").open("a") as log:
+        log.write("  Path=/x  Interface=x  Member=BeginAuthentication\n")
+    # Not at once, as on a real system.
+    time.sleep(0.5)
+    # Another program, as on a real system.
+    subprocess.run([sys.executable, __file__, "password-window"], check=True)
+    return PASSWORD.read_text() == "typed"
+
+
+def start_arcana(arguments: list[str]) -> None:
+    """What systemd-run and kstart start is Arcana with a pipe for its keys."""
+    environment = dict(os.environ)
+    for argument in arguments:
+        name, _, value = argument.removeprefix("--setenv=").partition("=")
+        if name in ("PATH", "LANGUAGE"):
+            environment[name] = value
+    qml = Path(os.environ["FAKE_QML"])
+    # An existing pipe opened for reading and writing: it never ends by itself.
+    keys = os.open(FOLDER / "arcana", os.O_RDWR)
+    subprocess.Popen(
+        [sys.executable, str(PROBE), os.environ["FAKE_LOCALES"], environment["LANGUAGE"], str(qml), "stdin"],
+        env=environment,
+        stdin=keys,
+        stdout=subprocess.DEVNULL,
+        stderr=(FOLDER / "installed.log").open("a"),
+        start_new_session=True,
+    )
+
+
+def tool(name: str, arguments: list[str]) -> int:
+    faults = FAULTS.read_text().split() if FAULTS.exists() else []
+    if name in faults:
+        return 3
+    if name in ("drakhardware", "drakrpm") and not has_password():
+        return 127
+    if name == "partitionmanager" and not has_password():
+        # Opens all the same, without what it could not read.
+        show("fake-partitionmanager-empty")
+        return 0
+    if name == "emporium":
+        running = FOLDER / "emporium-is-open"
+        if running.exists():
+            return 0
+        running.touch()
+        show("fake-emporium")
+        running.unlink()
+        return 0
+    show(f"fake-{name}")
+    return 0
+
+
+def main(name: str, arguments: list[str]) -> int:
+    if name == "systemd-run" and "--property=ExitType=cgroup" not in arguments:
+        # systemd would end the open tools with Arcana.
+        return 1
+    if name in ("systemd-run", "kstart"):
+        start_arcana(arguments)
+    elif name == "password-window":
+        show("org.kde.polkit-fake-agent", closes_with=PASSWORD)
+    elif name == "systemctl":
+        print("inactive")
+    elif name == "rpm":
+        return 1
+    elif name == "sudo":
+        # sudo -n dnf -y remove emporium
+        if arguments[1:] != ["dnf", "-y", "remove", "emporium"]:
+            return 1
+        (FOLDER / "bin" / "emporium").unlink()
+    else:
+        return tool(name, arguments)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1], sys.argv[2:]))

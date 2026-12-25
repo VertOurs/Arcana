@@ -3,9 +3,9 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-25)
 
-- Current milestone: none. M1 Thin launcher is merged, M2 is not started.
-- Next action: a session on the automatic acceptance test and on the defects found while trying M1 (VertOurs, 2026-12-25). After that: M2, on a new branch.
-- Blockers: on Plasma, the window needs the package `kguiaddons`, which the RPM does not ask for yet (`docs/internal/STATE.md`).
+- Current work: branch `milestone/acceptance`, between M1 and M2 (VertOurs, 2026-12-25): defects found while trying M1, missing tests of the window, real tools in CI, acceptance test in the virtual machine. Finished, the pull request waits for VertOurs. The acceptance test was not run on a VM yet.
+- Next action (VertOurs): run the acceptance test in the virtual machine (`scripts/acceptance/README.md`), then merge. After that: tune the test with its first report, then M2, on a new branch.
+- Blockers: none.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.

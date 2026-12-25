@@ -4,65 +4,24 @@ Updated: 2026-12-25
 
 ## Now
 
-Milestone M1 is merged (2026-12-25). Nothing of M2 is started.
+Milestone M1 is merged (2026-12-25). Nothing of M2 is started. Branch `milestone/acceptance`: finished, its pull request waits for VertOurs. The next step is the first run of the acceptance test in the virtual machine ("M1 review").
 
 The same day, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
 ## M1 review
 
-For VertOurs, in the Mageia 10 virtual machine (Plasma, Wayland), as an ordinary user. Nothing below was tried on a real desktop: the automatic tests use fake tools.
+For VertOurs. Only what no automatic test checks, with the reason. The rest is in the tests of the window, the tests with real tools and the acceptance test.
 
-1. On GitHub, open the last green run of the workflow "CI" for `main`, download the artifact `arcana-rpm` (GitHub account needed) and unzip it. In that folder:
+- [ ] Run the acceptance test in the virtual machine and read its report (`scripts/acceptance/README.md`). **Not run on a VM yet**: the real password window, the real drak* tools, Emporium and Timeshift exist only there. It replaces the old steps that opened each tool by hand.
+- [ ] In the report, look at the pictures: a test knows that a line is highlighted or that a text is there, not that the window is pleasant or easy to read, in light and in dark.
+- [ ] In the report, look at "Connexions réseau" and at the state of NetworkManager: the page may be empty when the service `network` manages the connections, and only you can say if this is acceptable.
+- [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it never applies anything.
+- [ ] Install the RPM over version 0.1.0 if you still have it: the acceptance test removes the old package first.
+- [ ] Read the texts below again: a test knows that a translation exists, not that it is right.
 
-   ```bash
-   su -c 'dnf install ./arcana-0.2.0-1.mga10.noarch.rpm'
-   ```
+Later, in M3: GNOME and Xfce (the acceptance test runs on Plasma only), and a real screen reader (the tests read what a screen reader receives, nobody has listened to it).
 
-   Expected: dnf replaces arcana 0.1.0 with 0.2.0, or installs 0.2.0 and the missing Qt and Kirigami packages.
-2. Start it from the terminal:
-
-   ```bash
-   arcana
-   ```
-
-   Expected: "Centre de contrôle", five categories on the left, "Logiciels" selected, two entries on the right, the cursor in the search field, and no error in the terminal.
-3. Open every installed entry, then close each tool normally. Expected: the right tool opens, and closing it shows no message in Arcana.
-
-   | Entry | Tool on Plasma | Password |
-   |---|---|---|
-   | Installer et supprimer des logiciels | Emporium, otherwise rpmdrake | rpmdrake: at start |
-   | Sources de logiciels | drakrpm-editmedia | at start |
-   | Connexions réseau | Plasma settings, network page | only if needed |
-   | Pare-feu | drakfirewall | at start |
-   | Date et heure | Plasma settings, date and time page | when applying |
-   | Services du système | SystemdGenie | when acting on a service |
-   | Démarrage de l’ordinateur | drakboot | at start |
-   | Matériel | HardDrake | at start |
-   | Disques et partitions | GParted | at start |
-   | Sauvegardes du système | Timeshift | at start |
-   | Libérer de l’espace | BleachBit | never: it cleans only your own files |
-
-   Each drak* tool may open without asking when it was opened a few minutes before.
-4. Open "Disques et partitions" and close the password window without typing anything. Expected: no tool, and no error message.
-5. Search `démarrage`, then `demarrage`. Expected: "Démarrage de l’ordinateur" both times. Escape empties the field.
-6. With the keyboard only: type `date`, press Enter (the date settings open). Back in Arcana: Escape, Down (entries), Left (categories), Down, Right, Enter. Expected: the selected line is always visible, and Enter opens it.
-7. See missing tools, without removing anything:
-
-   ```bash
-   env PATH=/ /usr/bin/arcana
-   ```
-
-   Expected: every entry is there with "Pas installé (paquet Mageia : ...)". A click shows a message with the name of the tool and its package.
-8. Open "Matériel", then close Arcana. Expected: Arcana closes at once, and the hardware tool stays open.
-9. In Esperanto (expected: title "Stircentro", categories and entries in Esperanto):
-
-   ```bash
-   LANGUAGE=eo arcana
-   ```
-
-10. Read the texts below again, and write what is wrong, with the number of the step.
-
-If a tool shows an error message in Arcana although it worked, note the status written in the message: the rule of ADR 0009 may have to change.
+If a tool shows an error message in Arcana although it worked, the report gives its status: the rule of ADR 0009 may have to change.
 
 ### Texts to read again
 
@@ -111,8 +70,9 @@ Window and messages (new):
 | Not installed (Mageia package: {package}) | Pas installé (paquet Mageia : {package}) | Ne instalita (pakaĵo de Mageia: {package}) |
 | {tool} is not installed. | {tool} n’est pas installé. | {tool} ne estas instalita. |
 | {tool} is not installed. The Mageia package to install is: {package} | {tool} n’est pas installé. Le paquet Mageia à installer est : {package} | {tool} ne estas instalita. La instalenda pakaĵo de Mageia estas: {package} |
-| {tool} did not start: permission was refused, or an error prevented it. | {tool} n’a pas démarré : l’autorisation a été refusée, ou une erreur l’en a empêché. | {tool} ne startis: la permeso estis rifuzita, aŭ eraro malhelpis tion. |
+| {tool} was not opened. | {tool} n’a pas été ouvert. | {tool} ne estis malfermita. |
 | {tool} stopped with an error (status {status}). To see the details, run this command in a terminal: {command} | {tool} s’est arrêté sur une erreur (code {status}). Pour voir les détails, lancez cette commande dans un terminal : {command} | {tool} haltis pro eraro (kodo {status}). Por vidi la detalojn, rulu ĉi tiun komandon en terminalo: {command} |
+| Cause given by Qt: {cause} | Cause donnée par Qt : {cause} | Kialo donita de Qt: {cause} |
 | Search | Rechercher | Serĉi |
 | Categories | Catégories | Kategorioj |
 | Tools | Outils | Iloj |
@@ -144,22 +104,31 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 
 ## Current task plan
 
-None: M1 is merged, M2 is not started.
+Branch `milestone/acceptance` (VertOurs, 2026-12-25). Goal: VertOurs no longer opens the tools one by one. One commit for each task.
+
+- [x] A0. The window opens on Plasma without kguiaddons: `QApplication`, tests with plasma-integration and qqc2-breeze-style.
+- [x] A1. Search: the entries whose name matches come first (`core/search.py`, `core/control_center.py`).
+- [x] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
+- [x] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
+- [x] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
+- [x] C. Real tools in a KWin without a screen, in the CI job `mageia` (`tests/ui/`).
+- [x] D. Acceptance test in the virtual machine of VertOurs (`scripts/acceptance/`), engine taken from Emporium. Proven with a fake VBoxManage and in a KWin without a screen; not run on a VM yet.
 
 ## Blockers
 
-- Found on 2026-12-25 by VertOurs on a real Plasma session: the window does not open when `kguiaddons` is missing (`module "org.kde.guiaddons" is not installed`, asked by the Breeze style). It opens after `dnf install kguiaddons`. The RPM does not require it yet.
+None.
 
 ## Decisions waiting for VertOurs
 
 - ADR 0006 (translations), ADR 0008 (the two CI jobs) and ADR 0009 (catalog schema, missing tools, launch errors): accept or change.
 - "Control Center" in Esperanto: "Stircentro" or a word in "-Regejo".
-- For M2: on Plasma, does the "Disks" entry open GParted (decision of 2026-12-12, used in M1) or KDE Partition Manager with GParted as an alternative (VertOurs's example of 2026-12-18)?
-- For M2: BleachBit, as Arcana opens it, cleans only the files of the user. Does Arcana also offer the cleaning of the system, as administrator?
+- `docs/internal/PROPOSALS.md`, number 2: start the RPM alone with the theme of Plasma too (locked file).
 - A missing tool: which graphical tool installs it (open question of `docs/SPEC.md`)? M1 only gives the name of the package.
 
 ## Notes for later
 
+- After the first run of the acceptance test: write the classes of the windows in `scripts/acceptance/windows.toml` (`?` today), and confirm the list "After the first run" of its README.
+- The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
 - M2: msecgui refuses an ordinary user and has no polkit rule: Arcana cannot open it as it is (`docs/INVENTORY.md`, "For M2").
 - M2: a desktop setting counts as installed when its command exists, even if the page it must open belongs to a missing package (ADR 0009).
 - M3: every icon of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (file lists of the packages, 2026-12-24). The generic icon used otherwise is `preferences-system`.
@@ -167,4 +136,4 @@ None: M1 is merged, M2 is not started.
 
 ## Proposals for protected or locked files
 
-None open (`docs/internal/PROPOSALS.md`, point 1, was accepted and applied on 2026-12-24).
+`docs/internal/PROPOSALS.md`, point 2: start the installed RPM on a system with the theme of Plasma too.

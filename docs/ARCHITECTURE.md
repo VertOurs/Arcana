@@ -15,24 +15,24 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 2. The translations of the user's language are loaded (`core/i18n.py`).
 3. As root, Arcana prints a message and stops, before any Qt code is loaded (`core/privileges.py`).
 4. The catalog is read and checked (`core/catalog.py`). A mistake in it stops Arcana with a message that names the entry and the field.
-5. `ui/application.py` chooses the `org.kde.desktop` style unless another one is set, creates the application, installs the translator and loads `ui/qml/Main.qml`.
-6. If the window cannot be created, Arcana prints a message and stops with status 1.
+5. `ui/application.py` chooses the `org.kde.desktop` style unless another one is set, creates the application (a `QApplication`, so that Plasma keeps this style: `docs/DEPENDENCIES.md`, "Traps"), installs the translator and loads `ui/qml/Main.qml`.
+6. If the window cannot be created, Arcana prints a message with the cause given by Qt, and stops with status 1.
 
 ## From a click to a tool
 
 1. The window asks `ui/backend.py`, which only passes the questions and the answers between QML and `core/control_center.py`.
 2. `core/selection.py` chooses the tool: the one of the current desktop if it is installed, otherwise the first installed one of the entry. The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools.
 3. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
-4. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window; the rules are in ADR 0009.
+4. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification; the rules are in ADR 0009.
 
-The search (`core/search.py`) compares the translated names and descriptions.
+The search (`core/search.py`) compares the translated names and descriptions. The entries whose name matches come first.
 
 ## Rules for QML files
 
 - Colours, spacing and icons come from the theme: `Kirigami.Theme`, `Kirigami.Units`, icon names. No fixed colour, no image.
 - Every visible text goes through `qsTr()` (ADR 0006).
 - Python objects are given to QML as `required property var`, not as context properties: qmllint can then check the files.
-- `objectName` marks what the window tests look at (`tests/ui/window_probe.py`).
+- `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets.
 
 ## Files
 
@@ -44,9 +44,22 @@ The search (`core/search.py`) compares the translated names and descriptions.
 | `packaging/ci/` | Package lists, container image and mirrors used by CI |
 | `scripts/check.sh` | Every check, in one command |
 | `scripts/checks/` | Helpers of `check.sh` and scripts of the CI job `mageia` |
+| `scripts/acceptance/` | Acceptance test in a Mageia 10 virtual machine, with a report (its `README.md`) |
 | `scripts/dev-setup.sh` | Development environment |
 | `scripts/translations.py` | Update, compile and merge the translations |
-| `tests/` | Same layout as `src/arcana/`, plus `tests/checks/` for the helpers |
+| `tests/` | Same layout as `src/arcana/`, plus `tests/checks/` for the helpers and `tests/acceptance/` for the acceptance test, with a fake VBoxManage |
+| `LICENSES/` | Licence of the code taken from another project (BSD-3-Clause, Emporium: `scripts/acceptance/`) |
+
+## Four levels of tests
+
+| Level | What is real | Where |
+|---|---|---|
+| Core | Plain Python | `tests/core/`, everywhere |
+| Window | The window and its QML, without a screen; the tools are fake commands | `tests/ui/`, with Kirigami |
+| Real tools | KWin without a screen, the settings of Plasma, BleachBit | `tests/ui/test_real_tools.py`, CI job `mageia` |
+| Acceptance | A whole Mageia 10 in VirtualBox: every tool, the password window, the keyboard | `scripts/acceptance/`, by hand |
+
+The acceptance test is itself tested, without a virtual machine: `tests/acceptance/` and `tests/ui/test_scenarios.py`.
 
 ## Version number
 

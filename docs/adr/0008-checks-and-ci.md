@@ -1,6 +1,6 @@
 # ADR 0008: How the checks and the CI work
 
-Status: proposed (Claude, 2026-12-24)
+Status: proposed (Claude, 2026-12-24; Plasma and real tools: 2026-12-25)
 
 ## Context
 
@@ -12,10 +12,14 @@ Two jobs, both in containers, so that both can be repeated on a computer with Do
 
 - `check` runs `scripts/check.sh` in the official `python:3.13-trixie` image (Debian, on an Ubuntu runner), with PySide6 from PyPI. Python 3.13 is the version of Mageia 10. Packages install directly because the container runs as root.
 - `mageia` runs `scripts/checks/mageia.sh`, in two containers of the official Mageia 10 image:
-  1. tests with the packages of Mageia (window included), full qmllint, RPM build, rpmlint;
+  1. tests with the packages of Mageia (window included, also with the theme of Plasma), tests with real tools, full qmllint, RPM build, rpmlint;
   2. a new container where only the RPM is installed, without optional packages. Arcana must refuse root, then keep its window open for 15 seconds as an ordinary user. This proves that the spec file asks for everything.
 
 Without Kirigami, the window test is skipped and qmllint checks only the syntax. `scripts/check.sh` lists every skipped check at its end. In the job `mageia`, `ARCANA_REQUIRE_KIRIGAMI=1` turns these skips into errors.
+
+The tests with real tools (`tests/ui/test_real_tools.py`) start KWin without a screen (`kwin_wayland --virtual`), with a session bus, a home and settings of their own. Arcana runs there on Wayland, opens the date and network settings of Plasma and BleachBit through the search and Enter, and must take over without a message when each one closes. A tool must also stay open when Arcana closes. These tools need no password. The tools behind a password window, and SystemdGenie, which crashes without systemd (signal 11 in the container), are left to the acceptance test in a virtual machine (`scripts/acceptance/`). These tests wait for a state, never for a fixed time: one that fails at random must be removed, not repeated.
+
+The acceptance test (`scripts/acceptance/`, 2026-12-25) is started by hand on the computer that hosts the virtual machine, never by the CI: the CI has no virtual machine with Plasma. Its engine comes from Emporium. The CI checks the test itself: the host script against a fake VBoxManage (`tests/acceptance/`), and each scenario in a KWin without a screen, with a fake host and a fake password window (`tests/ui/test_scenarios.py`). It was not run on a VM yet.
 
 What changes often is not locked: `packaging/ci/` holds the package lists, the image digest, the mirrors and the rpmlint settings; `requirements-*.txt` hold the versions of the development tools.
 
