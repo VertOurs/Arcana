@@ -1,11 +1,11 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-24)
+**Resume** (updated 2026-12-25)
 
-- Current milestone: M1 Thin launcher, finished on `milestone/m1-launcher`. Stop point asked by VertOurs: he tries it before M2.
-- Next action: VertOurs follows "M1 review" in `docs/internal/STATE.md`, then merges. After that: M2, on a new branch.
-- Blockers: none.
+- Current milestone: none. M1 Thin launcher is merged, M2 is not started.
+- Next action: a session on the automatic acceptance test and on the defects found while trying M1 (VertOurs, 2026-12-25). After that: M2, on a new branch.
+- Blockers: on Plasma, the window needs the package `kguiaddons`, which the RPM does not ask for yet (`docs/internal/STATE.md`).
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.

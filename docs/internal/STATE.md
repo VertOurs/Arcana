@@ -1,16 +1,18 @@
 # State (internal, remove before publication)
 
-Updated: 2026-12-24
+Updated: 2026-12-25
 
 ## Now
 
-Milestone M1 is finished on the branch `milestone/m1-launcher`, with its pull request. Stop point asked by VertOurs: he tries M1 before M2 starts. Nothing of M2 is started.
+Milestone M1 is merged (2026-12-25). Nothing of M2 is started.
+
+The same day, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
 ## M1 review
 
 For VertOurs, in the Mageia 10 virtual machine (Plasma, Wayland), as an ordinary user. Nothing below was tried on a real desktop: the automatic tests use fake tools.
 
-1. On GitHub, open the last green run of the workflow "CI" for `milestone/m1-launcher`, download the artifact `arcana-rpm` (GitHub account needed) and unzip it. In that folder:
+1. On GitHub, open the last green run of the workflow "CI" for `main`, download the artifact `arcana-rpm` (GitHub account needed) and unzip it. In that folder:
 
    ```bash
    su -c 'dnf install ./arcana-0.2.0-1.mga10.noarch.rpm'
@@ -136,16 +138,17 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 - Starter kit: safeguards (`.claude/`), `CLAUDE.md`, `docs/SPEC.md`, ADR 0001 to 0005, `ROADMAP.md`, `LICENSE`.
 - VertOurs's decisions of December 2026 synced: licence GPL-2.0-or-later (ADR 0002), missing tools offered for installation, tool inventory in `docs/INVENTORY.md`.
 - Framing of 2026-12-15, 18 and 23 synced: name Arcana (formerly CCA), Kirigami (ADR 0007), software management through Emporium, firewall, maintenance, first usable version (M1), ideas after version 1.
-- M0 (merged, pull request 9): verified dependencies, minimal window, root refused, translations, checks, git hook, two CI jobs, RPM built and proven alone on a bare Mageia 10, documentation.
-- M1: catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
+- M0 (merged, pull request 9 of `ccm`): verified dependencies, minimal window, root refused, translations, checks, git hook, two CI jobs, RPM built and proven alone on a bare Mageia 10, documentation.
+- M1 (merged, pull request 10 of `ccm`): catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
+- New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools.
 
 ## Current task plan
 
-None: M1 is finished, M2 waits for VertOurs.
+None: M1 is merged, M2 is not started.
 
 ## Blockers
 
-None.
+- Found on 2026-12-25 by VertOurs on a real Plasma session: the window does not open when `kguiaddons` is missing (`module "org.kde.guiaddons" is not installed`, asked by the Breeze style). It opens after `dnf install kguiaddons`. The RPM does not require it yet.
 
 ## Decisions waiting for VertOurs
 
@@ -154,7 +157,6 @@ None.
 - For M2: on Plasma, does the "Disks" entry open GParted (decision of 2026-12-12, used in M1) or KDE Partition Manager with GParted as an alternative (VertOurs's example of 2026-12-18)?
 - For M2: BleachBit, as Arcana opens it, cleans only the files of the user. Does Arcana also offer the cleaning of the system, as administrator?
 - A missing tool: which graphical tool installs it (open question of `docs/SPEC.md`)? M1 only gives the name of the package.
-- A setting of the repository that only VertOurs can change: `SECURITY.md` sends people to "Report a vulnerability", which was off on 2026-12-24. To turn it on: Settings, Advanced Security, "Private vulnerability reporting" (menu names: to verify).
 
 ## Notes for later
 
