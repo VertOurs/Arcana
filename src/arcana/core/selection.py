@@ -44,6 +44,11 @@ def by_preference(entry: Entry, desktops: Sequence[str]) -> list[Alternative]:
     return list(dict.fromkeys([*chosen, *entry.alternatives]))
 
 
+def is_shown(entry: Entry, desktops: Sequence[str]) -> bool:
+    """Tell whether an entry has a tool for this desktop, installed or not."""
+    return any(not tool.desktops or set(tool.desktops) & set(desktops) for tool in entry.alternatives)
+
+
 def choose(entry: Entry, desktops: Sequence[str]) -> Alternative | None:
     """The best installed tool of an entry, or None when nothing is installed."""
     return next(filter(is_installed, by_preference(entry, desktops)), None)

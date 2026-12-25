@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from arcana.core.catalog import load_catalog
+from arcana.core.selection import by_preference
 from arcana.ui.application import APPLICATION_ID, MAIN_QML
 
 if TYPE_CHECKING:
@@ -24,18 +26,13 @@ if TYPE_CHECKING:
 
 SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "scenarios.py"
 FAKES = Path(__file__).with_name("fake_tools.py")
+CATALOG = load_catalog()
+# The tool of each entry on Plasma, except BleachBit, which is real (fake_tools.py says what else is).
+TOOLS = {by_preference(entry, ["KDE"])[0].command[0] for entry in CATALOG.entries} - {"bleachbit"}
 COMMANDS = (
     *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
-    *("emporium", "drakrpm", "drakrpm-editmedia"),
-    *(
-        "draknetcenter",
-        "drakfirewall",
-        "systemdgenie",
-        "drakboot",
-        "drakhardware",
-        "partitionmanager",
-        "timeshift-launcher",
-    ),
+    *("drakrpm", "drakrpm-editmedia", "draknetcenter", "drakfirewall"),
+    *TOOLS,
 )
 Play = Callable[..., list[str]]
 
@@ -52,6 +49,13 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
         command = commands / name
         command.write_text(f'#!/bin/sh\nexec {sys.executable} {FAKES} {name} "$@"\n')
         command.chmod(0o755)
+    # Every file that a tool needs is there. No service runs.
+    desktop.root.joinpath("usr").unlink()
+    for path in {path for entry in CATALOG.entries for tool in entry.alternatives for path in tool.needs}:
+        if not path.startswith("/sys/"):
+            file = desktop.root / path.removeprefix("/").replace("*", "64")
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.touch()
     os.mkfifo(folder / "arcana")
     keyboard = os.open(folder / "arcana", os.O_RDWR)
 
@@ -136,21 +140,21 @@ def passed(said: list[str]) -> bool:
     return of(said, "RESULT")[-1].startswith("PASS")
 
 
-CATEGORIES = ["software", "network", "system", "hardware", "maintenance"]
+CATEGORIES = ["software", "network", "screen", "system", "hardware", "maintenance"]
 
 
 def test_start(play: Play) -> None:
     said = play("start-light")
     assert passed(said), said
     assert of(said, "SHOT") == CATEGORIES
-    assert of(said, "KEYS") == ["Down Left", *["Down"] * 4]
+    assert of(said, "KEYS") == ["Down Left", *["Down"] * 5]
     assert [line for line in of(said, "INFO") if "kguiaddons" in line and "non installé" in line]
 
 
 def test_tools(play: Play) -> None:
     said = play("tools", "drakboot drakfirewall")
     lines = [line.split(" | ") for line in of(said, "TOOL")]
-    assert len(lines) == 11
+    assert len(lines) == len(CATALOG.entries)
     assert all(len(line) == 8 for line in lines)
     results = {line[0]: (line[1], line[3], line[5], line[6], line[7].partition(" :")[0]) for line in lines}
     assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "-", "OK")
@@ -159,9 +163,11 @@ def test_tools(play: Play) -> None:
     # NetworkManager does not run: the network center of Mageia, whose class is not known yet.
     assert results["Network connections"] == ("draknetcenter", "fake-draknetcenter", "0", "-", "à compléter")
     assert [line for line in of(said, "INFO") if "NetworkManager : inactive" in line]
-    # The password was typed for the two tools that asked for it.
-    assert of(said, "PASSWORD") == ["type", "type"]
-    assert of(said, "WINDOWS") == ["2-2"]
+    # A tool of the terminal: the command of Arcana ends at once, the terminal when the password is refused.
+    assert results["Old kernels"] == ("remove-old-kernels", "org.kde.konsole", "0", "-", "OK")
+    # The password was typed for the two other tools that asked for it.
+    assert of(said, "PASSWORD") == ["type", "type", "cancel"]
+    assert of(said, "WINDOWS") == ["3-3"]
     # A tool that stops with an error: its status, and the message of Arcana.
     name, window, status, message, verdict = results["Computer startup"]
     assert (name, window, status, verdict) == ("drakboot", "-", "3", "KO")
@@ -211,7 +217,7 @@ def test_left_open(play: Play) -> None:
 def test_other_starts(play: Play, name: str) -> None:
     said = play(name)
     assert passed(said), said
-    assert of(said, "SHOT")[:5] == CATEGORIES
+    assert of(said, "SHOT")[:6] == CATEGORIES
 
 
 def test_esperanto_not_installed(play: Play, tmp_path: Path) -> None:

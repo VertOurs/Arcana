@@ -22,7 +22,81 @@ Later, in M3: GNOME and Xfce (the acceptance test runs on Plasma only), and a re
 
 Files: `po/fr.po` and `po/eo.po`. The Esperanto needs the most attention. The program replaces the words between braces.
 
-Categories and entries (new):
+Added in M2 (button, category, entries):
+
+| English | French | Esperanto |
+|---|---|---|
+| Install | Installer | Instali |
+| Screen, keyboard and mouse | Écran, clavier et souris | Ekrano, klavaro kaj muso |
+| Backup firewall | Pare-feu de secours | Rezerva fajromuro |
+| Let a second computer take over when the one that runs the firewall stops. | Laisser un second ordinateur prendre le relais quand celui du pare-feu s’arrête. | Lasi duan komputilon transpreni, kiam tiu de la fajromuro haltas. |
+| Proxy | Serveur mandataire (proxy) | Retperanto (prokurilo) |
+| Go through another computer to reach the Internet. | Passer par un autre ordinateur pour aller sur Internet. | Iri tra alia komputilo por atingi la interreton. |
+| Network folders | Dossiers du réseau | Retaj dosierujoj |
+| Open the files that other computers share. | Ouvrir les fichiers que d’autres ordinateurs partagent. | Malfermi la dosierojn, kiujn aliaj komputiloj kundividas. |
+| Screen | Écran | Ekrano |
+| Set the resolution and arrange several screens. | Régler la définition et disposer plusieurs écrans. | Agordi la distingivon kaj aranĝi plurajn ekranojn. |
+| Night light | Lumière nocturne | Nokta lumo |
+| Make the colours of the screen warmer in the evening. | Rendre les couleurs de l’écran plus chaudes le soir. | Varmigi la kolorojn de la ekrano vespere. |
+| Keyboard | Clavier | Klavaro |
+| Choose the layout of the keys and how they repeat. | Choisir la disposition des touches et leur répétition. | Elekti la aranĝon de la klavoj kaj ilian ripetadon. |
+| Mouse and touchpad | Souris et pavé tactile | Muso kaj tuŝplato |
+| Set the speed, the buttons and the scrolling. | Régler la vitesse, les boutons et le défilement. | Agordi la rapidon, la butonojn kaj la rulumadon. |
+| Desktop effects | Effets du bureau | Labortablaj efektoj |
+| Choose how the windows move, appear and disappear. | Choisir comment les fenêtres bougent, apparaissent et disparaissent. | Elekti, kiel la fenestroj moviĝas, aperas kaj malaperas. |
+| Users | Utilisateurs | Uzantoj |
+| Add and remove accounts, and change passwords. | Ajouter et supprimer des comptes, et changer les mots de passe. | Aldoni kaj forigi kontojn, kaj ŝanĝi pasvortojn. |
+| Language and region | Langue et région | Lingvo kaj regiono |
+| Choose the language of the system and the format of dates and numbers. | Choisir la langue du système et le format des dates et des nombres. | Elekti la lingvon de la sistemo kaj la formon de datoj kaj nombroj. |
+| Fonts | Polices de caractères | Tiparoj |
+| See the installed fonts and add new ones. | Voir les polices installées et en ajouter. | Vidi la instalitajn tiparojn kaj aldoni novajn. |
+| Login screen | Écran de connexion | Ensaluta ekrano |
+| Choose its look, or open the session without a password when the computer starts. | Choisir son apparence, ou ouvrir la session sans mot de passe au démarrage. | Elekti ĝian aspekton, aŭ malfermi la seancon sen pasvorto dum la starto. |
+| Printers | Imprimantes | Printiloj |
+| Add a printer and look at its print jobs. | Ajouter une imprimante et voir ses impressions en cours. | Aldoni printilon kaj vidi ĝiajn presotaskojn. |
+| Scanner | Numériseur (scanner) | Skanilo |
+| Scan documents and pictures. | Numériser des documents et des images. | Skani dokumentojn kaj bildojn. |
+| Power | Énergie | Energio |
+| Choose when the screen turns off and when the computer goes to sleep. | Choisir quand l’écran s’éteint et quand l’ordinateur se met en veille. | Elekti, kiam la ekrano malŝaltiĝas kaj kiam la komputilo dormas. |
+| System logs | Journaux du système | Sistemaj protokoloj |
+| Read what the system noted, to understand a problem. | Lire ce que le système a noté, pour comprendre un problème. | Legi, kion la sistemo notis, por kompreni problemon. |
+| Old kernels | Anciens noyaux | Malnovaj kernoj |
+| Remove the old versions of the heart of the system, which updates leave behind. | Supprimer les anciennes versions du cœur du système, que les mises à jour laissent. | Forigi la malnovajn versiojn de la koro de la sistemo, kiujn la ĝisdatigoj postlasas. |
+
+Keywords, added in M2. Nobody sees them, the search uses them. Each language has its own list:
+
+| Entry | English | French | Esperanto |
+|---|---|---|---|
+| Install and remove software | app;program;package;uninstall;update;rpmdrake;emporium | application;programme;paquet;désinstaller;mise à jour;mettre à jour;rpmdrake;emporium | aplikaĵo;programo;pakaĵo;malinstali;ĝisdatigi;rpmdrake;emporium |
+| Software sources | repository;media;mirror;package;rpmdrake;drakrpm-edit-media | dépôt;média;miroir;paquet;rpmdrake;drakrpm-edit-media | deponejo;spegulo;pakaĵo;datumportilo;rpmdrake;drakrpm-edit-media |
+| Network connections | wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect;drakvpn;drakgw | wifi;sans fil;internet;ethernet;câble;box;routeur;partage de connexion;draknetcenter;drakconnect;drakvpn;drakgw | vifio;sendrata;interreto;eterreto;kablo;enkursigilo;draknetcenter;drakconnect;drakvpn;drakgw |
+| Firewall | security;block;allow;port;shorewall;firewalld;drakfirewall | sécurité;bloquer;autoriser;port;firewall;shorewall;firewalld;drakfirewall | sekureco;bloki;permesi;pordo;shorewall;firewalld;drakfirewall |
+| Backup firewall | high availability;redundancy;failover;ucarp;drakinvictus | haute disponibilité;redondance;relais;ucarp;drakinvictus | alta disponeblo;redundo;transpreno;ucarp;drakinvictus |
+| Proxy | http;socks;company;school;drakproxy | mandataire;http;socks;entreprise;école;drakproxy | proxy;http;socks;entrepreno;lernejo;drakproxy |
+| Network folders | share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare | partage;partagés;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare | kundividado;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare |
+| Screen | monitor;display;resolution;projector;refresh rate;scale;xfdrake | moniteur;affichage;résolution;vidéoprojecteur;fréquence;échelle;xfdrake | monitoro;vidigilo;projekciilo;frekvenco;skalo;xfdrake |
+| Night light | blue light;night mode;night color;warm;eyes;redshift | lumière bleue;mode nuit;night light;yeux;fatigue;redshift | blua lumo;nokta reĝimo;night light;okuloj;redshift |
+| Keyboard | layout;azerty;qwerty;numlock;keyboarddrake | azerty;qwerty;bépo;verr num;keyboarddrake | azerty;qwerty;supersignoj;keyboarddrake |
+| Mouse and touchpad | pointer;cursor;click;left-handed;trackpad;mousedrake | pointeur;curseur;clic;gaucher;touchpad;mousedrake | montrilo;kursoro;klako;maldekstrulo;tuŝtabulo;mousedrake |
+| Desktop effects | animation;transparency;shadow;compositing;3d;drak3d | animation;transparence;ombre;composition;3d;drak3d | animacio;travidebleco;ombro;kunmetado;3d;drak3d |
+| Date and time | clock;hour;timezone;summer time;ntp;drakclock | horloge;fuseau;heure d’été;pendule;ntp;drakclock | horloĝo;horzono;somera tempo;ntp;drakclock |
+| System services | daemon;systemd;server;drakxservices | démon;daemon;systemd;serveur;drakxservices | demono;systemd;servilo;drakxservices |
+| Computer startup | boot;bootloader;grub;kernel options;dual boot;drakboot | boot;amorçage;chargeur;grub;options du noyau;double démarrage;drakboot | praŝargo;ekŝargilo;grub;opcioj de la kerno;drakboot |
+| Users | account;password;group;family;userdrake;drakuser | compte;mot de passe;groupe;famille;userdrake;drakuser | konto;pasvorto;grupo;familio;userdrake;drakuser |
+| Language and region | translation;country;locale;currency;localedrake;draklocale | traduction;pays;locale;monnaie;localedrake;draklocale | traduko;lando;lokaĵaro;valuto;localedrake;draklocale |
+| Fonts | typeface;lettering;ttf;otf;drakfont | typographie;écriture;fontes;ttf;otf;drakfont | litertipo;presliteroj;ttf;otf;drakfont |
+| Login screen | automatic login;autologin;display manager;sddm;drakedm;drakautologin | connexion automatique;autologin;gestionnaire de connexion;sddm;drakedm;drakautologin | aŭtomata ensaluto;ensalutilo;sddm;drakedm;drakautologin |
+| Hardware | device;driver;graphics card;sound card;peripheral;harddrake | pilote;carte graphique;carte son;composant;harddrake | pelilo;grafika karto;sonkarto;ekipaĵo;harddrake |
+| Disks and partitions | hard drive;ssd;usb stick;format;mount;partitioning;diskdrake | disque dur;ssd;clé usb;formater;monter;partitionner;partitionnement;diskdrake | fiksita disko;ssd;usb-memoro;formati;surmeti;dispartigi;diskdrake |
+| Printers | print;printing;cups;ink;paper;printerdrake | imprimer;impression;cups;encre;papier;printerdrake | presi;presado;presilo;cups;inko;papero;printerdrake |
+| Scanner | scan;digitize;sane;airscan;scannerdrake | scanneur;scan;numérisation;photocopie;sane;airscan;scannerdrake | skanado;ciferecigi;sane;airscan;scannerdrake |
+| Power | battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups | batterie;veille;hibernation;portable;luminosité;onduleur;drakups | baterio;akumulatoro;dormigi;pasivumigi;tekkomputilo;heleco;drakups |
+| System backups | backup;restore;snapshot;undo;timeshift;draksnapshot | restaurer;restauration;instantané;revenir en arrière;timeshift;draksnapshot | restaŭri;momentfoto;malfari;timeshift;draksnapshot |
+| Free up space | clean;cleaner;cleanup;full disk;trash;history;bleachbit | nettoyer;nettoyage;ménage;disque plein;corbeille;historique;bleachbit | purigi;purigado;plena disko;rubujo;historio;bleachbit |
+| System logs | journal;log;error;crash;syslog;logdrake | log;historique;erreur;plantage;syslog;logdrake | ĵurnalo;protokolo;eraro;kraŝo;syslog;logdrake |
+| Old kernels | kernel;boot menu;full disk;remove-old-kernels | kernel;linux;menu de démarrage;disque plein;remove-old-kernels | linux;startmenuo;plena disko;remove-old-kernels |
+
+From M1, not confirmed yet (categories and entries):
 
 | English | French | Esperanto |
 |---|---|---|
@@ -54,7 +128,7 @@ Categories and entries (new):
 | Free up space | Libérer de l’espace | Liberigi spacon |
 | Delete caches, temporary files and other files you do not need. | Supprimer les caches, les fichiers temporaires et d’autres fichiers inutiles. | Forigi kaŝmemorojn, provizorajn dosierojn kaj aliajn nenecesajn dosierojn. |
 
-Window and messages (new):
+From M1, not confirmed yet (window and messages):
 
 | English | French | Esperanto |
 |---|---|---|
@@ -106,7 +180,7 @@ Branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Goal: every entry decided 
 - [x] B. A tool that is there but cannot be used: field `needs` of the catalog, network without NetworkManager (`core/catalog.py`, `core/selection.py`; `tests/core/`, `tests/ui/`).
 - [x] C. Search with everyday words: translated keywords (`core/control_center.py`, `scripts/translations.py`, `po/`; `tests/core/`).
 - [x] D. Button "Install": Emporium, otherwise dnfdragora (`core/selection.py`, `core/control_center.py`, `ui/backend.py`, `Main.qml`, catalog; `tests/core/`, `tests/ui/`).
-- [ ] E. The entries of `docs/INVENTORY.md`, checked on six desktops.
+- [x] E. The entries of `docs/INVENTORY.md`, checked on six desktops (`catalog.toml`, `core/selection.py`, `core/control_center.py`, `po/`, `windows.toml`; `tests/core/test_shipped_catalog.py`, `tests/ui/`).
 - [ ] F. The acceptance test follows the catalog, and new real tools in the CI.
 
 ## Blockers
@@ -115,6 +189,11 @@ None.
 
 ## Decisions waiting for VertOurs
 
+- The choices of `docs/INVENTORY.md`, "Proposed in M2": network folders, desktop effects, old kernels in a terminal, firewalld, "Backup firewall", the sixth category.
+- msecgui (security settings of Mageia) refuses an ordinary user and has no polkit rule, so it has no entry. Three solutions:
+  1. **Recommended**: ask Mageia to add a small script and a polkit rule to the package msec-gui, as drakxtools does for its tools. Every user of Mageia gains from it, and Arcana then only adds one entry. It needs a contact with Mageia: VertOurs decides.
+  2. The package of Arcana ships that polkit rule itself. Quick, but Arcana would then own a security rule about the tool of someone else, and it would clash with the one of Mageia the day it exists.
+  3. Leave msecgui out for good. The current control center still opens it.
 - The firewall does not open on Mageia 10: a defect of drakx-net-text 2.65 (`docs/INVENTORY.md`, "Facts to keep in mind"). Report it to Mageia?
 - ADR 0006 (translations), ADR 0008 (the two CI jobs) and ADR 0009 (catalog schema, missing tools, launch errors): accept or change.
 - "Control Center" in Esperanto: "Stircentro" or a word in "-Regejo".
@@ -123,8 +202,7 @@ None.
 ## Notes for later
 
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
-- M2: msecgui refuses an ordinary user and has no polkit rule: Arcana cannot open it as it is (`docs/INVENTORY.md`, "For M2").
-- M3: every icon of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (file lists of the packages, 2026-12-24). The generic icon used otherwise is `preferences-system`.
+- M3: every icon of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (file lists of the packages, 2026-12-25), except `weather-clear-night` in Mint-Y. The generic icon used otherwise is `preferences-system`.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 
 ## Proposals for protected or locked files

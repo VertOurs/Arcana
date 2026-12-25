@@ -22,6 +22,9 @@ from arcana.core.catalog import load_catalog
 from arcana.ui.application import MAIN_QML
 
 CATALOG = load_catalog()
+# The entries of two categories, on Plasma
+NETWORK = ["network-connections", "firewall", "backup-firewall", "proxy", "network-folders"]
+SYSTEM = ["date-time", "services", "startup", "users", "language", "fonts", "login-screen"]
 PROBE = Path(__file__).with_name("window_probe.py")
 # Said by the system of the CI to every Qt program. Everything else is a warning about Arcana.
 HARMLESS = {
@@ -167,9 +170,9 @@ def test_moves_with_the_arrows(locale_dir: Path, tools: Path) -> None:
         ("entryList", ["install-software", "software-sources"], 0),
         ("entryList", ["install-software", "software-sources"], 1),
         ("categoryList", ["install-software", "software-sources"], 1),
-        ("categoryList", ["network-connections", "firewall"], 0),
-        ("entryList", ["network-connections", "firewall"], 0),
-        ("searchField", ["network-connections", "firewall"], 0),
+        ("categoryList", NETWORK, 0),
+        ("entryList", NETWORK, 0),
+        ("searchField", NETWORK, 0),
     ]
 
 
@@ -180,8 +183,8 @@ def test_searches_opens_and_clears_with_the_keyboard(locale_dir: Path, tools: Pa
     found = states(locale_dir, tools, "fr", "Return", "type:DEMARRAGE", "Return", "Escape", "type:xyz")
     assert [(state["search"], state["entries"]) for state in found[1:]] == [
         ("", ["install-software", "software-sources"]),
-        ("DEMARRAGE", ["startup"]),
-        ("DEMARRAGE", ["startup"]),
+        ("DEMARRAGE", ["startup", "old-kernels", "login-screen"]),
+        ("DEMARRAGE", ["startup", "old-kernels", "login-screen"]),
         ("", ["install-software", "software-sources"]),
         ("xyz", []),
     ]
@@ -270,8 +273,8 @@ def test_the_selected_lines_can_be_seen(locale_dir: Path, tools: Path) -> None:
 @pytest.mark.usefixtures("kirigami")
 def test_a_click_opens_a_category(locale_dir: Path, tools: Path) -> None:
     state = states(locale_dir, tools, "en", "click:System")[-1]
-    assert state["entries"] == ["date-time", "services", "startup"]
-    assert_selected(state, "categories", 2)
+    assert state["entries"] == SYSTEM
+    assert_selected(state, "categories", 3)
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -289,7 +292,7 @@ def test_both_enter_keys_open_a_tool(locale_dir: Path, tools: Path, key: str) ->
 @pytest.mark.parametrize("key", ["Return", "Enter"])
 def test_both_enter_keys_go_from_a_category_to_its_tools(locale_dir: Path, tools: Path, key: str) -> None:
     state = states(locale_dir, tools, "en", "Tab", "Down", key)[-1]
-    assert (state["focus"], state["entries"]) == ("entryList", ["network-connections", "firewall"])
+    assert (state["focus"], state["entries"]) == ("entryList", NETWORK)
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -303,10 +306,10 @@ def test_the_tab_key_goes_through_the_window(locale_dir: Path, tools: Path) -> N
 @pytest.mark.parametrize(
     ("steps", "entries"),
     [
-        (("click:System",), ["date-time", "services", "startup"]),
+        (("click:System",), SYSTEM),
         # The category that was already the current one.
         (("click:Software",), ["install-software", "software-sources"]),
-        (("Down", "Left", "Down"), ["network-connections", "firewall"]),
+        (("Down", "Left", "Down"), NETWORK),
     ],
 )
 def test_choosing_a_category_ends_the_search(

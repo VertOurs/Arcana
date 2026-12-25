@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: proposed (Claude, 2026-12-24; closed password window, `needs`, keywords, installation button: 2026-12-25)
+Status: proposed (Claude, 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25)
 
 ## Context
 
@@ -41,7 +41,7 @@ desktops = ["KDE"]                   # optional: values of XDG_CURRENT_DESKTOP
 
 - Loading stops at the first mistake, with the file, the entry and the field. An unknown field is a mistake, so that a typing error does not go unseen.
 - The names of desktops live only in this file. The code compares texts.
-- An alternative without `desktops` goes first in its entry. The rule of `docs/SPEC.md` ("the first installed one, in catalog order") then never opens the settings of another desktop when the neutral tool is there.
+- The alternatives without `desktops` go first in their entry. The rule of `docs/SPEC.md` ("the first installed one, in catalog order") then never opens the settings of another desktop when the neutral tool is there.
 
 ### Keywords and search
 
@@ -56,6 +56,10 @@ The command alone was not enough. In the virtual machine of VertOurs (2026-12-25
 - Each page of System Settings needs its module, and its `package` is the one of the module.
 - The network settings that talk to NetworkManager need it to run: the page of Plasma, the one of GNOME and nm-connection-editor. Without it they are empty, and `draknetcenter` opens instead (VertOurs, 2026-12-25). NetworkManager installed but stopped counts as absent.
 - "NetworkManager runs" is the folder `/sys/fs/cgroup/system.slice/NetworkManager.service`, which systemd keeps for a service as long as it is active. `/run/NetworkManager` was tried first (container with systemd, NetworkManager 1.56, 2026-12-25): it does not exist before the first start, but it stays after a stop, until the next boot. The folder of systemd goes away at once, and everyone can read it.
+
+### Entry without a tool for this desktop
+
+An entry is not shown when none of its alternatives is for the current desktop: every one has `desktops`, and none names it. Night light on Xfce and the login screen outside Plasma are such entries: there is nothing to open and nothing to install. A tool that is only missing stays visible (next section). A category without any entry left is not shown either.
 
 ### Missing tool
 

@@ -9,7 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - The `arcana` command. It opens a window titled "Control Center" and refuses to start as root.
-- Eleven entries in five categories. Each one opens an existing tool: the one of the desktop on Plasma and GNOME when there is one, a neutral tool elsewhere.
+- Twenty-eight entries in six categories. Each one opens an existing tool: the one of the desktop when there is one, a neutral tool elsewhere.
+- The settings of the desktop on Plasma, GNOME, Xfce, MATE, LXQt and Cinnamon. An entry that a desktop has no tool for is not shown there.
 - Search by name, everyday words ("wifi", "clean", "diskdrake") and description, in the language of the user, without regard to capital letters and accents. The whole window works with the keyboard.
 - A tool that is not installed stays visible, with the name of its Mageia package.
 - A button "Install" for a missing tool. It opens the page of the application in Emporium, or dnfdragora with the package. The entry is up to date as soon as the tool is installed.

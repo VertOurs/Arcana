@@ -31,6 +31,8 @@ def window_class(command: str) -> str:
     """The class of the window of the real tool, when it is known."""
     rows = tomllib.loads(TABLE.read_text(encoding="utf-8"))["tool"]
     name = next((row["class"] for row in rows if row["command"] == command), "?")
+    if isinstance(name, list):
+        return str(name[0])
     return f"fake-{command}" if name == "?" else str(name)
 
 
@@ -84,6 +86,13 @@ def start_arcana(arguments: list[str]) -> None:
 
 
 def tool(name: str, arguments: list[str]) -> int:
+    if name == "systemsettings" and arguments == ["kcm_clock"]:
+        # One page is real: tests/ui/test_real_tools.py opens them all.
+        return subprocess.run(["/usr/bin/systemsettings", *arguments], check=False).returncode
+    if name == "gio":
+        # "gio launch" opens a terminal, and does not wait for it.
+        subprocess.Popen([sys.executable, __file__, "terminal"], start_new_session=True)
+        return 0
     faults = FAULTS.read_text().split() if FAULTS.exists() else []
     if name in faults:
         return 3
@@ -111,6 +120,13 @@ def main(name: str, arguments: list[str]) -> int:
         return 1
     if name in ("systemd-run", "kstart"):
         start_arcana(arguments)
+    elif name == "terminal":
+        window = [sys.executable, __file__, "terminal-window"]
+        with subprocess.Popen(window) as process:
+            has_password()
+            process.terminate()
+    elif name == "terminal-window":
+        show(window_class("gio"))
     elif name == "password-window":
         show("org.kde.polkit-fake-agent", closes_with=PASSWORD)
     elif name == "systemctl":

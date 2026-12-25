@@ -5,7 +5,7 @@
 #
 # "needs": what must exist next to the command, or the tool would open an empty window. For Plasma,
 # the module of the page ("lib*": lib64 or lib). For the network, the folder that systemd keeps for
-# NetworkManager while it runs (ADR 0009, "Installed or not").
+# NetworkManager, or firewalld, while it runs (ADR 0009, "Installed or not").
 #
 # In each entry, the neutral tools come first and the ones tied to a desktop ("desktops") last.
 # After a change of a name, a description or keywords: python3 scripts/translations.py update
@@ -32,6 +32,11 @@ icon = "package-x-generic"
 id = "network"
 name = "Network and security"
 icon = "network-wired"
+
+[[category]]
+id = "screen"
+name = "Screen, keyboard and mouse"
+icon = "video-display"
 
 [[category]]
 id = "system"
@@ -93,7 +98,7 @@ id = "network-connections"
 category = "network"
 name = "Network connections"
 description = "Set up Wi-Fi, wired and VPN connections."
-keywords = "wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect"
+keywords = "wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect;drakvpn;drakgw"
 icon = "preferences-system-network"
 
 [[entry.alternative]]
@@ -125,6 +130,13 @@ needs = ["/sys/fs/cgroup/system.slice/NetworkManager.service"]
 package = "gnome-control-center"
 desktops = ["GNOME"]
 
+[[entry.alternative]]
+tool = "Cinnamon Settings"
+command = ["cinnamon-settings", "network"]
+needs = ["/sys/fs/cgroup/system.slice/NetworkManager.service"]
+package = "cinnamon"
+desktops = ["X-Cinnamon"]
+
 [[entry]]
 id = "firewall"
 category = "network"
@@ -133,10 +145,304 @@ description = "Choose which services of this computer the network can reach."
 keywords = "security;block;allow;port;shorewall;firewalld;drakfirewall"
 icon = "security-high"
 
+# The two first ones are for firewalld, only while it runs. Mageia ships Shorewall.
+[[entry.alternative]]
+tool = "ManaFirewall"
+command = ["manafirewall"]
+needs = ["/sys/fs/cgroup/system.slice/firewalld.service"]
+package = "manafirewall"
+
+[[entry.alternative]]
+tool = "firewall-config"
+command = ["firewall-config"]
+needs = ["/sys/fs/cgroup/system.slice/firewalld.service"]
+package = "firewall-config"
+
 [[entry.alternative]]
 tool = "drakfirewall"
 command = ["drakfirewall"]
 package = "drakx-net-text"
+
+[[entry]]
+id = "backup-firewall"
+category = "network"
+name = "Backup firewall"
+description = "Let a second computer take over when the one that runs the firewall stops."
+keywords = "high availability;redundancy;failover;ucarp;drakinvictus"
+icon = "security-medium"
+
+[[entry.alternative]]
+tool = "drakinvictus"
+command = ["drakinvictus"]
+package = "drakx-net-text"
+
+[[entry]]
+id = "proxy"
+category = "network"
+name = "Proxy"
+description = "Go through another computer to reach the Internet."
+keywords = "http;socks;company;school;drakproxy"
+icon = "network-server"
+
+[[entry.alternative]]
+tool = "drakproxy"
+command = ["drakproxy"]
+package = "drakx-net-text"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_proxy"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_proxy.so"]
+package = "kio-extras"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "network"]
+needs = ["/sys/fs/cgroup/system.slice/NetworkManager.service"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry]]
+id = "network-folders"
+category = "network"
+name = "Network folders"
+description = "Open the files that other computers share."
+keywords = "share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare"
+icon = "network-workgroup"
+
+[[entry.alternative]]
+tool = "Dolphin"
+command = ["dolphin", "remote:/"]
+package = "dolphin"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Files"
+command = ["nautilus", "network:///"]
+package = "nautilus"
+desktops = ["GNOME"]
+
+[[entry.alternative]]
+tool = "Thunar"
+command = ["thunar", "network:///"]
+package = "thunar"
+desktops = ["XFCE"]
+
+[[entry.alternative]]
+tool = "Caja"
+command = ["caja", "network:///"]
+package = "caja"
+desktops = ["MATE"]
+
+[[entry.alternative]]
+tool = "PCManFM-Qt"
+command = ["pcmanfm-qt", "network:///"]
+package = "pcmanfm-qt"
+desktops = ["LXQt"]
+
+[[entry.alternative]]
+tool = "Nemo"
+command = ["nemo", "network:///"]
+package = "nemo"
+desktops = ["X-Cinnamon"]
+
+# Screen, keyboard and mouse
+
+[[entry]]
+id = "display"
+category = "screen"
+name = "Screen"
+description = "Set the resolution and arrange several screens."
+keywords = "monitor;display;resolution;projector;refresh rate;scale;xfdrake"
+icon = "preferences-desktop-display"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_kscreen"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_kscreen.so"]
+package = "kscreen"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "display"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry.alternative]]
+tool = "Xfce Display Settings"
+command = ["xfce4-display-settings"]
+package = "xfce4-settings"
+desktops = ["XFCE"]
+
+[[entry.alternative]]
+tool = "MATE Display Preferences"
+command = ["mate-display-properties"]
+package = "mate-control-center"
+desktops = ["MATE"]
+
+[[entry.alternative]]
+tool = "LXQt Monitor Settings"
+command = ["lxqt-config-monitor"]
+package = "lxqt-config"
+desktops = ["LXQt"]
+
+[[entry.alternative]]
+tool = "Cinnamon Settings"
+command = ["cinnamon-settings", "display"]
+package = "cinnamon"
+desktops = ["X-Cinnamon"]
+
+[[entry]]
+id = "night-light"
+category = "screen"
+name = "Night light"
+description = "Make the colours of the screen warmer in the evening."
+keywords = "blue light;night mode;night color;warm;eyes;redshift"
+icon = "weather-clear-night"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_nightlight"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_nightlight.so"]
+package = "plasma-workspace"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "display", "night-light"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry.alternative]]
+tool = "Cinnamon Settings"
+command = ["cinnamon-settings", "nightlight"]
+package = "cinnamon"
+desktops = ["X-Cinnamon"]
+
+[[entry]]
+id = "keyboard"
+category = "screen"
+name = "Keyboard"
+description = "Choose the layout of the keys and how they repeat."
+keywords = "layout;azerty;qwerty;numlock;keyboarddrake"
+icon = "input-keyboard"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_keyboard"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_keyboard.so"]
+package = "plasma-desktop"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "keyboard"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry.alternative]]
+tool = "Xfce Keyboard Settings"
+command = ["xfce4-keyboard-settings"]
+package = "xfce4-settings"
+desktops = ["XFCE"]
+
+[[entry.alternative]]
+tool = "MATE Keyboard Preferences"
+command = ["mate-keyboard-properties"]
+package = "mate-control-center"
+desktops = ["MATE"]
+
+[[entry.alternative]]
+tool = "LXQt Input Settings"
+command = ["lxqt-config-input"]
+package = "lxqt-config"
+desktops = ["LXQt"]
+
+[[entry.alternative]]
+tool = "Cinnamon Settings"
+command = ["cinnamon-settings", "keyboard"]
+package = "cinnamon"
+desktops = ["X-Cinnamon"]
+
+[[entry]]
+id = "mouse"
+category = "screen"
+name = "Mouse and touchpad"
+description = "Set the speed, the buttons and the scrolling."
+keywords = "pointer;cursor;click;left-handed;trackpad;mousedrake"
+icon = "input-mouse"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_mouse"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_mouse.so"]
+package = "plasma-desktop"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "mouse"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry.alternative]]
+tool = "Xfce Mouse Settings"
+command = ["xfce4-mouse-settings"]
+package = "xfce4-settings"
+desktops = ["XFCE"]
+
+[[entry.alternative]]
+tool = "MATE Mouse Preferences"
+command = ["mate-mouse-properties"]
+package = "mate-control-center"
+desktops = ["MATE"]
+
+[[entry.alternative]]
+tool = "LXQt Input Settings"
+command = ["lxqt-config-input"]
+package = "lxqt-config"
+desktops = ["LXQt"]
+
+[[entry.alternative]]
+tool = "Cinnamon Settings"
+command = ["cinnamon-settings", "mouse"]
+package = "cinnamon"
+desktops = ["X-Cinnamon"]
+
+[[entry]]
+id = "desktop-effects"
+category = "screen"
+name = "Desktop effects"
+description = "Choose how the windows move, appear and disappear."
+keywords = "animation;transparency;shadow;compositing;3d;drak3d"
+icon = "preferences-system-windows"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_kwin_effects"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_kwin_effects.so"]
+package = "kwin-common"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "Xfce Window Manager Tweaks"
+command = ["xfwm4-tweaks-settings"]
+package = "xfwm4"
+desktops = ["XFCE"]
+
+[[entry.alternative]]
+tool = "MATE Window Preferences"
+command = ["mate-window-properties"]
+package = "mate-control-center"
+desktops = ["MATE"]
+
+[[entry.alternative]]
+tool = "Cinnamon Settings"
+command = ["cinnamon-settings", "effects"]
+package = "cinnamon"
+desktops = ["X-Cinnamon"]
 
 # System
 
@@ -166,6 +472,12 @@ command = ["gnome-control-center", "system", "datetime"]
 package = "gnome-control-center"
 desktops = ["GNOME"]
 
+[[entry.alternative]]
+tool = "Cinnamon Settings"
+command = ["cinnamon-settings", "calendar"]
+package = "cinnamon"
+desktops = ["X-Cinnamon"]
+
 [[entry]]
 id = "services"
 category = "system"
@@ -191,6 +503,93 @@ icon = "system-shutdown"
 tool = "drakboot"
 command = ["drakboot"]
 package = "drakxtools-curses"
+
+[[entry]]
+id = "users"
+category = "system"
+name = "Users"
+description = "Add and remove accounts, and change passwords."
+keywords = "account;password;group;family;userdrake;drakuser"
+icon = "system-users"
+
+[[entry.alternative]]
+tool = "drakuser"
+command = ["drakuser"]
+package = "userdrake"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_users"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_users.so"]
+package = "plasma-workspace"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "system", "users"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry]]
+id = "language"
+category = "system"
+name = "Language and region"
+description = "Choose the language of the system and the format of dates and numbers."
+keywords = "translation;country;locale;currency;localedrake;draklocale"
+icon = "preferences-desktop-locale"
+
+[[entry.alternative]]
+tool = "draklocale"
+command = ["draklocale"]
+package = "drakxtools-curses"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_regionandlang"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_regionandlang.so"]
+package = "plasma-workspace"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "system", "region"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry]]
+id = "fonts"
+category = "system"
+name = "Fonts"
+description = "See the installed fonts and add new ones."
+keywords = "typeface;lettering;ttf;otf;drakfont"
+icon = "preferences-desktop-font"
+
+[[entry.alternative]]
+tool = "GNOME Fonts"
+command = ["gnome-font-viewer"]
+package = "gnome-font-viewer"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_fontinst"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_fontinst.so"]
+package = "plasma-workspace"
+desktops = ["KDE"]
+
+[[entry]]
+id = "login-screen"
+category = "system"
+name = "Login screen"
+description = "Choose its look, or open the session without a password when the computer starts."
+keywords = "automatic login;autologin;display manager;sddm;drakedm;drakautologin"
+icon = "system-lock-screen"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_sddm"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_sddm.so"]
+package = "sddm-kcm"
+desktops = ["KDE"]
 
 # Hardware and disks
 
@@ -236,6 +635,97 @@ package = "gnome-disk-utility"
 appstream = "org.gnome.DiskUtility.desktop"
 desktops = ["GNOME"]
 
+[[entry]]
+id = "printers"
+category = "hardware"
+name = "Printers"
+description = "Add a printer and look at its print jobs."
+keywords = "print;printing;cups;ink;paper;printerdrake"
+icon = "printer"
+
+[[entry.alternative]]
+tool = "system-config-printer"
+command = ["system-config-printer"]
+package = "system-config-printer"
+appstream = "system-config-printer.desktop"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_printer_manager"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_printer_manager.so"]
+package = "print-manager"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "printers"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry]]
+id = "scanner"
+category = "hardware"
+name = "Scanner"
+description = "Scan documents and pictures."
+keywords = "scan;digitize;sane;airscan;scannerdrake"
+icon = "scanner"
+
+[[entry.alternative]]
+tool = "Simple Scan"
+command = ["simple-scan"]
+package = "simple-scan"
+
+[[entry.alternative]]
+tool = "Skanpage"
+command = ["skanpage"]
+package = "skanpage"
+desktops = ["KDE"]
+
+[[entry]]
+id = "power"
+category = "hardware"
+name = "Power"
+description = "Choose when the screen turns off and when the computer goes to sleep."
+keywords = "battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups"
+icon = "battery"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_powerdevilprofilesconfig"]
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings/kcm_powerdevilprofilesconfig.so"]
+package = "powerdevil"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "power"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry.alternative]]
+tool = "Xfce Power Manager"
+command = ["xfce4-power-manager-settings"]
+package = "xfce4-power-manager"
+desktops = ["XFCE"]
+
+[[entry.alternative]]
+tool = "MATE Power Management"
+command = ["mate-power-preferences"]
+package = "mate-power-manager"
+desktops = ["MATE"]
+
+[[entry.alternative]]
+tool = "LXQt Power Management"
+command = ["lxqt-config-powermanagement"]
+package = "lxqt-powermanagement"
+desktops = ["LXQt"]
+
+[[entry.alternative]]
+tool = "Cinnamon Settings"
+command = ["cinnamon-settings", "power"]
+package = "cinnamon"
+desktops = ["X-Cinnamon"]
+
 # Maintenance
 
 [[entry]]
@@ -264,3 +754,45 @@ icon = "user-trash"
 tool = "BleachBit"
 command = ["bleachbit"]
 package = "bleachbit"
+
+[[entry]]
+id = "logs"
+category = "maintenance"
+name = "System logs"
+description = "Read what the system noted, to understand a problem."
+keywords = "journal;log;error;crash;syslog;logdrake"
+icon = "text-x-generic"
+
+[[entry.alternative]]
+tool = "GNOME Logs"
+command = ["gnome-logs"]
+package = "gnome-logs"
+
+[[entry.alternative]]
+tool = "KSystemLog"
+command = ["ksystemlog"]
+package = "ksystemlog"
+desktops = ["KDE"]
+
+[[entry]]
+id = "old-kernels"
+category = "maintenance"
+name = "Old kernels"
+description = "Remove the old versions of the heart of the system, which updates leave behind."
+keywords = "kernel;boot menu;full disk;remove-old-kernels"
+icon = "package-x-generic"
+
+# A tool for the terminal: gio, which is always there, opens its desktop file in the terminal
+# that it finds. It does not know the terminal of LXQt.
+[[entry.alternative]]
+tool = "remove-old-kernels"
+command = ["gio", "launch", "/usr/share/applications/remove-old-kernels.desktop"]
+needs = ["/usr/share/applications/remove-old-kernels.desktop"]
+package = "remove-old-kernels"
+
+[[entry.alternative]]
+tool = "remove-old-kernels"
+command = ["qterminal", "-e", "/usr/sbin/remove-old-kernels-pkexec"]
+needs = ["/usr/sbin/remove-old-kernels-pkexec"]
+package = "remove-old-kernels"
+desktops = ["LXQt"]

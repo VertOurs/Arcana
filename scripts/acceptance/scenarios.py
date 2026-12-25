@@ -34,7 +34,7 @@ from arcana.core.catalog import Alternative, Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations, locale_directory
 from arcana.core.search import simplify
-from arcana.core.selection import choose, current_desktops, is_installed, suggest
+from arcana.core.selection import choose, current_desktops, is_installed, is_shown, suggest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tests" / "ui" / "window_probe.py"
@@ -420,7 +420,7 @@ def missing_packages(entries: Sequence[Entry], desktops: Sequence[str]) -> list[
     return sorted(
         {
             tool.package
-            for tool in (suggest(entry, desktops) for entry in entries)
+            for tool in (suggest(entry, desktops) for entry in entries if is_shown(entry, desktops))
             if tool.package and not is_installed(tool)
         }
     )
@@ -473,6 +473,20 @@ class Scenarios:
         ended = len(probe.look()["ended"])
         self.click(probe, entry_id)
         return Opened(known, self.settle(known, answer, lambda: len(probe.look()["ended"]) > ended), ended)
+
+    def open_in_terminal(self, probe: Probe, entry_id: str) -> Opened:
+        """The same for a tool of the terminal: its window comes before the one of the password.
+
+        The password is then refused: the tool ends, and its terminal closes. With the password, it
+        would wait for a key, and the terminal would ask before it closes.
+        """
+        known = self.desktop.windows()
+        ended = len(probe.look()["ended"])
+        self.click(probe, entry_id)
+        asked = wait_until(lambda: self.passwords.opened() > self.passwords.handled)
+        self.report.check(asked is not None, f"{entry_id} : aucune fenêtre de mot de passe")
+        wait_until(lambda: self.desktop.new(known), 15)
+        return Opened(known, self.desktop.new(known), ended)
 
     def settle(self, known: list[Window], answer: str, is_over: Callable[[], bool]) -> list[Window]:
         """The windows of a tool, once they no longer change. Empty when the tool ended without one."""
@@ -533,13 +547,16 @@ class Scenarios:
             self.report.check(False, f"{item.name} : aucun outil installé dans la VM")
             say("TOOL", f"{item.name} | {item.notice} | - | - | - | - | - | KO : pas installé")
             return
-        opened = self.open_tool(probe, entry_id)
+        # In a terminal, the command of Arcana ends at once, and the window follows.
+        in_terminal = tool.command[0] == "gio"
+        answer = "cancel" if in_terminal else "type"
+        opened = self.open_in_terminal(probe, entry_id) if in_terminal else self.open_tool(probe, entry_id)
         self.host.shot(entry_id)
 
         def ended() -> list[int]:
             return [status for _, status in probe.look()["ended"][opened.ended_before :]]
 
-        closed = self.close_tool(opened.known, lambda: bool(ended()))
+        closed = self.close_tool(opened.known, lambda: bool(ended()), answer)
         # Arcana speaks when it sees the end of a tool, which "ended" shows too: no long wait here.
         message = wait_until(lambda: self.said(probe), 0.5) or ""
         statuses = ended()
@@ -617,7 +634,7 @@ class Scenarios:
     def browse(self, window: Window) -> None:
         """A picture of each category, reached with real keys."""
         self.front(window)
-        categories = self.catalog.categories
+        categories = self.center.categories()
         for number, category in enumerate(categories):
             self.host.keys("Down" if number else "Down Left")
             self.host.shot(category.id)
@@ -660,8 +677,8 @@ class Scenarios:
         """Every entry of the catalog."""
         probe = self.open_probe()
         self.check_network()
-        for entry in self.catalog.entries:
-            self.try_tool(probe, entry.id)
+        for item in self.center.search(""):
+            self.try_tool(probe, item.id)
 
     def check_network(self) -> None:
         """What systemd says of NetworkManager, and the tool that Arcana chooses, must agree."""
@@ -727,7 +744,7 @@ class Scenarios:
         self.host.shot("arrows-entries")
         say("JUDGE", "la recherche « date », puis la ligne choisie avec les flèches, sont bien visibles")
         # Second category, first entry: what these keys must have chosen.
-        category = self.catalog.categories[1]
+        category = self.center.categories()[1]
         self.open_with_keys(window, self.center.entries(category.id)[0].id)
         self.front(window)
         self.host.keys("AltF4")

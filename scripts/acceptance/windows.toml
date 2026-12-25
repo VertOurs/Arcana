@@ -72,12 +72,116 @@ entry = "free-space"
 command = "bleachbit"
 class = "org.bleachbit.BleachBit"
 
-# Not known
+# Seen in a KWin without a screen, in a Mageia 10 container, 2026-12-25. Not seen in the virtual
+# machine yet. System Settings has both classes, as above.
+
+[[tool]]
+entry = "proxy"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "display"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "night-light"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "keyboard"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "mouse"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "desktop-effects"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "users"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "language"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "fonts"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "login-screen"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "printers"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "power"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
 
 [[tool]]
 entry = "network-connections"
 command = "nm-connection-editor"
-class = "?"
+class = "nm-connection-editor"
+
+[[tool]]
+entry = "network-folders"
+command = "dolphin"
+class = "org.kde.dolphin"
+
+[[tool]]
+entry = "scanner"
+command = "skanpage"
+class = "org.kde.skanpage"
+
+[[tool]]
+entry = "scanner"
+command = "simple-scan"
+class = "org.gnome.SimpleScan"
+
+[[tool]]
+entry = "logs"
+command = "ksystemlog"
+class = "org.kde.ksystemlog"
+
+[[tool]]
+entry = "logs"
+command = "gnome-logs"
+class = "org.gnome.Logs"
+
+[[tool]]
+entry = "fonts"
+command = "gnome-font-viewer"
+class = "org.gnome.font-viewer"
+
+[[tool]]
+entry = "language"
+command = "draklocale"
+class = "Draklocale"
+
+# The window is the one of the terminal, Konsole on Plasma
+[[tool]]
+entry = "old-kernels"
+command = "gio"
+class = "org.kde.konsole"
+
+# Not known
 
 [[tool]]
 entry = "network-connections"
@@ -98,4 +202,34 @@ class = "?"
 [[tool]]
 entry = "disks"
 command = "gparted"
+class = "?"
+
+[[tool]]
+entry = "firewall"
+command = "manafirewall"
+class = "?"
+
+[[tool]]
+entry = "firewall"
+command = "firewall-config"
+class = "?"
+
+[[tool]]
+entry = "backup-firewall"
+command = "drakinvictus"
+class = "?"
+
+[[tool]]
+entry = "proxy"
+command = "drakproxy"
+class = "?"
+
+[[tool]]
+entry = "users"
+command = "drakuser"
+class = "?"
+
+[[tool]]
+entry = "printers"
+command = "system-config-printer"
 class = "?"
