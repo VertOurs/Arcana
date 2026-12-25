@@ -1,0 +1,214 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""The scenarios of the acceptance test, in a KWin without a screen, with a fake host and fake tools.
+
+The windows, KWin, Arcana, System Settings and BleachBit are real. The password window, the tools
+that need a real system, and the host that has the keyboard are fake (fake_tools.py): this proves
+that the scenarios see and say the right things, not that the real tools behave.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+from arcana.ui.application import APPLICATION_ID, MAIN_QML
+
+if TYPE_CHECKING:
+    from tests.ui.conftest import Desktop
+
+SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "scenarios.py"
+FAKES = Path(__file__).with_name("fake_tools.py")
+COMMANDS = (
+    *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "emporium", "drakrpm", "drakrpm-editmedia"),
+    *("drakfirewall", "systemdgenie", "drakboot", "drakhardware", "partitionmanager", "timeshift-launcher"),
+)
+Play = Callable[..., list[str]]
+
+
+@pytest.fixture
+def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
+    """Play a scenario, answer it as vm-acceptance.sh does, and return what it said."""
+    folder = tmp_path / "fakes"
+    commands = folder / "bin"
+    commands.mkdir(parents=True)
+    for name in ("scenario", "answers"):
+        folder.joinpath(name).mkdir()
+    for name in COMMANDS:
+        command = commands / name
+        command.write_text(f'#!/bin/sh\nexec {sys.executable} {FAKES} {name} "$@"\n')
+        command.chmod(0o755)
+    os.mkfifo(folder / "arcana")
+    keyboard = os.open(folder / "arcana", os.O_RDWR)
+
+    def press(verb: str, argument: str) -> None:
+        for name in argument.split():
+            if name == "AltF4":
+                desktop.close_active()
+            else:
+                os.write(keyboard, f"{'type:' if verb == 'TYPE' else ''}{name}\n".encode())
+                # The probe reads one step at a time.
+                desktop.wait_until("the key", lambda: not key_is_waiting(keyboard))
+
+    def play(name: str, faults: str = "") -> list[str]:
+        folder.joinpath("faults").write_text(faults)
+        environment = desktop.environment | {
+            "ARCANA_VM_LOCALES": str(locale_dir),
+            "ARCANA_VM_PATIENCE": "40",
+            "ARCANA_VM_SETTLE": "0.6",
+            "FAKE_FOLDER": str(folder),
+            "FAKE_LOCALES": str(locale_dir),
+            "FAKE_QML": str(MAIN_QML),
+            "PATH": f"{commands}:{os.environ['PATH']}",
+            "PYTHONPATH": str(MAIN_QML.parents[3]),
+        }
+        log = folder / "scenario" / "errors.log"
+        with log.open("w") as errors:
+            scenario = subprocess.Popen(
+                [
+                    *(sys.executable, str(SCENARIOS), "run", name),
+                    str(folder / "scenario"),
+                    str(folder / "answers"),
+                ],
+                env=environment,
+                stdout=subprocess.PIPE,
+                stderr=errors,
+                text=True,
+            )
+        assert scenario.stdout
+        said = []
+        requests = 0
+        for line in scenario.stdout:
+            assert line.startswith("vm: "), line
+            verb, _, argument = line.removeprefix("vm: ").strip().partition(": ")
+            said.append(f"{verb}: {argument}")
+            if verb not in ("SHOT", "PASSWORD", "KEYS", "TYPE"):
+                continue
+            requests += 1
+            if verb == "PASSWORD":
+                answer = {"type": "typed", "cancel": "cancelled"}[argument]
+                folder.joinpath("password").write_text(answer)
+            else:
+                answer = "ok"
+                if verb != "SHOT":
+                    press(verb, argument)
+            file = folder / "answers" / f".{requests}"
+            file.write_text(answer)
+            file.rename(folder / "answers" / str(requests))
+        assert scenario.wait() == 0, log.read_text()
+        assert log.read_text() == ""
+        os.close(keyboard)
+        return said
+
+    return play
+
+
+def key_is_waiting(pipe: int) -> bool:
+    """Tell whether Arcana has not read the last key yet."""
+    import array
+    import fcntl
+    import termios
+
+    waiting = array.array("i", [0])
+    fcntl.ioctl(pipe, termios.FIONREAD, waiting)
+    return waiting[0] > 0
+
+
+def of(said: list[str], verb: str) -> list[str]:
+    return [line.partition(": ")[2] for line in said if line.startswith(f"{verb}: ")]
+
+
+def passed(said: list[str]) -> bool:
+    return of(said, "RESULT")[-1].startswith("PASS")
+
+
+CATEGORIES = ["software", "network", "system", "hardware", "maintenance"]
+
+
+def test_start(play: Play) -> None:
+    said = play("start-light")
+    assert passed(said), said
+    assert of(said, "SHOT") == CATEGORIES
+    assert of(said, "KEYS") == ["Down Left", *["Down"] * 4]
+    assert [line for line in of(said, "INFO") if "kguiaddons" in line and "non installé" in line]
+
+
+def test_tools(play: Play) -> None:
+    said = play("tools", "drakboot")
+    lines = [line.split(" | ") for line in of(said, "TOOL")]
+    assert len(lines) == 11
+    assert all(len(line) == 8 for line in lines)
+    results = {line[0]: (line[1], line[3], line[5], line[6], line[7].partition(" :")[0]) for line in lines}
+    assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "-", "OK")
+    assert results["Free up space"] == ("BleachBit", "org.bleachbit.BleachBit", "0", "-", "OK")
+    # A window whose class is not known yet is shown, and is not an error.
+    assert results["Firewall"] == ("drakfirewall", "fake-drakfirewall", "0", "-", "à compléter")
+    # The password was typed for the two tools that asked for it.
+    assert of(said, "PASSWORD") == ["type", "type"]
+    assert of(said, "WINDOWS") == ["2-2"]
+    # A tool that stops with an error: its status, and the message of Arcana.
+    name, window, status, message, verdict = results["Computer startup"]
+    assert (name, window, status, verdict) == ("drakboot", "-", "3", "KO")
+    assert message.startswith("drakboot stopped with an error (status 3)")
+    (result,) = of(said, "RESULT")
+    assert result.startswith("1 échec(s) sur ")
+    assert "drakboot" in result
+    assert "Arcana a affiché un message" in result
+
+
+def test_cancelled_password(play: Play) -> None:
+    said = play("cancelled")
+    assert passed(said), said
+    assert of(said, "PASSWORD") == ["cancel", "cancel"]
+    facts = "\n".join(of(said, "INFO"))
+    assert (
+        "HardDrake après Échap : fenêtres aucune ; message rouge : aucun ; rappel : HardDrake was not"
+        in facts
+    )
+    assert "HardDrake : code de sortie [127]" in facts
+    assert "KDE Partition Manager après Échap : fenêtres « Title of fake-partitionmanager-empty »" in facts
+
+
+def test_keyboard(play: Play, desktop: Desktop) -> None:
+    said = play("keyboard")
+    assert passed(said), said
+    assert of(said, "TYPE") == ["date"]
+    assert of(said, "KEYS") == [
+        *("Return", "AltF4", "Escape Down Left", "Down Right"),
+        *("Return", "AltF4", "AltF4"),
+    ]
+    assert desktop.windows() == []
+
+
+def test_left_open(play: Play) -> None:
+    said = play("left-open")
+    assert passed(said), said
+    assert of(said, "TYPE") == ["hardware"]
+    assert of(said, "SHOT") == ["tool-open", "arcana-closed"]
+
+
+@pytest.mark.parametrize("name", ["missing-tools", "esperanto"])
+def test_other_starts(play: Play, name: str) -> None:
+    said = play(name)
+    assert passed(said), said
+    assert of(said, "SHOT")[:5] == CATEGORIES
+
+
+def test_software(play: Play) -> None:
+    said = play("software")
+    assert passed(said), said
+    assert of(said, "SHOT") == [
+        *("sources-emporium-closed", "emporium-other-page", "sources-emporium-open"),
+        *("install-software", "software-sources"),
+    ]
+    assert [line.split(" | ")[1] for line in of(said, "TOOL")] == ["rpmdrake", "drakrpm-editmedia"]
+
+
+def test_same_name_as_arcana() -> None:
+    """The scenarios find Arcana by the name of its window."""
+    assert f'ARCANA = "{APPLICATION_ID}"\n' in SCENARIOS.read_text(encoding="utf-8")

@@ -19,6 +19,8 @@ Without Kirigami, the window test is skipped and qmllint checks only the syntax.
 
 The tests with real tools (`tests/ui/test_real_tools.py`) start KWin without a screen (`kwin_wayland --virtual`), with a session bus, a home and settings of their own. Arcana runs there on Wayland, opens the date and network settings of Plasma and BleachBit through the search and Enter, and must take over without a message when each one closes. A tool must also stay open when Arcana closes. These tools need no password. The tools behind a password window, and SystemdGenie, which crashes without systemd (signal 11 in the container), are left to the acceptance test in a virtual machine (`scripts/acceptance/`). These tests wait for a state, never for a fixed time: one that fails at random must be removed, not repeated.
 
+The acceptance test (`scripts/acceptance/`, 2026-12-25) is started by hand on the computer that hosts the virtual machine, never by the CI: the CI has no virtual machine with Plasma. Its engine comes from Emporium. The CI checks the test itself: the host script against a fake VBoxManage (`tests/acceptance/`), and each scenario in a KWin without a screen, with a fake host and a fake password window (`tests/ui/test_scenarios.py`). It was not run on a VM yet.
+
 What changes often is not locked: `packaging/ci/` holds the package lists, the image digest, the mirrors and the rpmlint settings; `requirements-*.txt` hold the versions of the development tools.
 
 A third job, `test`, succeeds only when both succeed. The rules of the branch `main` on GitHub require this one, so jobs can be added or renamed without changing the rules.

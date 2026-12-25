@@ -44,9 +44,22 @@ The search (`core/search.py`) compares the translated names and descriptions. Th
 | `packaging/ci/` | Package lists, container image and mirrors used by CI |
 | `scripts/check.sh` | Every check, in one command |
 | `scripts/checks/` | Helpers of `check.sh` and scripts of the CI job `mageia` |
+| `scripts/acceptance/` | Acceptance test in a Mageia 10 virtual machine, with a report (its `README.md`) |
 | `scripts/dev-setup.sh` | Development environment |
 | `scripts/translations.py` | Update, compile and merge the translations |
-| `tests/` | Same layout as `src/arcana/`, plus `tests/checks/` for the helpers |
+| `tests/` | Same layout as `src/arcana/`, plus `tests/checks/` for the helpers and `tests/acceptance/` for the acceptance test, with a fake VBoxManage |
+| `LICENSES/` | Licence of the code taken from another project (BSD-3-Clause, Emporium: `scripts/acceptance/`) |
+
+## Four levels of tests
+
+| Level | What is real | Where |
+|---|---|---|
+| Core | Plain Python | `tests/core/`, everywhere |
+| Window | The window and its QML, without a screen; the tools are fake commands | `tests/ui/`, with Kirigami |
+| Real tools | KWin without a screen, the settings of Plasma, BleachBit | `tests/ui/test_real_tools.py`, CI job `mageia` |
+| Acceptance | A whole Mageia 10 in VirtualBox: every tool, the password window, the keyboard | `scripts/acceptance/`, by hand |
+
+The acceptance test is itself tested, without a virtual machine: `tests/acceptance/` and `tests/ui/test_scenarios.py`.
 
 ## Version number
 

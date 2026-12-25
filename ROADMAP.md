@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-25)
 
-- Current work: branch `milestone/acceptance`, between M1 and M2 (VertOurs, 2026-12-25): defects found while trying M1, missing tests of the window, real tools in CI, acceptance test in the virtual machine.
-- Next action: finish the plan in `docs/internal/STATE.md`, then open the pull request. After that: M2, on a new branch.
+- Current work: branch `milestone/acceptance`, between M1 and M2 (VertOurs, 2026-12-25): defects found while trying M1, missing tests of the window, real tools in CI, acceptance test in the virtual machine. Finished, the pull request waits for VertOurs. The acceptance test was not run on a VM yet.
+- Next action (VertOurs): run the acceptance test in the virtual machine (`scripts/acceptance/README.md`), then merge. After that: tune the test with its first report, then M2, on a new branch.
 - Blockers: none.
 <!-- RESUME:END -->
 

@@ -68,5 +68,5 @@ On Plasma, closing the password window gives 127, not 126. Seen by VertOurs on 2
 
 ## Consequences
 
-- A tool that ends with an error status after a normal use shows a false alarm. rpmdrake does it in rare cases (status 255 when a question is answered "no" in its update mode, which Arcana does not use). If a tool of the catalog does it, the rule must change.
+- A tool that ends with an error status after a normal use shows a false alarm. rpmdrake does it in rare cases (status 255 when a question is answered "no" in its update mode, which Arcana does not use). If a tool of the catalog does it, the rule must change. The acceptance test (`scripts/acceptance/`) opens and closes every tool and writes its status and the message of Arcana in its report; it was not run on a VM yet.
 - A tool that really cannot start, behind a script (refused permission, missing program), also gives 126 or 127: the notification says that it was not opened, but not why. The command must then be run in a terminal.

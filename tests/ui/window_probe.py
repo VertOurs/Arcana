@@ -30,14 +30,26 @@ from PySide6.QtGui import QAccessible, QColor, QKeyEvent, QMouseEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from arcana.core.catalog import load_catalog
-from arcana.core.control_center import ControlCenter
+from arcana.core import control_center
+from arcana.core.catalog import Alternative, load_catalog
 from arcana.core.i18n import load_translations
+from arcana.core.launcher import Launcher
 from arcana.core.selection import current_desktops
 from arcana.ui import application
 
 DELAY = 150
 PATIENCE = 10
+# Command and exit status of the tools that ended.
+ENDED: list[tuple[str, int]] = []
+
+
+class RecordingLauncher(Launcher):
+    """The launcher of Arcana, which also notes how each tool ended."""
+
+    def ended(self) -> list[tuple[Alternative, int]]:
+        ended = super().ended()
+        ENDED.extend((tool.command[0], status) for tool, status in ended)
+        return ended
 
 
 def descendants(item: QQuickItem) -> Iterator[QQuickItem]:
@@ -200,6 +212,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "current": child("entryList").property("currentIndex"),
             # Whether Arcana still watches an open tool.
             "watching": watch.isActive(),
+            "ended": ENDED,
             "message": message.property("text") if message.property("visible") else "",
             "notifications": notifications,
             "categories": lines(child("categoryList")),
@@ -212,7 +225,8 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
 
 if __name__ == "__main__":
     application.QApplication = ProbeApplication  # type: ignore[assignment,attr-defined]  # only in this process
+    control_center.Launcher = RecordingLauncher  # type: ignore[attr-defined]  # only in this process
     ProbeApplication.steps = sys.argv[4:]
     translations = load_translations(Path(sys.argv[1]), [sys.argv[2]])
-    center = ControlCenter(load_catalog(), translations, current_desktops(os.environ))
+    center = control_center.ControlCenter(load_catalog(), translations, current_desktops(os.environ))
     sys.exit(application.run(["arcana"], translations, center, Path(sys.argv[3])))
