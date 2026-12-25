@@ -19,3 +19,5 @@ updates:
     ignore:
       # Same version as Mageia 10, changed by hand (requirements-qt.txt, ADR 0008).
       - dependency-name: "PySide6*"
+      # The oldest version that works, for the RPM build with the setuptools of Mageia 10.
+      - dependency-name: setuptools
