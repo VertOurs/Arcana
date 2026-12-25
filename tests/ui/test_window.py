@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import time
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
@@ -19,16 +20,40 @@ from PySide6.QtCore import QLibraryInfo
 from arcana.ui.application import MAIN_QML
 
 PROBE = Path(__file__).with_name("window_probe.py")
+# Said by Qt itself on a machine without a graphics card, whatever the application.
+HARMLESS = {"Warning: fallback to QtQuick software backend."}
+
+
+def has_module(name: str) -> bool:
+    """Tell whether a QML module, "org.kde.kirigami" for example, is installed for this Qt."""
+    imports = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath))
+    return imports.joinpath(*name.split("."), "qmldir").is_file()
+
+
+def miss(reason: str) -> None:
+    """Skip a test that this system cannot run. In the CI job of Mageia, nothing may be missing."""
+    if os.environ.get("ARCANA_REQUIRE_KIRIGAMI"):
+        pytest.fail(reason)
+    pytest.skip(reason)
 
 
 @pytest.fixture
 def kirigami() -> None:
-    imports = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath))
-    if not (imports / "org" / "kde" / "kirigami" / "qmldir").is_file():
-        reason = "window test: Kirigami is not installed for this Qt"
-        if os.environ.get("ARCANA_REQUIRE_KIRIGAMI"):
-            pytest.fail(reason)
-        pytest.skip(reason)
+    if not has_module("org.kde.kirigami"):
+        miss("window test: Kirigami is not installed for this Qt")
+
+
+@pytest.fixture
+def plasma(kirigami: None) -> dict[str, str]:
+    """What Plasma changes for a Qt program: its platform theme, with the Breeze style installed."""
+    plugins = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath))
+    if not (plugins / "platformthemes" / "KDEPlasmaPlatformTheme6.so").is_file():
+        miss("window test: plasma-integration is not installed")
+    if not has_module("org.kde.breeze"):
+        miss("window test: qqc2-breeze-style is not installed")
+    if os.environ.get("ARCANA_REQUIRE_KIRIGAMI") and has_module("org.kde.guiaddons"):
+        pytest.fail("kguiaddons is installed: it hides the error that the Breeze style gives without it")
+    return {"QT_QPA_PLATFORMTHEME": "kde", "XDG_CURRENT_DESKTOP": "KDE"}
 
 
 @pytest.fixture
@@ -48,23 +73,31 @@ def add_tool(tools: Path, name: str, script: str) -> Path:
 
 
 def probe(
-    locale_dir: Path, tools: Path, language: str, *steps: str, qml: Path = MAIN_QML
+    locale_dir: Path,
+    tools: Path,
+    language: str,
+    *steps: str,
+    qml: Path = MAIN_QML,
+    variables: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     environment = os.environ | {
         "PATH": str(tools),
         "QT_QPA_PLATFORM": "offscreen",
         "QT_FORCE_STDERR_LOGGING": "1",
         "XDG_CURRENT_DESKTOP": "KDE",
+        **(variables or {}),
     }
     command = [sys.executable, str(PROBE), str(locale_dir), language, str(qml), *steps]
     return subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60, check=False)
 
 
-def states(locale_dir: Path, tools: Path, language: str, *steps: str) -> list[dict[str, object]]:
-    """The state of the window at its opening, then after each step."""
-    result = probe(locale_dir, tools, language, *steps)
+def states(
+    locale_dir: Path, tools: Path, language: str, *steps: str, variables: Mapping[str, str] | None = None
+) -> list[dict[str, object]]:
+    """The state of the window at its opening, then after each step. No warning is accepted."""
+    result = probe(locale_dir, tools, language, *steps, variables=variables)
     assert result.returncode == 0, result.stderr
-    assert ".qml:" not in result.stderr, result.stderr
+    assert set(result.stderr.splitlines()) <= HARMLESS, result.stderr
     found = [json.loads(line) for line in result.stdout.splitlines()]
     assert len(found) == len(steps) + 1
     return found
@@ -80,12 +113,22 @@ def test_opens_with_the_cursor_in_the_search_field(
     (state,) = states(locale_dir, tools, language)
     assert state == {
         "title": title,
+        "style": "org.kde.desktop",
         "focus": "searchField",
         "search": "",
         "entries": ["install-software", "software-sources"],
         "current": 0,
         "message": "",
     }
+
+
+def test_opens_with_the_style_of_arcana_on_plasma(
+    locale_dir: Path, tools: Path, plasma: dict[str, str]
+) -> None:
+    # The Breeze style, which Plasma prefers for some programs, needs a module that nothing installs.
+    found = states(locale_dir, tools, "en", "Down", "Up", "type:disk", variables=plasma)
+    assert {state["style"] for state in found} == {"org.kde.desktop"}
+    assert found[-1]["entries"] == ["disks"]
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -145,7 +188,13 @@ def test_shows_the_error_of_a_tool(locale_dir: Path, tools: Path) -> None:
 
 
 def test_a_broken_window_gives_a_readable_error(locale_dir: Path, tools: Path, tmp_path: Path) -> None:
-    result = probe(locale_dir, tools, "en", qml=tmp_path / "Missing.qml")
+    (tmp_path / "Window.qml").write_text("import QtQml\nPart {}\n", encoding="utf-8")
+    (tmp_path / "Part.qml").write_text("import org.example.missing\nQtObject {}\n", encoding="utf-8")
+    result = probe(locale_dir, tools, "en", qml=tmp_path / "Window.qml")
     assert result.returncode == 1
     assert result.stdout == ""
-    assert "could not open its window" in result.stderr
+    message, cause = result.stderr.splitlines()[-2:]
+    assert "could not open its window" in message
+    # The origin of the problem, not its consequence ("Type Part unavailable").
+    assert cause.startswith("Cause given by Qt: ")
+    assert cause.endswith('Part.qml:1:1: module "org.example.missing" is not installed')

@@ -68,6 +68,11 @@ msgid ""
 "are installed."
 msgstr ""
 
+#: src/arcana/ui/application.py
+#, python-brace-format
+msgid "Cause given by Qt: {cause}"
+msgstr ""
+
 #: src/arcana/ui/qml/Main.qml
 msgid "Control Center"
 msgstr ""

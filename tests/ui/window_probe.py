@@ -20,8 +20,10 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, QPointF, Qt, QTimer
-from PySide6.QtGui import QGuiApplication, QKeyEvent, QMouseEvent
+from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
+from PySide6.QtQuickControls2 import QQuickStyle
+from PySide6.QtWidgets import QApplication
 
 from arcana.core.catalog import load_catalog
 from arcana.core.control_center import ControlCenter
@@ -32,14 +34,14 @@ from arcana.ui import application
 DELAY = 150
 
 
-class ProbeApplication(QGuiApplication):
+class ProbeApplication(QApplication):
     """An application that plays its steps, then closes itself."""
 
     steps: list[str]
 
     def exec(self) -> int:  # type: ignore[override]  # static in the stubs, called on the instance
         QTimer.singleShot(500, self.play)
-        return QGuiApplication.exec()
+        return QApplication.exec()
 
     def play(self) -> None:
         window = next(window for window in self.topLevelWindows() if isinstance(window, QQuickWindow))
@@ -90,6 +92,7 @@ class ProbeApplication(QGuiApplication):
         entries = child("entryList").property("model")
         return {
             "title": window.title(),
+            "style": QQuickStyle.name(),
             "focus": next((name for name in names if child(name).property("activeFocus")), ""),
             "search": child("searchField").property("text"),
             "entries": [entry["id"] for entry in entries],
@@ -99,7 +102,7 @@ class ProbeApplication(QGuiApplication):
 
 
 if __name__ == "__main__":
-    application.QGuiApplication = ProbeApplication  # type: ignore[attr-defined]  # only in this process
+    application.QApplication = ProbeApplication  # type: ignore[attr-defined]  # only in this process
     ProbeApplication.steps = sys.argv[4:]
     translations = load_translations(Path(sys.argv[1]), [sys.argv[2]])
     center = ControlCenter(load_catalog(), translations, current_desktops(os.environ))

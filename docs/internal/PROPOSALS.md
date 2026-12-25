@@ -9,3 +9,20 @@ The agent writes here what it cannot change itself. VertOurs decides.
 - Proposal: allow one write only, the creation of a pull request on this repository (`POST repos/VertOurs/Arcana/pulls`), with tests in `.claude/hooks/test_hooks.py`. Every other `gh api` write stays refused. Marking a pull request ready and editing its description would need the same decision.
 - Decision (VertOurs, 2026-12-24): accepted, for the creation only. Marking a pull request ready, editing it, merging it and every other write stay refused. So open the pull request when the work is finished, not as a draft: only VertOurs can mark a draft ready.
 - Command: `gh api repos/VertOurs/Arcana/pulls -f title='...' -f head=<your branch> -f base=main -F body=@<file> --jq .html_url`.
+
+## 2. Start the RPM alone with the theme of Plasma too (2026-12-25)
+
+- File: `scripts/checks/mageia-install.sh` (locked).
+- Problem: this script proves that the RPM asks for everything on a bare system. On a bare system the platform theme of Plasma is absent, so CI stayed green while the window did not open on a real Plasma (`docs/DEPENDENCIES.md`, "Traps"). The tests of `mageia-build.sh` now cover this case, but with the packages of the tests, not with the RPM alone.
+- Proposal: at the end of the script, install the two packages that Plasma brings, and start Arcana again. Move the lines from `status=0` to the last `echo` into a function `opens_window`, which hands its arguments over to `env`, then:
+
+  ```bash
+  opens_window
+  title "The same, with the theme of Plasma"
+  mageia_dnf install plasma-integration qqc2-breeze-style
+  # kguiaddons would hide the error that the Breeze style gives without it.
+  if rpm -q kguiaddons; then exit 1; fi
+  opens_window QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE
+  ```
+
+- Decision: waiting for VertOurs. Nothing depends on it.

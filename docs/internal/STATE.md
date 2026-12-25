@@ -4,7 +4,7 @@ Updated: 2026-12-25
 
 ## Now
 
-Milestone M1 is merged (2026-12-25). Nothing of M2 is started.
+Milestone M1 is merged (2026-12-25). Nothing of M2 is started. Branch `milestone/acceptance`: see "Current task plan".
 
 The same day, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
@@ -144,11 +144,19 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 
 ## Current task plan
 
-None: M1 is merged, M2 is not started.
+Branch `milestone/acceptance` (VertOurs, 2026-12-25). Goal: VertOurs no longer opens the tools one by one. One commit for each task.
+
+- [x] A0. The window opens on Plasma without kguiaddons: `QApplication`, tests with plasma-integration and qqc2-breeze-style.
+- [ ] A1. Search: the entries whose name matches come first (`core/search.py`, `core/control_center.py`).
+- [ ] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
+- [ ] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
+- [ ] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
+- [ ] C. Real tools in a KWin without a screen, in the CI job `mageia` (`tests/ui/`).
+- [ ] D. Acceptance test in the virtual machine of VertOurs (`scripts/acceptance/`), engine taken from Emporium.
 
 ## Blockers
 
-- Found on 2026-12-25 by VertOurs on a real Plasma session: the window does not open when `kguiaddons` is missing (`module "org.kde.guiaddons" is not installed`, asked by the Breeze style). It opens after `dnf install kguiaddons`. The RPM does not require it yet.
+None.
 
 ## Decisions waiting for VertOurs
 
@@ -167,4 +175,4 @@ None: M1 is merged, M2 is not started.
 
 ## Proposals for protected or locked files
 
-None open (`docs/internal/PROPOSALS.md`, point 1, was accepted and applied on 2026-12-24).
+`docs/internal/PROPOSALS.md`, point 2: start the installed RPM on a system with the theme of Plasma too.

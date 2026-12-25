@@ -79,6 +79,11 @@ msgstr ""
 "Arcana ne povis malfermi sian fenestron. Kontrolu, ĉu Kirigami kaj qqc2-"
 "desktop-style estas instalitaj."
 
+#: src/arcana/ui/application.py
+#, python-brace-format
+msgid "Cause given by Qt: {cause}"
+msgstr "Kialo donita de Qt: {cause}"
+
 #: src/arcana/ui/qml/Main.qml
 msgid "Control Center"
 msgstr "Stircentro"

@@ -15,3 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A message when a tool cannot start or stops with an error. Nothing when the user closes the password window.
 - English, French and Esperanto.
 - An RPM package for Mageia 10, with a menu entry.
+
+### Fixed
+
+- On Plasma, the window opens without the package `kguiaddons`, and the terminal no longer fills with "Binding loop" warnings.
+- When the window cannot open, the message gives the cause found by Qt.

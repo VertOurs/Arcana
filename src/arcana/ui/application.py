@@ -10,9 +10,9 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QUrl
-from PySide6.QtGui import QGuiApplication
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQml import QQmlApplicationEngine, QQmlError
 from PySide6.QtQuickControls2 import QQuickStyle
+from PySide6.QtWidgets import QApplication
 
 from arcana.core.control_center import ControlCenter
 from arcana.ui.backend import Backend
@@ -37,7 +37,9 @@ def run(
 ) -> int:
     """Open the window, wait until it is closed, and return the exit status."""
     select_style()
-    app = QGuiApplication(list(argv))
+    # Not a QGuiApplication: on Plasma, plasma-integration would replace the style chosen above by
+    # org.kde.breeze, which needs a package that nothing installs (docs/DEPENDENCIES.md, "Traps").
+    app = QApplication(list(argv))
     app.setApplicationName("arcana")
     app.setDesktopFileName(APPLICATION_ID)
     translator = GettextTranslator(translations, app)
@@ -46,12 +48,18 @@ def run(
     backend = Backend(control_center, app)
     engine = QQmlApplicationEngine()
     engine.setInitialProperties({"backend": backend})
+    problems: list[QQmlError] = []
+    engine.warnings.connect(problems.extend)
     engine.load(QUrl.fromLocalFile(str(qml_file)))
     if not engine.rootObjects():
         message = translations.gettext(
             "Arcana could not open its window. Check that Kirigami and qqc2-desktop-style are installed."
         )
         print(message, file=sys.stderr)
+        if problems:
+            # Qt goes from the consequences to their origin: the last one says what is missing.
+            cause = problems[-1].toString()
+            print(translations.gettext("Cause given by Qt: {cause}").format(cause=cause), file=sys.stderr)
         return 1
     status = app.exec()
     # The engine must go before the application: Qt does not support the other order.
