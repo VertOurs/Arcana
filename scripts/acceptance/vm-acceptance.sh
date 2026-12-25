@@ -1061,7 +1061,7 @@ EOF
         echo '<p>Déroulement :</p><pre>'
         tail -n 200 "$RUN_DIR/events.txt" | cut -c 1-300 | escape
         echo '</pre>'
-        echo '<p>Tous les fichiers (journaux complets, captures) sont dans l&rsquo;archive, à côté de ce rapport.</p>'
+        echo '<p>Les captures sont dans ce rapport ; les journaux complets sont dans l&rsquo;archive, à côté.</p>'
         echo '</body></html>'
     } > "$report"
 }
