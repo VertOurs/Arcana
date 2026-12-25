@@ -27,7 +27,15 @@ FAKES = Path(__file__).with_name("fake_tools.py")
 COMMANDS = (
     *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
     *("emporium", "drakrpm", "drakrpm-editmedia"),
-    *("drakfirewall", "systemdgenie", "drakboot", "drakhardware", "partitionmanager", "timeshift-launcher"),
+    *(
+        "draknetcenter",
+        "drakfirewall",
+        "systemdgenie",
+        "drakboot",
+        "drakhardware",
+        "partitionmanager",
+        "timeshift-launcher",
+    ),
 )
 Play = Callable[..., list[str]]
 
@@ -148,7 +156,9 @@ def test_tools(play: Play) -> None:
     assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "-", "OK")
     assert results["Free up space"] == ("BleachBit", "org.bleachbit.BleachBit", "0", "-", "OK")
     # A window whose class is not known yet is shown, and is not an error.
-    assert results["Network connections"][1] == "kdesystemsettings"
+    # NetworkManager does not run: the network center of Mageia, whose class is not known yet.
+    assert results["Network connections"] == ("draknetcenter", "fake-draknetcenter", "0", "-", "à compléter")
+    assert [line for line in of(said, "INFO") if "NetworkManager : inactive" in line]
     # The password was typed for the two tools that asked for it.
     assert of(said, "PASSWORD") == ["type", "type"]
     assert of(said, "WINDOWS") == ["2-2"]

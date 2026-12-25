@@ -5,8 +5,14 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 from arcana.core.catalog import Alternative, Entry
+
+# Where the files of the system are. Another folder in the tests.
+ROOT = Path("/")
+# What the running system writes there says what runs now: no package brings it.
+RUNNING_SYSTEM = ("/run/", "/sys/")
 
 
 def current_desktops(environment: Mapping[str, str]) -> tuple[str, ...]:
@@ -14,9 +20,21 @@ def current_desktops(environment: Mapping[str, str]) -> tuple[str, ...]:
     return tuple(filter(None, environment.get("XDG_CURRENT_DESKTOP", "").split(":")))
 
 
+def exists(path: str) -> bool:
+    """Tell whether a file or a folder that a tool needs is there. Only a look: nothing is started."""
+    return any(ROOT.glob(path.removeprefix("/")))
+
+
 def is_installed(alternative: Alternative) -> bool:
-    """Tell whether the command of a tool is in the PATH."""
-    return shutil.which(alternative.command[0]) is not None
+    """Tell whether a tool can be used: its command is in the PATH, and what it needs is there."""
+    return shutil.which(alternative.command[0]) is not None and all(map(exists, alternative.needs))
+
+
+def is_installable(alternative: Alternative) -> bool:
+    """Tell whether installing the package of a tool is enough to use it."""
+    return alternative.package is not None and all(
+        exists(path) for path in alternative.needs if path.startswith(RUNNING_SYSTEM)
+    )
 
 
 def by_preference(entry: Entry, desktops: Sequence[str]) -> list[Alternative]:
@@ -32,6 +50,6 @@ def choose(entry: Entry, desktops: Sequence[str]) -> Alternative | None:
 
 
 def suggest(entry: Entry, desktops: Sequence[str]) -> Alternative:
-    """The tool to name when nothing is installed: the best one that has a Mageia package."""
+    """The tool to name when nothing is installed: the best one that a Mageia package brings."""
     tools = by_preference(entry, desktops)
-    return next((tool for tool in tools if tool.package), tools[0])
+    return next(filter(is_installable, tools), tools[0])

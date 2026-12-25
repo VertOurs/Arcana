@@ -244,7 +244,7 @@ cmd_status() {
     say "environment: $(systemctl --user show-environment 2> /dev/null | cut -d= -f1 | tr '\n' ' ')"
     systemctl --user show-environment 2> /dev/null | grep -E '^(WAYLAND_DISPLAY|DISPLAY|XDG_CURRENT_DESKTOP|XDG_SESSION_TYPE|QT_QPA_PLATFORMTHEME|LANG)=' | sed 's/^/environment: /' || true
     say "versions: $(rpm -q polkit polkit-kde-agent-1 plasma-workspace kwin-wayland systemd emporium timeshift partitionmanager systemdgenie bleachbit 2>&1 | tr '\n' ' ')"
-    # The page "Network connections" of Plasma is empty when another service has the network
+    # Arcana opens the page of Plasma only when NetworkManager runs, otherwise draknetcenter
     say "NetworkManager: $(systemctl is-active NetworkManager 2> /dev/null || true); network: $(systemctl is-active network 2> /dev/null || true)"
 }
 

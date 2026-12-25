@@ -18,7 +18,7 @@ COMMAND_NAME = re.compile(r"[^\s/]+")
 ROOT_FIELDS = ("category", "entry")
 CATEGORY_FIELDS = ("id", "name", "icon")
 ENTRY_FIELDS = ("id", "category", "name", "description", "icon", "alternative")
-ALTERNATIVE_FIELDS = ("tool", "command", "package", "desktops")
+ALTERNATIVE_FIELDS = ("tool", "command", "needs", "package", "desktops")
 
 
 class CatalogError(Exception):
@@ -40,8 +40,10 @@ class Alternative:
 
     tool: str
     command: tuple[str, ...]
-    package: str | None
-    desktops: tuple[str, ...]
+    package: str | None = None
+    desktops: tuple[str, ...] = ()
+    # Files or folders without which the command opens nothing useful. "*" stands for any letters.
+    needs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -124,11 +126,15 @@ def _alternative(table: _Table) -> Alternative:
     command = table.texts("command")
     if not COMMAND_NAME.fullmatch(command[0]):
         raise table.error("command", "the first item must be a command name, without folder or arguments")
+    needs = table.texts("needs") if "needs" in table.values else ()
+    if not all(path.startswith("/") for path in needs):
+        raise table.error("needs", 'every item must be a full path, which starts with "/"')
     return Alternative(
         tool=table.text("tool"),
         command=command,
         package=table.text("package") if "package" in table.values else None,
         desktops=table.texts("desktops") if "desktops" in table.values else (),
+        needs=needs,
     )
 
 

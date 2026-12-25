@@ -19,11 +19,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - "Software sources" opens the page "Sources" of Emporium when it is installed.
+- "Network connections" opens the network center of Mageia when NetworkManager does not run. The other settings are empty in that case.
 - "Disks and partitions" opens KDE Partition Manager on Plasma and GNOME Disks on GNOME, GParted elsewhere.
 
 ### Fixed
 
 - Search puts the entries whose name matches first: "services" then Enter opens the services, not the firewall.
+- A page of System Settings whose module is missing counts as not installed, with the package of the module. Before, System Settings opened on its first page.
 - On Plasma, closing the password window no longer shows an error message.
 - On Plasma, the window opens without the package `kguiaddons`, and the terminal no longer fills with "Binding loop" warnings.
 - When the window cannot open, the message gives the cause found by Qt.

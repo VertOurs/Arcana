@@ -103,7 +103,7 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 Branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Goal: every entry decided in `docs/INVENTORY.md`, each with a tool that really opens, and a button that installs a missing tool. Version 0.3.0. One commit for each task, in this order; a part is delivered finished or not at all.
 
 - [x] A. What the first run taught: classes of the windows, Esperanto really installed and really checked, cause of the firewall in the report (`scripts/acceptance/`, `tests/acceptance/`, `tests/ui/test_scenarios.py`).
-- [ ] B. A tool that is there but cannot be used: files that must exist next to the command, network without NetworkManager.
+- [x] B. A tool that is there but cannot be used: field `needs` of the catalog, network without NetworkManager (`core/catalog.py`, `core/selection.py`; `tests/core/`, `tests/ui/`).
 - [ ] C. Search with everyday words: translated keywords.
 - [ ] D. Button "Install": Emporium, otherwise dnfdragora.
 - [ ] E. The entries of `docs/INVENTORY.md`, checked on six desktops.
@@ -125,7 +125,6 @@ None.
 
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
 - M2: msecgui refuses an ordinary user and has no polkit rule: Arcana cannot open it as it is (`docs/INVENTORY.md`, "For M2").
-- M2: a desktop setting counts as installed when its command exists, even if the page it must open belongs to a missing package (ADR 0009).
 - M3: every icon of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (file lists of the packages, 2026-12-24). The generic icon used otherwise is `preferences-system`.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 

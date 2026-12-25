@@ -75,6 +75,7 @@ Found by this run, and changed since (**not run on a VM yet**):
 
 - System Settings has the class `systemsettings` in a full session and `kdesystemsettings` in the KWin of the CI: `windows.toml` accepts both, and has the class of every window that was seen.
 - The scenario `esperanto` showed Arcana in English and did not see it. Mageia writes in `/etc/rpm/macros` the languages chosen at the installation (`%_install_langs`), and rpm then skips the translations in the other languages, without an error and without a word of `rpm -V`. The package is right. The test now installs Arcana in every language, writes the value of `%_install_langs` in the report, and the scenario fails when the expected title is the English one.
+- "Network connections" opened the first page of System Settings, because NetworkManager is not in this VM. Arcana now opens `draknetcenter` there, and the scenario `tools` checks that Arcana and `systemctl is-active NetworkManager` agree.
 - The firewall opened no window after the password: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Arcana does not work around it. The entry stays KO, and the report names the cause as long as the defect is there.
 
 After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.

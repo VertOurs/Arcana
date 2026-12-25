@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any
 
+from arcana.core import selection
 from arcana.core.catalog import Alternative, Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations, locale_directory
@@ -52,6 +53,9 @@ FIREWALL_PROGRAM = "/usr/libexec/drakfirewall"
 
 # Where the translations of the installed package are. Another place in the tests.
 LOCALES = Path(os.environ.get("ARCANA_VM_LOCALES") or locale_directory())
+
+# Where Arcana looks for the files that a tool needs. Another place in the tests.
+selection.ROOT = Path(os.environ.get("ARCANA_TEST_ROOT", "/"))
 
 # How long a tool may take to open or to close, in seconds.
 PATIENCE = float(os.environ.get("ARCANA_VM_PATIENCE", "90"))
@@ -655,13 +659,19 @@ class Scenarios:
     def tools(self) -> None:
         """Every entry of the catalog."""
         probe = self.open_probe()
-        state = output("systemctl", "is-active", "NetworkManager")
+        self.check_network()
         for entry in self.catalog.entries:
             self.try_tool(probe, entry.id)
-        say(
-            "JUDGE",
-            f"« Connexions réseau » : NetworkManager est « {state} » dans cette VM ; "
-            "quand il est arrêté, la page de Plasma peut être vide sans que ce soit un défaut d'Arcana",
+
+    def check_network(self) -> None:
+        """What systemd says of NetworkManager, and the tool that Arcana chooses, must agree."""
+        state = output("systemctl", "is-active", "NetworkManager")
+        expected = "systemsettings" if state == "active" else "draknetcenter"
+        tool = self.tool("network-connections")
+        chosen = tool.command[0] if tool else "aucun outil"
+        say("INFO", f"NetworkManager : {state} ; « Connexions réseau » ouvre {chosen}")
+        self.report.check(
+            chosen == expected, f"« Connexions réseau » ouvre {chosen} au lieu de {expected} ({state})"
         )
 
     def cancelled(self) -> None:

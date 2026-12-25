@@ -12,6 +12,8 @@ A step is one of:
 * "stdin", always the last one: the next steps come from the standard input, one line for each. The
   caller waits for the state before it sends the next step. The window closes at the end of the input.
 
+The variable ARCANA_TEST_ROOT gives the folder where Arcana looks for what a tool needs, instead of "/".
+
 The state of the window is printed when it opens and after each step, as one line of JSON.
 """
 
@@ -30,7 +32,7 @@ from PySide6.QtGui import QAccessible, QColor, QKeyEvent, QMouseEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from arcana.core import control_center
+from arcana.core import control_center, selection
 from arcana.core.catalog import Alternative, load_catalog
 from arcana.core.i18n import load_translations
 from arcana.core.launcher import Launcher
@@ -226,6 +228,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
 if __name__ == "__main__":
     application.QApplication = ProbeApplication  # type: ignore[assignment,attr-defined]  # only in this process
     control_center.Launcher = RecordingLauncher  # type: ignore[attr-defined]  # only in this process
+    selection.ROOT = Path(os.environ.get("ARCANA_TEST_ROOT", "/"))
     ProbeApplication.steps = sys.argv[4:]
     translations = load_translations(Path(sys.argv[1]), [sys.argv[2]])
     center = control_center.ControlCenter(load_catalog(), translations, current_desktops(os.environ))

@@ -50,10 +50,16 @@ def test_a_missing_tool_always_names_a_package(entry: Entry) -> None:
     ],
 )
 def test_every_desktop_opens_its_own_settings(
-    install: Callable[..., Path], desktop: str, network: tuple[str, ...], clock: tuple[str, ...]
+    install: Callable[..., Path],
+    add_file: Callable[[str], Path],
+    desktop: str,
+    network: tuple[str, ...],
+    clock: tuple[str, ...],
 ) -> None:
-    for name in {tool.command[0] for entry in CATALOG.entries for tool in entry.alternatives}:
-        install(name)
+    for tool in {tool for entry in CATALOG.entries for tool in entry.alternatives}:
+        install(tool.command[0])
+        for path in tool.needs:
+            add_file(path)
     chosen = {entry.id: choose(entry, [desktop]) for entry in CATALOG.entries}
     commands = {name: tool.command for name, tool in chosen.items() if tool}
     assert len(commands) == len(CATALOG.entries)
@@ -66,6 +72,61 @@ def commands(desktop: str, *entries: str) -> list[tuple[str, ...] | None]:
     """The command that each entry runs on a desktop, or None when no tool of the entry is installed."""
     found = {entry.id: choose(entry, [desktop]) for entry in CATALOG.entries}
     return [tool.command if (tool := found[name]) else None for name in entries]
+
+
+NETWORK_MANAGER = "/sys/fs/cgroup/system.slice/NetworkManager.service"
+NETWORK_PAGE = "/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_networkmanagement.so"
+
+
+@pytest.mark.parametrize(
+    ("desktop", "own_tool", "package"),
+    [
+        ("KDE", ("systemsettings", "kcm_networkmanagement"), "plasma-applet-nm"),
+        ("GNOME", ("gnome-control-center", "network"), "gnome-control-center"),
+        ("XFCE", ("nm-connection-editor",), "networkmanager-applet"),
+    ],
+)
+def test_the_network_without_network_manager(
+    install: Callable[..., Path],
+    add_file: Callable[[str], Path],
+    desktop: str,
+    own_tool: tuple[str, ...],
+    package: str,
+) -> None:
+    """The pages of the desktops and nm-connection-editor are empty when NetworkManager does not run."""
+    entry = next(entry for entry in CATALOG.entries if entry.id == "network-connections")
+    assert suggest(entry, [desktop]).package == "drakx-net"
+    for name in ("draknetcenter", "nm-connection-editor", "systemsettings", "gnome-control-center"):
+        install(name)
+    add_file(NETWORK_PAGE)
+    assert commands(desktop, "network-connections") == [("draknetcenter",)]
+    add_file(NETWORK_MANAGER)
+    assert commands(desktop, "network-connections") == [own_tool]
+    assert suggest(entry, [desktop]).package == package
+
+
+def test_a_page_of_plasma_whose_module_is_missing(
+    install: Callable[..., Path], add_file: Callable[[str], Path]
+) -> None:
+    """System Settings would open on its first page."""
+    install("systemsettings")
+    install("draknetcenter")
+    add_file(NETWORK_MANAGER)
+    assert commands("KDE", "network-connections", "date-time") == [("draknetcenter",), None]
+    packages = [suggest(entry, ["KDE"]).package for entry in CATALOG.entries]
+    assert "systemsettings" not in packages
+    assert {"plasma-applet-nm", "plasma-desktop"} <= set(packages)
+
+
+def test_every_page_of_plasma_names_its_module() -> None:
+    pages = [
+        (tool.command[1], Path(tool.needs[0]).stem)
+        for entry in CATALOG.entries
+        for tool in entry.alternatives
+        if tool.command[0] == "systemsettings"
+    ]
+    assert pages
+    assert all(page == module for page, module in pages)
 
 
 @pytest.mark.parametrize("desktop", ["KDE", "GNOME", "XFCE"])

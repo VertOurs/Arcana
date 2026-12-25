@@ -13,7 +13,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 | Current tool | In Arcana |
 |---|---|
 | draksnapshot | Timeshift (rsync on ext4) |
-| Network center, drakconnect | The desktop's network settings, or nm-connection-editor |
+| Network center, drakconnect | With NetworkManager running: the desktop's network settings, or nm-connection-editor. Without it: `draknetcenter` stays (VertOurs, 2026-12-25), because the pages above are empty when the service `network` has the connections |
 | VPN | NetworkManager VPN plugins, installed by default |
 | draknetprofile | NetworkManager |
 | drakgw | NetworkManager connection sharing |
@@ -175,11 +175,12 @@ Read on 2026-12-24 in the packages of the official Mageia 10 repositories (core/
 |---|---|---|---|
 | Install and remove software | `emporium`, otherwise `drakrpm` | none; rpmdrake 6.36 | drakrpm: at start |
 | Software sources | `emporium --mode sources`, otherwise `drakrpm-editmedia` | none; rpmdrake 6.36 | drakrpm-editmedia: at start |
-| Network connections | `systemsettings kcm_networkmanagement` on Plasma | systemsettings 6.5.5 (module in plasma-applet-nm) | asked by the tool when needed |
+| Network connections | `draknetcenter` when NetworkManager does not run | drakx-net 2.65 (2026-12-25) | **never** for the user of the active session |
+| | `systemsettings kcm_networkmanagement` on Plasma | plasma-applet-nm 6.5.5 (module) | asked by the tool when needed |
 | | `gnome-control-center network` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
 | | `nm-connection-editor` elsewhere | networkmanager-applet 1.36.0 | asked by the tool when needed |
 | Firewall | `drakfirewall` | drakx-net-text 2.65 | at start |
-| Date and time | `systemsettings kcm_clock` on Plasma | systemsettings 6.5.5 (module in plasma-desktop) | when applying |
+| Date and time | `systemsettings kcm_clock` on Plasma | plasma-desktop 6.5.5 (module) | when applying |
 | | `gnome-control-center system datetime` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
 | | `drakclock` elsewhere | drakxtools 18.87 | **never** for the user of the active session |
 | System services | `systemdgenie` | systemdgenie 0.100.0 | when acting on a service |

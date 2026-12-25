@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from arcana.core.catalog import Alternative, Entry
-from arcana.core.selection import by_preference, choose, current_desktops, suggest
+from arcana.core.selection import by_preference, choose, current_desktops, is_installed, suggest
 
 NEUTRAL = Alternative("Neutral", ("neutral",), None, ())
 PACKAGED = Alternative("Packaged", ("packaged",), "packaged", ())
@@ -67,6 +67,29 @@ def test_a_file_that_cannot_be_executed_is_not_installed(install: Callable[..., 
 def test_suggests_the_best_tool_that_has_a_package() -> None:
     assert suggest(ENTRY, ["DESK"]) == DESK
     assert suggest(ENTRY, []) == PACKAGED
+
+
+PAGE = Alternative("Page", ("settings", "page"), "page", ("DESK",), ("/usr/lib*/page.so", "/run/service"))
+
+
+def test_a_tool_without_what_it_needs_is_not_installed(
+    install: Callable[..., Path], add_file: Callable[[str], Path]
+) -> None:
+    entry = Entry("page", "system", "Page", "Open a page.", "page", (PACKAGED, PAGE))
+    install("settings")
+    assert not is_installed(PAGE)
+    # The service does not run: the package of the page would change nothing.
+    assert suggest(entry, ["DESK"]) == PACKAGED
+    service = add_file("/run/service")
+    assert not is_installed(PAGE)
+    assert suggest(entry, ["DESK"]) == PAGE
+    page = add_file("/usr/lib/page.so")
+    assert is_installed(PAGE)
+    assert choose(entry, ["DESK"]) == PAGE
+    page.rename(add_file("/usr/lib64/page.so"))
+    assert is_installed(PAGE)
+    service.unlink()
+    assert not is_installed(PAGE)
 
 
 def test_suggests_a_tool_even_without_package() -> None:

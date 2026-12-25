@@ -79,6 +79,11 @@ entry = "network-connections"
 command = "nm-connection-editor"
 class = "?"
 
+[[tool]]
+entry = "network-connections"
+command = "draknetcenter"
+class = "?"
+
 # No window in the virtual machine: a defect of Mageia (docs/INVENTORY.md)
 [[tool]]
 entry = "firewall"

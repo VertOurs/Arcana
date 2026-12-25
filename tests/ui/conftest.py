@@ -83,6 +83,11 @@ class Desktop:
             # What the scripts of KWin print.
             "QT_LOGGING_RULES": "js.debug=true",
         }
+        # The files of this system, and nothing else that runs than what a test adds.
+        self.root = folder / "root"
+        self.root.mkdir()
+        self.root.joinpath("usr").symlink_to("/usr")
+        self.environment["ARCANA_TEST_ROOT"] = str(self.root)
         self.scripts = 0
         self.log = folder / "kwin.log"
         self.bus = subprocess.Popen(
@@ -119,6 +124,10 @@ class Desktop:
             assert time.monotonic() < deadline, f"after {PATIENCE} seconds, still waiting for: {what}"
             time.sleep(0.1)
         return answer
+
+    def run_network_manager(self) -> None:
+        """Let NetworkManager look as if it was running. The catalog looks for this folder."""
+        self.root.joinpath("sys/fs/cgroup/system.slice/NetworkManager.service").mkdir(parents=True)
 
     def is_ready(self) -> bool:
         assert self.kwin.poll() is None, self.log.read_text(encoding="utf-8")

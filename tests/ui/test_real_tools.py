@@ -63,6 +63,8 @@ class Arcana:
 
 @pytest.fixture
 def arcana(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Iterator[Arcana]:
+    # Otherwise "Network connections" opens the tool of Mageia, which needs a real system.
+    desktop.run_network_manager()
     arcana = Arcana(desktop, locale_dir, tmp_path)
     try:
         desktop.wait_until("the window of Arcana", lambda: desktop.active() == APPLICATION_ID)
@@ -82,17 +84,19 @@ def open_tool(desktop: Desktop, arcana: Arcana, words: str, entry: str, window: 
 
 
 @pytest.mark.parametrize(
-    ("words", "entry", "window"),
+    ("words", "entry", "window", "title"),
     [
-        ("date and time", "date-time", "kdesystemsettings"),
-        ("network connections", "network-connections", "kdesystemsettings"),
-        ("free up space", "free-space", "org.bleachbit.BleachBit"),
+        ("date and time", "date-time", "kdesystemsettings", "Date & Time"),
+        ("network connections", "network-connections", "kdesystemsettings", "Wi-Fi & Networking"),
+        ("free up space", "free-space", "org.bleachbit.BleachBit", ""),
     ],
 )
 def test_opens_a_tool_and_takes_over_when_it_closes(
-    desktop: Desktop, arcana: Arcana, words: str, entry: str, window: str
+    desktop: Desktop, arcana: Arcana, words: str, entry: str, window: str, title: str
 ) -> None:
     open_tool(desktop, arcana, words, entry, window)
+    # The right page of System Settings, and not its first one.
+    desktop.wait_until(f"the title {title}", lambda: any(title in seen.caption for seen in desktop.windows()))
     desktop.close(window, lambda: not arcana.press("look")["watching"])
     # Arcana has seen the end of the tool, and has nothing to say about it.
     assert arcana.press("look")["message"] == ""

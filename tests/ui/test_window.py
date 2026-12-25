@@ -62,6 +62,13 @@ def add_tool(tools: Path, name: str, script: str) -> Path:
     return started
 
 
+def add_module(tools: Path, path: str) -> None:
+    """Add what a tool needs next to its command, by its path in the catalog."""
+    file = tools.parent / "root" / path.removeprefix("/").replace("*", "64")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.touch()
+
+
 def starts(started: Path) -> int:
     """How many times a fake tool was started, once it was."""
     deadline = time.monotonic() + 10
@@ -101,6 +108,8 @@ def probe(
         "QT_QPA_PLATFORM": "offscreen",
         "QT_FORCE_STDERR_LOGGING": "1",
         "XDG_CURRENT_DESKTOP": "KDE",
+        # The files that a tool needs are looked for here (add_module).
+        "ARCANA_TEST_ROOT": str(tools.parent / "root"),
         **(variables or {}),
     }
     command = [sys.executable, str(PROBE), str(locale_dir), language, str(qml), *steps]
@@ -196,6 +205,7 @@ def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Pa
 @pytest.mark.usefixtures("kirigami")
 def test_shows_the_error_of_a_tool(locale_dir: Path, tools: Path) -> None:
     add_tool(tools, "systemsettings", "exit 3")
+    add_module(tools, "/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_clock.so")
     found = states(locale_dir, tools, "en", "type:clock", "Return", "wait:stopped", "Escape")
     expected = "Plasma System Settings stopped with an error (status 3). "
     expected += "To see the details, run this command in a terminal: systemsettings kcm_clock"

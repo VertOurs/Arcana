@@ -3,6 +3,10 @@
 # The tools that Arcana opens. The fields are explained in
 # docs/adr/0009-catalog-schema-and-launch.md, the choices in docs/INVENTORY.md.
 #
+# "needs": what must exist next to the command, or the tool would open an empty window. For Plasma,
+# the module of the page ("lib*": lib64 or lib). For the network, the folder that systemd keeps for
+# NetworkManager while it runs (ADR 0009, "Installed or not").
+#
 # In each entry, the neutral tools come first and the ones tied to a desktop ("desktops") last.
 # After a change of a name or a description: python3 scripts/translations.py update
 
@@ -79,17 +83,29 @@ icon = "preferences-system-network"
 [[entry.alternative]]
 tool = "nm-connection-editor"
 command = ["nm-connection-editor"]
+needs = ["/sys/fs/cgroup/system.slice/NetworkManager.service"]
 package = "networkmanager-applet"
+
+# The network center of Mageia, for the service "network".
+[[entry.alternative]]
+tool = "draknetcenter"
+command = ["draknetcenter"]
+package = "drakx-net"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
 command = ["systemsettings", "kcm_networkmanagement"]
-package = "systemsettings"
+needs = [
+    "/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_networkmanagement.so",
+    "/sys/fs/cgroup/system.slice/NetworkManager.service",
+]
+package = "plasma-applet-nm"
 desktops = ["KDE"]
 
 [[entry.alternative]]
 tool = "GNOME Settings"
 command = ["gnome-control-center", "network"]
+needs = ["/sys/fs/cgroup/system.slice/NetworkManager.service"]
 package = "gnome-control-center"
 desktops = ["GNOME"]
 
@@ -122,7 +138,8 @@ package = "drakxtools"
 [[entry.alternative]]
 tool = "Plasma System Settings"
 command = ["systemsettings", "kcm_clock"]
-package = "systemsettings"
+needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_clock.so"]
+package = "plasma-desktop"
 desktops = ["KDE"]
 
 [[entry.alternative]]

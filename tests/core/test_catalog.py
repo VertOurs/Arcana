@@ -28,6 +28,7 @@ package = "any-package"
 [[entry.alternative]]
 tool = "Desk Tool"
 command = ["desk-tool"]
+needs = ["/usr/lib*/page.so", "/run/service"]
 desktops = ["DESK", "OTHER"]
 """
 
@@ -41,7 +42,9 @@ def load(tmp_path: Path, text: str) -> Catalog:
 def test_reads_every_field(tmp_path: Path) -> None:
     alternatives = (
         Alternative("Any Tool", ("any-tool", "--option", "with space"), "any-package", ()),
-        Alternative("Desk Tool", ("desk-tool",), None, ("DESK", "OTHER")),
+        Alternative(
+            "Desk Tool", ("desk-tool",), None, ("DESK", "OTHER"), ("/usr/lib*/page.so", "/run/service")
+        ),
     )
     entry = Entry(
         "partitions", "disks", "Partitions", "Create and resize partitions.", "drive-harddisk", alternatives
@@ -77,6 +80,11 @@ def test_reads_every_field(tmp_path: Path) -> None:
         ('["desk-tool"]', '["desk-tool", 3]', 'field "command": every item must be a text'),
         ('["desk-tool"]', '["desk-tool --option"]', "the first item must be a command name"),
         ('["desk-tool"]', '["/usr/bin/desk-tool"]', "the first item must be a command name"),
+        (
+            '["/usr/lib*/page.so",',
+            '["page.so",',
+            'alternative 2, field "needs": every item must be a full path',
+        ),
         ('"any-package"', "false", 'alternative 1, field "package": must be a text'),
         ('["DESK", "OTHER"]', '"DESK"', 'alternative 2, field "desktops": must be a list of texts'),
         ("[[entry.alternative]]", "[[entry.alternatives]]", 'field "alternatives": unknown field'),

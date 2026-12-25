@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: proposed (Claude, 2026-12-24; closed password window: 2026-12-25)
+Status: proposed (Claude, 2026-12-24; closed password window, then `needs`: 2026-12-25)
 
 ## Context
 
@@ -10,7 +10,7 @@ ADR 0004 decides that a TOML catalog drives Arcana, and `docs/SPEC.md` decides h
 
 ### Schema
 
-One file, `src/arcana/data/catalog.toml`. Every field is required, except `package` and `desktops`.
+One file, `src/arcana/data/catalog.toml`. Every field is required, except `needs`, `package` and `desktops`.
 
 ```toml
 [[category]]
@@ -28,6 +28,7 @@ icon = "drive-harddisk"
 [[entry.alternative]]
 tool = "GParted"                     # name shown in the messages, never translated
 command = ["gparted"]                # argument list; the first item is found in the PATH
+needs = ["/usr/lib*/page.so"]        # optional: files or folders that must exist too
 package = "gparted"                  # optional: Mageia package to install to get the tool
 desktops = ["KDE"]                   # optional: values of XDG_CURRENT_DESKTOP
 ```
@@ -38,11 +39,17 @@ desktops = ["KDE"]                   # optional: values of XDG_CURRENT_DESKTOP
 
 ### Installed or not
 
-A tool is installed when its command is in the `PATH`. Nothing else is checked: `systemsettings` may be there without the module that an entry opens.
+A tool is installed when its command is in the `PATH` and when everything in its field `needs` exists. This is a look at the files and nothing more: nothing is started, no service is asked. `*` stands for any letters: `lib*` is `lib64` or `lib`, by the architecture.
+
+The command alone was not enough. In the virtual machine of VertOurs (2026-12-25), "Network connections" opened the first page of System Settings, because `systemsettings` was there without the module of the page. So:
+
+- Each page of System Settings needs its module, and its `package` is the one of the module.
+- The network settings that talk to NetworkManager need it to run: the page of Plasma, the one of GNOME and nm-connection-editor. Without it they are empty, and `draknetcenter` opens instead (VertOurs, 2026-12-25). NetworkManager installed but stopped counts as absent.
+- "NetworkManager runs" is the folder `/sys/fs/cgroup/system.slice/NetworkManager.service`, which systemd keeps for a service as long as it is active. `/run/NetworkManager` was tried first (container with systemd, NetworkManager 1.56, 2026-12-25): it does not exist before the first start, but it stays after a stop, until the next boot. The folder of systemd goes away at once, and everyone can read it.
 
 ### Missing tool
 
-The entry stays visible and says "Not installed", with the Mageia package of the best alternative: the one of the current desktop, otherwise the first one in catalog order, skipping those without `package` (Emporium is not in the Mageia repositories). There is no installation button in M1: the graphical tool to use is an open question of `docs/SPEC.md`.
+The entry stays visible and says "Not installed", with the Mageia package of the best alternative: the one of the current desktop, otherwise the first one in catalog order, skipping those that a package cannot bring: no `package` (Emporium is not in the Mageia repositories), or a need under `/run/` or `/sys/` that is not there, which is the state of the running system and not a file of a package. There is no installation button in M1: the graphical tool to use is an open question of `docs/SPEC.md`.
 
 ### Launch
 
