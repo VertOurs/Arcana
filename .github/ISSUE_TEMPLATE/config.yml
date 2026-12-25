@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/VertOurs/Arcana/security/advisories/new
+    about: Report it privately, not in a public issue (see SECURITY.md).

@@ -1,6 +1,15 @@
+<div align="center">
+
 # Arcana
 
-An unofficial, native control center for Mageia 10, built with Qt 6, Kirigami and Python.
+**An unofficial, native control center for Mageia 10, built with Qt 6, Kirigami and Python.**
+
+[![CI](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml)
+[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
+
+</div>
+
+![The window of Arcana, in English: a search field, five categories on the left with System selected, and three entries on the right, date and time, system services, and computer startup, each with its icon and one sentence](docs/screenshots/arcana.png)
 
 Arcana gathers the system settings of Mageia in one window. It does not replace the tools: it finds them and opens them, and prefers widely used ones. It does not come from the Mageia project.
 
@@ -13,6 +22,8 @@ Every successful run of the [CI](https://github.com/VertOurs/Arcana/actions/work
 ```bash
 dnf install ./arcana-*.noarch.rpm
 ```
+
+On Plasma, if the window does not open, install the package `kguiaddons` too: the next version will take care of it.
 
 The tools that Arcana opens are not installed with it: a missing one says which package to install.
 

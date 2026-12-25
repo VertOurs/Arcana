@@ -56,9 +56,27 @@ The tests never start a real tool: they use fake commands in a temporary folder.
 
 To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` in its header, and add the code to `po/LINGUAS`. A partial translation is welcome. Please no machine translation.
 
+## Branches, commits and pull requests
+
+- Every change reaches `main` through a pull request. Name the branch after its type: `feat/`, `fix/`, `docs/`, `ci/`, `chore/`, or `milestone/` for a milestone of `ROADMAP.md`.
+- One commit does one thing, with a [Conventional Commits](https://www.conventionalcommits.org/) message in English.
+- A pull request becomes one commit on `main` (squash). Its title follows Conventional Commits too, because it becomes the title of that commit.
+- Commits are signed: GitHub refuses the others on `main` ([how to sign](https://docs.github.com/en/authentication/managing-commit-signature-verification/signing-commits)).
+- Commits use the noreply address that GitHub shows in Settings, Emails. A check refuses any other address, because the history stays public:
+
+  ```bash
+  git config user.email "<your noreply address>"
+  ```
+
+- The CI job `test` must succeed. It sums up the others.
+- Only VertOurs changes the safeguards (`.claude/`, `CLAUDE.md`) and the control files listed in `.claude/locked-paths.txt`: a pull request that touches them stays red on purpose, and VertOurs decides.
+
+## Versions
+
+Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
+
 ## Rules
 
-- One commit does one thing, with a [Conventional Commits](https://www.conventionalcommits.org/) message in English.
 - A new behaviour or a fixed bug comes with a test.
 - `src/arcana/core/` never imports Qt.
 - Tool settings stay in their own files, not in `pyproject.toml`, and the checks are never weakened.
