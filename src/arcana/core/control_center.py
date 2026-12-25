@@ -59,9 +59,14 @@ class ControlCenter:
         return [self._item(entry) for entry in self._catalog.entries if entry.category == category_id]
 
     def search(self, query: str) -> list[Item]:
-        """The entries of every category whose translated name or description holds the words."""
+        """The entries of every category whose translated name or description holds the words.
+
+        A name says more than a description: the entries whose name holds the words come first.
+        """
         items = map(self._item, self._catalog.entries)
-        return [item for item in items if matches(query, item.name, item.description)]
+        found = [item for item in items if matches(query, item.name, item.description)]
+        # sorted() keeps the order of the catalog among equals.
+        return sorted(found, key=lambda item: not matches(query, item.name))
 
     def open(self, entry_id: str) -> Answer:
         """Start the tool of an entry."""

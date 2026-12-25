@@ -18,5 +18,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Search puts the entries whose name matches first: "services" then Enter opens the services, not the firewall.
 - On Plasma, the window opens without the package `kguiaddons`, and the terminal no longer fills with "Binding loop" warnings.
 - When the window cannot open, the message gives the cause found by Qt.

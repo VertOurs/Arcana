@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from arcana.core.catalog import Entry, load_catalog
+from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
 from arcana.core.selection import choose, suggest
 
@@ -59,6 +60,28 @@ def test_every_desktop_opens_its_own_settings(
     assert commands["network-connections"] == network
     assert commands["date-time"] == clock
     assert commands["install-software"] == ("emporium",)
+
+
+@pytest.mark.parametrize(
+    ("language", "query", "expected"),
+    [
+        # The description of the firewall holds this word too, and the firewall is before in the catalog.
+        ("en", "services", ["services", "firewall"]),
+        ("fr", "services", ["services", "firewall"]),
+        ("en", "software", ["install-software", "software-sources"]),
+        ("fr", "logiciels", ["install-software", "software-sources"]),
+        # Both words are needed in the name: "disks" alone is not enough.
+        ("en", "disks delete", ["disks"]),
+        # Only descriptions match: the order of the catalog.
+        ("en", "choose", ["software-sources", "firewall", "startup"]),
+        ("fr", "choisir", ["software-sources", "firewall", "startup"]),
+    ],
+)
+def test_a_name_comes_before_a_description(
+    locale_dir: Path, language: str, query: str, expected: list[str]
+) -> None:
+    center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ())
+    assert [item.id for item in center.search(query)] == expected
 
 
 def test_every_text_is_translated(locale_dir: Path) -> None:

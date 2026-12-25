@@ -147,7 +147,7 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 Branch `milestone/acceptance` (VertOurs, 2026-12-25). Goal: VertOurs no longer opens the tools one by one. One commit for each task.
 
 - [x] A0. The window opens on Plasma without kguiaddons: `QApplication`, tests with plasma-integration and qqc2-breeze-style.
-- [ ] A1. Search: the entries whose name matches come first (`core/search.py`, `core/control_center.py`).
+- [x] A1. Search: the entries whose name matches come first (`core/search.py`, `core/control_center.py`).
 - [ ] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
 - [ ] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
 - [ ] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
