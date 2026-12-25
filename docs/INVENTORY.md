@@ -71,7 +71,7 @@ Status: Raf's decisions, December 2026. Commands and Mageia package names were c
 
 ## Software management
 
-Decided on 2026-12-15: the entry that installs and removes software launches Emporium (separate project, VertOurs/Emporium). Launch command of Emporium: to verify in M1.
+Decided on 2026-12-15: the entry that installs and removes software launches Emporium (separate project, VertOurs/Emporium). Launch command: `emporium` (given by Raf on 2026-12-24 from its spec file; not tried).
 
 Proposed:
 
@@ -145,7 +145,7 @@ The binary package matters for installation: many tools come from `drakxtools-cu
 
 | Tool | Command | Binary package | Source package | Maintainer |
 |---|---|---|---|---|
-| Timeshift | timeshift | timeshift | timeshift | joequant |
+| Timeshift | timeshift-launcher (graphical), timeshift (terminal) | timeshift | timeshift | joequant |
 | firewall-config | firewall-config | firewall-config | firewalld | neoclust |
 | nm-connection-editor | nm-connection-editor | networkmanager-applet | networkmanager-applet | none |
 | NetworkManager | | | networkmanager | none |
@@ -166,6 +166,46 @@ The binary package matters for installation: many tools come from `drakxtools-cu
 | cabextract (Microsoft fonts) | | | cabextract | none |
 
 Not in Mageia 10 nor Cauldron under the expected package names (checked on 2026-12-10 and 2026-12-12): realmd, Timekpr-nExT, Font Manager, Gear Lever, Microsoft core fonts. Decided on 2026-12-15: package all of them for Mageia, outside this repository, before M2. Microsoft core fonts: their licence probably forbids redistribution, so the package would likely be a downloader (to verify).
+
+## Checked for the first catalog (M1)
+
+Read on 2026-12-24 in the packages of the official Mageia 10 repositories (core/release and core/updates, x86_64): file lists, launch scripts, polkit rules, desktop files. Nothing was started: the real behaviour on a desktop is in the manual test of M1. The catalog is `src/arcana/data/catalog.toml`.
+
+| Entry | Command | Package that holds it | Password |
+|---|---|---|---|
+| Install and remove software | `emporium`, otherwise `drakrpm` | none; rpmdrake 6.36 | drakrpm: at start |
+| Software sources | `drakrpm-editmedia` | rpmdrake 6.36 | at start |
+| Network connections | `systemsettings kcm_networkmanagement` on Plasma | systemsettings 6.5.5 (module in plasma-applet-nm) | asked by the tool when needed |
+| | `gnome-control-center network` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
+| | `nm-connection-editor` elsewhere | networkmanager-applet 1.36.0 | asked by the tool when needed |
+| Firewall | `drakfirewall` | drakx-net-text 2.65 | at start |
+| Date and time | `systemsettings kcm_clock` on Plasma | systemsettings 6.5.5 (module in plasma-desktop) | when applying |
+| | `gnome-control-center system datetime` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
+| | `drakclock` elsewhere | drakxtools 18.87 | **never** for the user of the active session |
+| System services | `systemdgenie` | systemdgenie 0.100.0 | when acting on a service |
+| Computer startup | `drakboot` | drakxtools-curses 18.87 | at start |
+| Hardware | `drakhardware` | drakxtools 18.87 | at start |
+| Disks and partitions | `gparted` | gparted 1.7.0 | at start |
+| System backups | `timeshift-launcher` | timeshift 25.12.2 | at start |
+| Free up space | `bleachbit` | bleachbit 5.0.2 | **never**: it cleans the files of the user only |
+
+Facts to keep in mind:
+
+- The drak* tools do not use consolehelper any more. In `/usr/bin`, `drakclock`, `drakboot`, `drakfirewall`, `drakrpm`, `drakrpm-editmedia`, `drakhardware` and `drakuser` are small scripts: for an ordinary user they run `/usr/bin/pkexec /usr/libexec/<tool>` and return its exit status.
+- The old names are links: rpmdrake to drakrpm, drakrpm-edit-media to drakrpm-editmedia, harddrake2 to drakhardware, userdrake to drakuser. harddrake2 exists only in `/usr/sbin`, which may be missing from the `PATH` of an ordinary user. The catalog uses the new names, all in `/usr/bin`.
+- `drakhardware` takes its pictures from the package harddrake-ui, which requires drakxtools. So the entry names harddrake-ui as the package to install.
+- The polkit rule of `drakclock` says `yes` for the active session: no password. The other drak* tools above ask for the password of the administrator and keep it for a few minutes (`auth_admin_keep`).
+- BleachBit has a polkit rule, used only when it is started with `pkexec bleachbit`. For M2: does Arcana also offer the cleaning of the system?
+- `gnome-control-center` refuses to run outside GNOME and Unity (message read in the program). It is the last alternative of its entries.
+
+### Desktop names
+
+Values of `XDG_CURRENT_DESKTOP`, from `DesktopNames` in the session files of the packages: `KDE` (Plasma, X11 and Wayland), `GNOME`, `XFCE` (X11 and Wayland), `MATE`, `LXQt` (X11 and Wayland). Cinnamon has no `DesktopNames`: its session files (`/usr/share/cinnamon-session/sessions`) say `DesktopName=X-Cinnamon`, and cinnamon-session sets the variable itself. Real value in a Cinnamon session: to verify.
+
+### For M2
+
+- msecgui stops at once for an ordinary user ("you must be root"), and has neither a pkexec script nor a polkit rule. Arcana cannot open it as it is.
+- Cinnamon has its own settings (`cinnamon-settings`): alternatives to add for the network and the clock.
 
 ## Later (after version 1)
 

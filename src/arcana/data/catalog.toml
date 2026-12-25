@@ -1,0 +1,204 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# The tools that Arcana opens. The fields are explained in
+# docs/adr/0009-catalog-schema-and-launch.md, the choices in docs/INVENTORY.md.
+#
+# In each entry, the neutral tools come first and the ones tied to a desktop ("desktops") last.
+# After a change of a name or a description: python3 scripts/translations.py update
+
+[[category]]
+id = "software"
+name = "Software"
+icon = "package-x-generic"
+
+[[category]]
+id = "network"
+name = "Network and security"
+icon = "network-wired"
+
+[[category]]
+id = "system"
+name = "System"
+icon = "preferences-system"
+
+[[category]]
+id = "hardware"
+name = "Hardware and disks"
+icon = "preferences-desktop-peripherals"
+
+[[category]]
+id = "maintenance"
+name = "Maintenance"
+icon = "applications-utilities"
+
+# Software
+
+[[entry]]
+id = "install-software"
+category = "software"
+name = "Install and remove software"
+description = "Find, add and remove applications."
+icon = "system-software-install"
+
+# No package: Emporium is not in the Mageia repositories.
+[[entry.alternative]]
+tool = "Emporium"
+command = ["emporium"]
+
+[[entry.alternative]]
+tool = "rpmdrake"
+command = ["drakrpm"]
+package = "rpmdrake"
+
+[[entry]]
+id = "software-sources"
+category = "software"
+name = "Software sources"
+description = "Choose where software and updates come from."
+icon = "folder-remote"
+
+[[entry.alternative]]
+tool = "drakrpm-editmedia"
+command = ["drakrpm-editmedia"]
+package = "rpmdrake"
+
+# Network and security
+
+[[entry]]
+id = "network-connections"
+category = "network"
+name = "Network connections"
+description = "Set up Wi-Fi, wired and VPN connections."
+icon = "preferences-system-network"
+
+[[entry.alternative]]
+tool = "nm-connection-editor"
+command = ["nm-connection-editor"]
+package = "networkmanager-applet"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_networkmanagement"]
+package = "systemsettings"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "network"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry]]
+id = "firewall"
+category = "network"
+name = "Firewall"
+description = "Choose which services of this computer the network can reach."
+icon = "security-high"
+
+[[entry.alternative]]
+tool = "drakfirewall"
+command = ["drakfirewall"]
+package = "drakx-net-text"
+
+# System
+
+[[entry]]
+id = "date-time"
+category = "system"
+name = "Date and time"
+description = "Set the clock and the time zone."
+icon = "x-office-calendar"
+
+[[entry.alternative]]
+tool = "drakclock"
+command = ["drakclock"]
+package = "drakxtools"
+
+[[entry.alternative]]
+tool = "Plasma System Settings"
+command = ["systemsettings", "kcm_clock"]
+package = "systemsettings"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Settings"
+command = ["gnome-control-center", "system", "datetime"]
+package = "gnome-control-center"
+desktops = ["GNOME"]
+
+[[entry]]
+id = "services"
+category = "system"
+name = "System services"
+description = "Start, stop and check the programs that run in the background."
+icon = "system-run"
+
+[[entry.alternative]]
+tool = "SystemdGenie"
+command = ["systemdgenie"]
+package = "systemdgenie"
+
+[[entry]]
+id = "startup"
+category = "system"
+name = "Computer startup"
+description = "Choose the system that starts by default and how long the menu waits."
+icon = "system-shutdown"
+
+[[entry.alternative]]
+tool = "drakboot"
+command = ["drakboot"]
+package = "drakxtools-curses"
+
+# Hardware and disks
+
+[[entry]]
+id = "hardware"
+category = "hardware"
+name = "Hardware"
+description = "See the devices of this computer and set them up."
+icon = "computer"
+
+# The command is in drakxtools, its pictures are in harddrake-ui, which brings drakxtools.
+[[entry.alternative]]
+tool = "HardDrake"
+command = ["drakhardware"]
+package = "harddrake-ui"
+
+[[entry]]
+id = "disks"
+category = "hardware"
+name = "Disks and partitions"
+description = "Create, resize and delete partitions."
+icon = "drive-harddisk"
+
+[[entry.alternative]]
+tool = "GParted"
+command = ["gparted"]
+package = "gparted"
+
+# Maintenance
+
+[[entry]]
+id = "system-backups"
+category = "maintenance"
+name = "System backups"
+description = "Save the state of the system and go back to it after a problem."
+icon = "document-open-recent"
+
+[[entry.alternative]]
+tool = "Timeshift"
+command = ["timeshift-launcher"]
+package = "timeshift"
+
+[[entry]]
+id = "free-space"
+category = "maintenance"
+name = "Free up space"
+description = "Delete caches, temporary files and other files you do not need."
+icon = "user-trash"
+
+[[entry.alternative]]
+tool = "BleachBit"
+command = ["bleachbit"]
+package = "bleachbit"

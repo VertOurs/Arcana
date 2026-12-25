@@ -1,0 +1,151 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+from __future__ import annotations
+
+import gettext
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from arcana.core.catalog import Alternative, Catalog, Category, Entry
+from arcana.core.control_center import Answer, ControlCenter, Item
+
+CATALOG = Catalog(
+    (Category("system", "System", "computer"), Category("disks", "Disks", "drive-harddisk")),
+    (
+        Entry(
+            "clock",
+            "system",
+            "Clock",
+            "Set the date.",
+            "clock",
+            (
+                Alternative("Neutral Clock", ("neutral-clock",), "neutral-clock", ()),
+                Alternative("Desk Settings", ("desk-settings", "the clock"), "desk", ("DESK",)),
+            ),
+        ),
+        Entry(
+            "disks",
+            "disks",
+            "Partitions",
+            "Create partitions.",
+            "drive-harddisk",
+            (Alternative("Disk Tool", ("disk-tool",), None, ()),),
+        ),
+    ),
+)
+
+
+FRENCH = {
+    "Clock": "Horloge",
+    "Set the date.": "Régler la date.",
+    "System": "Système",
+    "Not installed": "Pas installé",
+    "{tool} is not installed.": "{tool} n’est pas installé.",
+}
+
+
+class French(gettext.NullTranslations):
+    """A few translations, without any file."""
+
+    def gettext(self, message: str) -> str:
+        return FRENCH.get(message, message)
+
+
+@pytest.fixture
+def center() -> ControlCenter:
+    return ControlCenter(CATALOG, gettext.NullTranslations(), ("DESK",))
+
+
+def errors_at_the_end(center: ControlCenter) -> list[str]:
+    deadline = time.monotonic() + 10
+    messages: list[str] = []
+    while center.is_waiting:
+        assert time.monotonic() < deadline, "the fake tool did not end"
+        time.sleep(0.01)
+        messages += center.errors()
+    return messages
+
+
+def test_lists_the_categories_and_their_entries(install: Callable[..., Path], center: ControlCenter) -> None:
+    install("neutral-clock")
+    install("disk-tool")
+    assert center.categories() == list(CATALOG.categories)
+    assert center.entries("system") == [Item("clock", "Clock", "Set the date.", "clock", "")]
+    assert [item.id for item in center.entries("disks")] == ["disks"]
+
+
+def test_a_missing_tool_stays_visible(install: Callable[..., Path], center: ControlCenter) -> None:
+    assert [item.notice for item in center.search("")] == [
+        "Not installed (Mageia package: desk)",
+        "Not installed",
+    ]
+
+
+def test_translates_what_it_displays(install: Callable[..., Path]) -> None:
+    center = ControlCenter(CATALOG, French(), ())
+    install("neutral-clock")
+    assert center.categories()[0].name == "Système"
+    assert center.entries("system") == [Item("clock", "Horloge", "Régler la date.", "clock", "")]
+    assert center.entries("disks")[0].notice == "Pas installé"
+    assert center.open("disks").message == "Disk Tool n’est pas installé."
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [("REGLER", ["clock"]), ("horloge", ["clock"]), ("clock", []), ("", ["clock", "disks"])],
+)
+def test_searches_the_translated_texts(install: Callable[..., Path], query: str, expected: list[str]) -> None:
+    center = ControlCenter(CATALOG, French(), ())
+    assert [item.id for item in center.search(query)] == expected
+
+
+def test_opens_the_tool_of_the_desktop(
+    install: Callable[..., Path], center: ControlCenter, tmp_path: Path
+) -> None:
+    result = tmp_path / "result"
+    install("neutral-clock", f"echo neutral > '{result}'")
+    install("desk-settings", f"echo \"$1\" > '{result}'")
+    assert center.open("clock") == Answer(True, "Opening Desk Settings...")
+    assert errors_at_the_end(center) == []
+    assert result.read_text(encoding="utf-8") == "the clock\n"
+
+
+def test_opening_a_missing_tool_names_its_package(
+    install: Callable[..., Path], center: ControlCenter
+) -> None:
+    message = "Desk Settings is not installed. The Mageia package to install is: desk"
+    assert center.open("clock") == Answer(False, message)
+    assert center.open("disks") == Answer(False, "Disk Tool is not installed.")
+    assert not center.is_waiting
+
+
+def test_explains_a_refusal_of_the_system(install: Callable[..., Path], center: ControlCenter) -> None:
+    install("disk-tool", first_line="not a program")
+    answer = center.open("disks")
+    assert not answer.started
+    assert answer.message == "Disk Tool could not start. Reason given by the system: Exec format error"
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (0, []),
+        (126, []),
+        (127, ["Desk Settings did not start: permission was refused, or an error prevented it."]),
+        (
+            1,
+            [
+                "Desk Settings stopped with an error (status 1). "
+                "To see the details, run this command in a terminal: desk-settings 'the clock'"
+            ],
+        ),
+    ],
+)
+def test_reports_only_real_errors(
+    install: Callable[..., Path], center: ControlCenter, status: int, expected: list[str]
+) -> None:
+    install("desk-settings", f"exit {status}")
+    assert center.open("clock").started
+    assert errors_at_the_end(center) == expected

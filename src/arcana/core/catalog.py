@@ -1,0 +1,181 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""The catalog of tools: reads the TOML file and checks it (ADR 0004, ADR 0009)."""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TypeIs
+
+CATALOG = Path(__file__).parent.parent / "data" / "catalog.toml"
+IDENTIFIER = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+# A command name, found in the PATH: no folder, no argument.
+COMMAND_NAME = re.compile(r"[^\s/]+")
+
+ROOT_FIELDS = ("category", "entry")
+CATEGORY_FIELDS = ("id", "name", "icon")
+ENTRY_FIELDS = ("id", "category", "name", "description", "icon", "alternative")
+ALTERNATIVE_FIELDS = ("tool", "command", "package", "desktops")
+
+
+class CatalogError(Exception):
+    """The catalog cannot be used. The message names the file, the entry and the field."""
+
+
+@dataclass(frozen=True)
+class Category:
+    """A group of entries, on the left of the window."""
+
+    id: str
+    name: str
+    icon: str
+
+
+@dataclass(frozen=True)
+class Alternative:
+    """A tool that can do the work of an entry."""
+
+    tool: str
+    command: tuple[str, ...]
+    package: str | None
+    desktops: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Entry:
+    """Something the user can do, and the tools that do it, in order of preference."""
+
+    id: str
+    category: str
+    name: str
+    description: str
+    icon: str
+    alternatives: tuple[Alternative, ...]
+
+
+@dataclass(frozen=True)
+class Catalog:
+    categories: tuple[Category, ...]
+    entries: tuple[Entry, ...]
+
+
+class _Table:
+    """A table of the TOML file, and its place for the error messages."""
+
+    def __init__(self, place: str, values: dict[str, object], fields: Iterable[str]) -> None:
+        self.place = place
+        self.values = values
+        for field in values:
+            if field not in fields:
+                raise self.error(field, "unknown field")
+
+    def error(self, field: str, problem: str) -> CatalogError:
+        return CatalogError(f'{self.place}, field "{field}": {problem}')
+
+    def value(self, field: str) -> object:
+        if field not in self.values:
+            raise self.error(field, "missing")
+        return self.values[field]
+
+    def text(self, field: str) -> str:
+        value = self.value(field)
+        if not _is_text(value):
+            raise self.error(field, "must be a text, not empty, without spaces around it")
+        return value
+
+    def texts(self, field: str) -> tuple[str, ...]:
+        value = self.value(field)
+        if not isinstance(value, list) or not value:
+            raise self.error(field, "must be a list of texts, not empty")
+        texts = tuple(item for item in value if _is_text(item))
+        if len(texts) != len(value):
+            raise self.error(field, "every item must be a text, not empty, without spaces around it")
+        return texts
+
+    def tables(self, field: str) -> list[dict[str, object]]:
+        value = self.value(field)
+        if not isinstance(value, list) or not value or not all(isinstance(item, dict) for item in value):
+            raise self.error(field, f"must be written as [[{field}]] tables")
+        return value
+
+    def identifier(self, known: Iterable[str]) -> str:
+        identifier = self.text("id")
+        if not IDENTIFIER.fullmatch(identifier):
+            raise self.error("id", "only small letters, digits and hyphens")
+        if identifier in known:
+            raise self.error("id", "already used")
+        return identifier
+
+
+def _is_text(value: object) -> TypeIs[str]:
+    return isinstance(value, str) and value != "" and value == value.strip()
+
+
+def _place(parent: str, kind: str, number: int, values: dict[str, object]) -> str:
+    """Name a table by its id, or by its position when it has none."""
+    identifier = values.get("id")
+    return f'{parent}, {kind} "{identifier}"' if identifier else f"{parent}, {kind} number {number}"
+
+
+def _alternative(table: _Table) -> Alternative:
+    command = table.texts("command")
+    if not COMMAND_NAME.fullmatch(command[0]):
+        raise table.error("command", "the first item must be a command name, without folder or arguments")
+    return Alternative(
+        tool=table.text("tool"),
+        command=command,
+        package=table.text("package") if "package" in table.values else None,
+        desktops=table.texts("desktops") if "desktops" in table.values else (),
+    )
+
+
+def _entry(table: _Table, known: Iterable[str], categories: Iterable[str]) -> Entry:
+    identifier = table.identifier(known)
+    category = table.text("category")
+    if category not in categories:
+        raise table.error("category", f'there is no category "{category}"')
+    alternatives = [
+        _alternative(_Table(f"{table.place}, alternative {number}", values, ALTERNATIVE_FIELDS))
+        for number, values in enumerate(table.tables("alternative"), start=1)
+    ]
+    return Entry(
+        id=identifier,
+        category=category,
+        name=table.text("name"),
+        description=table.text("description"),
+        icon=table.text("icon"),
+        alternatives=tuple(alternatives),
+    )
+
+
+def load_catalog(path: Path = CATALOG) -> Catalog:
+    """Read the catalog. Raises CatalogError at the first problem."""
+    file = path.name
+    try:
+        content = tomllib.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise CatalogError(f"{file}: cannot be read: {error.strerror}") from error
+    except ValueError as error:
+        raise CatalogError(f"{file}: not a valid TOML file: {error}") from error
+
+    root = _Table(file, content, ROOT_FIELDS)
+    categories: dict[str, Category] = {}
+    for number, values in enumerate(root.tables("category"), start=1):
+        table = _Table(_place(file, "category", number, values), values, CATEGORY_FIELDS)
+        identifier = table.identifier(categories)
+        categories[identifier] = Category(identifier, table.text("name"), table.text("icon"))
+
+    entries: dict[str, Entry] = {}
+    for number, values in enumerate(root.tables("entry"), start=1):
+        table = _Table(_place(file, "entry", number, values), values, ENTRY_FIELDS)
+        entry = _entry(table, entries, categories)
+        entries[entry.id] = entry
+
+    used = {entry.category for entry in entries.values()}
+    for identifier in categories:
+        if identifier not in used:
+            raise CatalogError(f'{file}, category "{identifier}": no entry uses it')
+    return Catalog(tuple(categories.values()), tuple(entries.values()))

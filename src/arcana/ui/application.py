@@ -14,6 +14,8 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
+from arcana.core.control_center import ControlCenter
+from arcana.ui.backend import Backend
 from arcana.ui.translator import GettextTranslator
 
 # Name of the desktop file: it gives the window its icon and its place in the task bar on Wayland.
@@ -27,7 +29,12 @@ def select_style() -> None:
         QQuickStyle.setStyle("org.kde.desktop")
 
 
-def run(argv: Sequence[str], translations: gettext.NullTranslations, qml_file: Path = MAIN_QML) -> int:
+def run(
+    argv: Sequence[str],
+    translations: gettext.NullTranslations,
+    control_center: ControlCenter,
+    qml_file: Path = MAIN_QML,
+) -> int:
     """Open the window, wait until it is closed, and return the exit status."""
     select_style()
     app = QGuiApplication(list(argv))
@@ -36,7 +43,9 @@ def run(argv: Sequence[str], translations: gettext.NullTranslations, qml_file: P
     translator = GettextTranslator(translations, app)
     app.installTranslator(translator)
 
+    backend = Backend(control_center, app)
     engine = QQmlApplicationEngine()
+    engine.setInitialProperties({"backend": backend})
     engine.load(QUrl.fromLocalFile(str(qml_file)))
     if not engine.rootObjects():
         message = translations.gettext(

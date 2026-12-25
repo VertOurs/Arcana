@@ -14,19 +14,31 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 1. `arcana` calls `main()` in `src/arcana/__main__.py`.
 2. The translations of the user's language are loaded (`core/i18n.py`).
 3. As root, Arcana prints a message and stops, before any Qt code is loaded (`core/privileges.py`).
-4. `ui/application.py` chooses the `org.kde.desktop` style unless another one is set, creates the application, installs the translator and loads `ui/qml/Main.qml`.
-5. If the window cannot be created, Arcana prints a message and stops with status 1.
+4. The catalog is read and checked (`core/catalog.py`). A mistake in it stops Arcana with a message that names the entry and the field.
+5. `ui/application.py` chooses the `org.kde.desktop` style unless another one is set, creates the application, installs the translator and loads `ui/qml/Main.qml`.
+6. If the window cannot be created, Arcana prints a message and stops with status 1.
+
+## From a click to a tool
+
+1. The window asks `ui/backend.py`, which only passes the questions and the answers between QML and `core/control_center.py`.
+2. `core/selection.py` chooses the tool: the one of the current desktop if it is installed, otherwise the first installed one of the entry. The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools.
+3. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
+4. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window; the rules are in ADR 0009.
+
+The search (`core/search.py`) compares the translated names and descriptions.
 
 ## Rules for QML files
 
 - Colours, spacing and icons come from the theme: `Kirigami.Theme`, `Kirigami.Units`, icon names. No fixed colour, no image.
 - Every visible text goes through `qsTr()` (ADR 0006).
 - Python objects are given to QML as `required property var`, not as context properties: qmllint can then check the files.
+- `objectName` marks what the window tests look at (`tests/ui/window_probe.py`).
 
 ## Files
 
 | Path | Content |
 |---|---|
+| `src/arcana/data/catalog.toml` | The tools: names, commands, packages, desktops (ADR 0009) |
 | `po/` | Translations |
 | `packaging/` | RPM spec file, desktop file, AppStream file |
 | `packaging/ci/` | Package lists, container image and mirrors used by CI |
@@ -41,6 +53,8 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 The only source is `__version__` in `src/arcana/__init__.py`. `scripts/checks/check_versions.py` compares the spec file, the AppStream file and the changelog with it.
 
 ## Package
+
+The tools of the catalog are not dependencies of the package: Arcana shows which ones are missing.
 
 `packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint gives no error. Its warnings, and why they stay:
 

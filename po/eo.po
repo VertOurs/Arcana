@@ -23,6 +23,54 @@ msgstr ""
 "Arcana ne funkcias kiel ĉefuzanto (root). Lanĉu ĝin per ordinara konto: la "
 "iloj, kiujn ĝi malfermas, mem petas la pasvorton de la administranto."
 
+#: src/arcana/__main__.py
+msgid "Arcana could not read its list of tools:"
+msgstr "Arcana ne povis legi sian liston de iloj:"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} could not start. Reason given by the system: {reason}"
+msgstr "{tool} ne povis starti. Kialo donita de la sistemo: {reason}"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "Opening {tool}..."
+msgstr "Malfermado de {tool}…"
+
+#: src/arcana/core/control_center.py
+msgid "Not installed"
+msgstr "Ne instalita"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "Not installed (Mageia package: {package})"
+msgstr "Ne instalita (pakaĵo de Mageia: {package})"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} is not installed."
+msgstr "{tool} ne estas instalita."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} is not installed. The Mageia package to install is: {package}"
+msgstr ""
+"{tool} ne estas instalita. La instalenda pakaĵo de Mageia estas: {package}"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} did not start: permission was refused, or an error prevented it."
+msgstr "{tool} ne startis: la permeso estis rifuzita, aŭ eraro malhelpis tion."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid ""
+"{tool} stopped with an error (status {status}). To see the details, run this "
+"command in a terminal: {command}"
+msgstr ""
+"{tool} haltis pro eraro (kodo {status}). Por vidi la detalojn, rulu ĉi tiun "
+"komandon en terminalo: {command}"
+
 #: src/arcana/ui/application.py
 msgid ""
 "Arcana could not open its window. Check that Kirigami and qqc2-desktop-style "
@@ -36,14 +84,161 @@ msgid "Control Center"
 msgstr "Stircentro"
 
 #: src/arcana/ui/qml/Main.qml
-msgid "No tools yet"
-msgstr "Ankoraŭ neniuj iloj"
+msgid "Search"
+msgstr "Serĉi"
 
 #: src/arcana/ui/qml/Main.qml
-msgid ""
-"This early version only opens its window. The tools come with the next one."
+msgid "Categories"
+msgstr "Kategorioj"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Tools"
+msgstr "Iloj"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Nothing found"
+msgstr "Nenio trovita"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Try another word."
+msgstr "Provu alian vorton."
+
+#. The name of the category "software"
+#: src/arcana/data/catalog.toml
+msgid "Software"
+msgstr "Programaro"
+
+#. The name of the category "network"
+#: src/arcana/data/catalog.toml
+msgid "Network and security"
+msgstr "Reto kaj sekureco"
+
+#. The name of the category "system"
+#: src/arcana/data/catalog.toml
+msgid "System"
+msgstr "Sistemo"
+
+#. The name of the category "hardware"
+#: src/arcana/data/catalog.toml
+msgid "Hardware and disks"
+msgstr "Aparataro kaj diskoj"
+
+#. The name of the category "maintenance"
+#: src/arcana/data/catalog.toml
+msgid "Maintenance"
+msgstr "Prizorgado"
+
+#. The name of the entry "install-software"
+#: src/arcana/data/catalog.toml
+msgid "Install and remove software"
+msgstr "Instali kaj forigi programojn"
+
+#. The description of the entry "install-software"
+#: src/arcana/data/catalog.toml
+msgid "Find, add and remove applications."
+msgstr "Trovi, aldoni kaj forigi aplikaĵojn."
+
+#. The name of the entry "software-sources"
+#: src/arcana/data/catalog.toml
+msgid "Software sources"
+msgstr "Fontoj de programaro"
+
+#. The description of the entry "software-sources"
+#: src/arcana/data/catalog.toml
+msgid "Choose where software and updates come from."
+msgstr "Elekti, de kie venas la programoj kaj la ĝisdatigoj."
+
+#. The name of the entry "network-connections"
+#: src/arcana/data/catalog.toml
+msgid "Network connections"
+msgstr "Retaj konektoj"
+
+#. The description of the entry "network-connections"
+#: src/arcana/data/catalog.toml
+msgid "Set up Wi-Fi, wired and VPN connections."
+msgstr "Agordi la sendratajn, kablajn kaj VPN-konektojn."
+
+#. The name of the entry "firewall"
+#: src/arcana/data/catalog.toml
+msgid "Firewall"
+msgstr "Fajromuro"
+
+#. The description of the entry "firewall"
+#: src/arcana/data/catalog.toml
+msgid "Choose which services of this computer the network can reach."
+msgstr "Elekti, kiujn servojn de ĉi tiu komputilo la reto povas atingi."
+
+#. The name of the entry "date-time"
+#: src/arcana/data/catalog.toml
+msgid "Date and time"
+msgstr "Dato kaj horo"
+
+#. The description of the entry "date-time"
+#: src/arcana/data/catalog.toml
+msgid "Set the clock and the time zone."
+msgstr "Agordi la horloĝon kaj la horzonon."
+
+#. The name of the entry "services"
+#: src/arcana/data/catalog.toml
+msgid "System services"
+msgstr "Sistemaj servoj"
+
+#. The description of the entry "services"
+#: src/arcana/data/catalog.toml
+msgid "Start, stop and check the programs that run in the background."
+msgstr "Startigi, haltigi kaj kontroli la programojn, kiuj funkcias fone."
+
+#. The name of the entry "startup"
+#: src/arcana/data/catalog.toml
+msgid "Computer startup"
+msgstr "Starto de la komputilo"
+
+#. The description of the entry "startup"
+#: src/arcana/data/catalog.toml
+msgid "Choose the system that starts by default and how long the menu waits."
 msgstr ""
-"Ĉi tiu frua versio nur malfermas sian fenestron. La iloj venos kun la sekva."
+"Elekti la sistemon, kiu startas defaŭlte, kaj la atendotempon de la menuo."
+
+#. The name of the entry "hardware"
+#: src/arcana/data/catalog.toml
+msgid "Hardware"
+msgstr "Aparataro"
+
+#. The description of the entry "hardware"
+#: src/arcana/data/catalog.toml
+msgid "See the devices of this computer and set them up."
+msgstr "Vidi la aparatojn de ĉi tiu komputilo kaj agordi ilin."
+
+#. The name of the entry "disks"
+#: src/arcana/data/catalog.toml
+msgid "Disks and partitions"
+msgstr "Diskoj kaj subdiskoj"
+
+#. The description of the entry "disks"
+#: src/arcana/data/catalog.toml
+msgid "Create, resize and delete partitions."
+msgstr "Krei, regrandigi kaj forigi subdiskojn."
+
+#. The name of the entry "system-backups"
+#: src/arcana/data/catalog.toml
+msgid "System backups"
+msgstr "Savkopioj de la sistemo"
+
+#. The description of the entry "system-backups"
+#: src/arcana/data/catalog.toml
+msgid "Save the state of the system and go back to it after a problem."
+msgstr "Konservi la staton de la sistemo kaj reveni al ĝi post problemo."
+
+#. The name of the entry "free-space"
+#: src/arcana/data/catalog.toml
+msgid "Free up space"
+msgstr "Liberigi spacon"
+
+#. The description of the entry "free-space"
+#: src/arcana/data/catalog.toml
+msgid "Delete caches, temporary files and other files you do not need."
+msgstr ""
+"Forigi kaŝmemorojn, provizorajn dosierojn kaj aliajn nenecesajn dosierojn."
 
 #: packaging/io.github.vertours.Arcana.desktop.in
 msgid "Find and open the settings of Mageia"

@@ -31,9 +31,20 @@ bash scripts/checks/mageia.sh
 
 The RPM is then in `build/mageia/rpms`.
 
+## Add or replace a tool
+
+The tools are listed in `src/arcana/data/catalog.toml`. No code to change:
+
+1. Check the command and the Mageia package that holds it in the official Mageia 10 repositories, never from memory. The command must be in `/usr/bin`.
+2. Edit the catalog. The fields are explained in [ADR 0009](docs/adr/0009-catalog-schema-and-launch.md). A mistake gives an error with the entry and the field.
+3. Write the check, with its date, in `docs/INVENTORY.md`.
+4. Update the translations, as below.
+
+The tests never start a real tool: they use fake commands in a temporary folder.
+
 ## Change a visible text
 
-1. Write it in English, inside `qsTr()` in QML or `gettext()` in Python.
+1. Write it in English, inside `qsTr()` in QML, inside `gettext()` in Python, or in the catalog.
 2. Update the translation files:
 
    ```bash

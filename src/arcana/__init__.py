@@ -2,4 +2,4 @@
 """Arcana, an unofficial control center for Mageia."""
 
 # The only source of the version number: scripts/checks/check_versions.py compares the others with it.
-__version__ = "0.1.0"
+__version__ = "0.2.0"

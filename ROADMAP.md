@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-24)
 
-- Current milestone: M0 Foundation, finished on `milestone/m0-foundation`. Stop point: waiting for Raf's review and merge.
-- Next action: Raf follows "M0 review" in `docs/internal/STATE.md`, then merges. After that: M1, on a new branch.
+- Current milestone: M1 Thin launcher, finished on `milestone/m1-launcher`. Stop point asked by Raf: he tries it before M2.
+- Next action: Raf follows "M1 review" in `docs/internal/STATE.md`, then merges. After that: M2, on a new branch.
 - Blockers: none.
 <!-- RESUME:END -->
 

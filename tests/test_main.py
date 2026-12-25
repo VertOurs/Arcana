@@ -7,10 +7,13 @@ import gettext
 import sys
 import types
 from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 
 from arcana.__main__ import main
+from arcana.core import catalog
+from arcana.core.control_center import ControlCenter
 
 
 @pytest.fixture(autouse=True)
@@ -31,7 +34,8 @@ def test_refuses_to_start_as_root(
 def test_opens_the_window_as_an_ordinary_user(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[list[str]] = []
 
-    def run(argv: Sequence[str], translations: gettext.NullTranslations) -> int:
+    def run(argv: Sequence[str], translations: gettext.NullTranslations, center: ControlCenter) -> int:
+        assert center.categories()
         calls.append(list(argv))
         return 7
 
@@ -43,3 +47,17 @@ def test_opens_the_window_as_an_ordinary_user(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(sys, "argv", ["arcana"])
     assert main() == 7
     assert calls == [["arcana"]]
+
+
+def test_explains_a_broken_catalog(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    path = tmp_path / "broken.toml"
+    path.write_text("[[category]]\nid = 3\n", encoding="utf-8")
+    monkeypatch.setattr("os.geteuid", lambda: 1000)
+    monkeypatch.setattr("arcana.__main__.load_catalog", lambda: catalog.load_catalog(path))
+    monkeypatch.setitem(sys.modules, "arcana.ui", None)
+    assert main() == 1
+    error = capsys.readouterr().err
+    assert "could not read its list of tools" in error
+    assert 'broken.toml, category "3", field "id": must be a text' in error

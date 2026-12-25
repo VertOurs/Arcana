@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from arcana.core.catalog import Alternative, Catalog, CatalogError, Category, Entry, load_catalog
+
+VALID = """
+[[category]]
+id = "disks"
+name = "Disks"
+icon = "drive-harddisk"
+
+[[entry]]
+id = "partitions"
+category = "disks"
+name = "Partitions"
+description = "Create and resize partitions."
+icon = "drive-harddisk"
+
+[[entry.alternative]]
+tool = "Any Tool"
+command = ["any-tool", "--option", "with space"]
+package = "any-package"
+
+[[entry.alternative]]
+tool = "Desk Tool"
+command = ["desk-tool"]
+desktops = ["DESK", "OTHER"]
+"""
+
+
+def load(tmp_path: Path, text: str) -> Catalog:
+    path = tmp_path / "test.toml"
+    path.write_text(text, encoding="utf-8")
+    return load_catalog(path)
+
+
+def test_reads_every_field(tmp_path: Path) -> None:
+    alternatives = (
+        Alternative("Any Tool", ("any-tool", "--option", "with space"), "any-package", ()),
+        Alternative("Desk Tool", ("desk-tool",), None, ("DESK", "OTHER")),
+    )
+    entry = Entry(
+        "partitions", "disks", "Partitions", "Create and resize partitions.", "drive-harddisk", alternatives
+    )
+    assert load(tmp_path, VALID) == Catalog((Category("disks", "Disks", "drive-harddisk"),), (entry,))
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "expected"),
+    [
+        # Categories
+        ('id = "disks"\n', "", 'test.toml, category number 1, field "id": missing'),
+        ('id = "disks"', 'id = "My disks"', 'category "My disks", field "id": only small letters'),
+        ('name = "Disks"', "name = 3", 'test.toml, category "disks", field "name": must be a text'),
+        (
+            'name = "Disks"',
+            'name = "Disks"\ncolour = "red"',
+            'category "disks", field "colour": unknown field',
+        ),
+        ("[[category]]", "[category]", 'test.toml, field "category": must be written as [[category]] tables'),
+        ("[[category]]", 'title = "x"\n[[category]]', 'test.toml, field "title": unknown field'),
+        # Entries
+        ('id = "partitions"\n', "", 'test.toml, entry number 1, field "id": missing'),
+        ('category = "disks"', 'category = "disk"', 'field "category": there is no category "disk"'),
+        ('name = "Partitions"\n', "", 'test.toml, entry "partitions", field "name": missing'),
+        ('name = "Partitions"', 'name = ""', 'entry "partitions", field "name": must be a text'),
+        ('name = "Partitions"', 'name = " Partitions"', "without spaces around it"),
+        ('name = "Partitions"', 'nane = "Partitions"', 'entry "partitions", field "nane": unknown field'),
+        # Alternatives
+        ('tool = "Desk Tool"\n', "", 'entry "partitions", alternative 2, field "tool": missing'),
+        ('["desk-tool"]', '"desk-tool --option"', 'field "command": must be a list of texts, not empty'),
+        ('["desk-tool"]', "[]", 'field "command": must be a list of texts, not empty'),
+        ('["desk-tool"]', '["desk-tool", 3]', 'field "command": every item must be a text'),
+        ('["desk-tool"]', '["desk-tool --option"]', "the first item must be a command name"),
+        ('["desk-tool"]', '["/usr/bin/desk-tool"]', "the first item must be a command name"),
+        ('"any-package"', "false", 'alternative 1, field "package": must be a text'),
+        ('["DESK", "OTHER"]', '"DESK"', 'alternative 2, field "desktops": must be a list of texts'),
+        ("[[entry.alternative]]", "[[entry.alternatives]]", 'field "alternatives": unknown field'),
+        # File
+        ("[[category]]", "[[category]", "test.toml: not a valid TOML file: "),
+    ],
+)
+def test_names_the_place_of_a_mistake(tmp_path: Path, old: str, new: str, expected: str) -> None:
+    assert old in VALID
+    with pytest.raises(CatalogError) as caught:
+        load(tmp_path, VALID.replace(old, new))
+    assert expected in str(caught.value)
+
+
+def test_refuses_two_entries_with_the_same_id(tmp_path: Path) -> None:
+    entry = VALID[VALID.index("[[entry]]") :]
+    with pytest.raises(CatalogError, match=r'entry "partitions", field "id": already used'):
+        load(tmp_path, VALID + entry)
+
+
+def test_refuses_a_category_without_entry(tmp_path: Path) -> None:
+    with pytest.raises(CatalogError, match=r'category "empty": no entry uses it'):
+        load(tmp_path, VALID + '[[category]]\nid = "empty"\nname = "Empty"\nicon = "folder"\n')
+
+
+def test_refuses_an_empty_file(tmp_path: Path) -> None:
+    with pytest.raises(CatalogError, match=r'test.toml, field "category": missing'):
+        load(tmp_path, "")
+
+
+def test_explains_a_missing_file(tmp_path: Path) -> None:
+    with pytest.raises(CatalogError, match=r"absent.toml: cannot be read: "):
+        load_catalog(tmp_path / "absent.toml")
+
+
+def test_explains_a_file_that_is_not_utf_8(tmp_path: Path) -> None:
+    path = tmp_path / "test.toml"
+    path.write_bytes(b"\xff")
+    with pytest.raises(CatalogError, match=r"test.toml: not a valid TOML file: "):
+        load_catalog(path)

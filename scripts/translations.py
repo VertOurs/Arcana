@@ -11,8 +11,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +24,7 @@ APP_ID = "io.github.vertours.Arcana"
 DESKTOP = f"packaging/{APP_ID}.desktop.in"
 DESKTOP_KEYS = ("GenericName", "Comment", "Keywords")
 METAINFO = f"packaging/{APP_ID}.metainfo.xml.in"
+CATALOG = "src/arcana/data/catalog.toml"
 
 HEADER = r"""# Translations of Arcana.
 # SPDX-FileCopyrightText: The Arcana authors
@@ -76,12 +79,28 @@ def extract(language: str | None, files: list[str], *options: str) -> str:
     )
 
 
+def extract_catalog() -> str:
+    """Extract the names and the descriptions of the catalog: xgettext does not read TOML."""
+    content = tomllib.loads((ROOT / CATALOG).read_text(encoding="utf-8"))
+    texts = [
+        # In a PO file, texts are written between quotes with the same escapes as in JSON.
+        f'#. The {field} of the {kind} "{table["id"]}"\n'
+        f'#: {CATALOG}\nmsgid {json.dumps(table[field], ensure_ascii=False)}\nmsgstr ""\n'
+        for kind in ("category", "entry")
+        for table in content[kind]
+        for field in ("name", "description")
+        if field in table
+    ]
+    return "\n".join(texts)
+
+
 def write_pot(target: Path) -> None:
     """Extract every text to translate."""
     parts = [
         extract("Python", sources("src", "*.py"), "--keyword=pgettext:1c,2"),
         # The syntax of the calls in QML is the one of JavaScript.
         extract("JavaScript", sources("src", "*.qml"), "--keyword=qsTr:1,1t", "--keyword=qsTr:1,2c,2t"),
+        extract_catalog(),
         extract("Desktop", [DESKTOP], *(f"--keyword={key}" for key in ("", *DESKTOP_KEYS))),
         extract(None, [METAINFO]),
     ]

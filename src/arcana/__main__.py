@@ -3,9 +3,13 @@
 
 from __future__ import annotations
 
+import os
 import sys
 
 from arcana.core import i18n, privileges
+from arcana.core.catalog import CatalogError, load_catalog
+from arcana.core.control_center import ControlCenter
+from arcana.core.selection import current_desktops
 
 
 def main() -> int:
@@ -18,10 +22,16 @@ def main() -> int:
         )
         print(message, file=sys.stderr)
         return 1
+    try:
+        catalog = load_catalog()
+    except CatalogError as error:
+        print(translations.gettext("Arcana could not read its list of tools:"), error, file=sys.stderr)
+        return 1
+    control_center = ControlCenter(catalog, translations, current_desktops(os.environ))
     # Imported here so that no Qt code ever runs as root.
     from arcana.ui import application
 
-    return application.run(sys.argv, translations)
+    return application.run(sys.argv, translations, control_center)
 
 
 if __name__ == "__main__":

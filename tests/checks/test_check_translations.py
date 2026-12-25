@@ -42,7 +42,7 @@ def test_reports_a_text_added_to_the_sources(project: Path) -> None:
     [
         ('msgstr "Centre de contrôle"', 'msgstr ""', "untranslated: Control Center"),
         ('msgid "Control Center"', '#, fuzzy\nmsgid "Control Center"', "uncertain (fuzzy): Control Center"),
-        ('msgid "No tools yet"', 'msgid "Old text"', "differs from arcana.pot: Old text"),
+        ('msgid "Nothing found"', 'msgid "Old text"', "differs from arcana.pot: Old text"),
         ('msgstr "Centre de contrôle"', "msgstr Centre", "fr.po"),
     ],
 )

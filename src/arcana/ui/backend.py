@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Bridge between the QML files and the core."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
+
+from arcana.core.control_center import ControlCenter
+
+# Time between two looks at the open tools, in milliseconds (ADR 0009).
+INTERVAL = 1000
+
+
+class Backend(QObject):
+    """What the QML files may ask. The answers are plain lists and dictionaries."""
+
+    # A tool stopped with an error: the text to display.
+    toolFailed = Signal(str)
+
+    def __init__(self, control_center: ControlCenter, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._control_center = control_center
+        self._timer = QTimer(self)
+        self._timer.setInterval(INTERVAL)
+        self._timer.timeout.connect(self._look_at_tools)
+
+    @Slot(result=list)
+    def categories(self) -> list[dict[str, str]]:
+        return [asdict(category) for category in self._control_center.categories()]
+
+    @Slot(str, result=list)
+    def entries(self, category_id: str) -> list[dict[str, str]]:
+        return [asdict(item) for item in self._control_center.entries(category_id)]
+
+    @Slot(str, result=list)
+    def search(self, query: str) -> list[dict[str, str]]:
+        return [asdict(item) for item in self._control_center.search(query)]
+
+    @Slot(str, result=dict)
+    def open(self, entry_id: str) -> dict[str, object]:
+        answer = asdict(self._control_center.open(entry_id))
+        if self._control_center.is_waiting:
+            self._timer.start()
+        return answer
+
+    def _look_at_tools(self) -> None:
+        for message in self._control_center.errors():
+            self.toolFailed.emit(message)
+        if not self._control_center.is_waiting:
+            self._timer.stop()

@@ -17,6 +17,51 @@ msgid ""
 "opens ask for the administrator password themselves."
 msgstr ""
 
+#: src/arcana/__main__.py
+msgid "Arcana could not read its list of tools:"
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} could not start. Reason given by the system: {reason}"
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "Opening {tool}..."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+msgid "Not installed"
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "Not installed (Mageia package: {package})"
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} is not installed."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} is not installed. The Mageia package to install is: {package}"
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} did not start: permission was refused, or an error prevented it."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid ""
+"{tool} stopped with an error (status {status}). To see the details, run this "
+"command in a terminal: {command}"
+msgstr ""
+
 #: src/arcana/ui/application.py
 msgid ""
 "Arcana could not open its window. Check that Kirigami and qqc2-desktop-style "
@@ -28,12 +73,158 @@ msgid "Control Center"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
-msgid "No tools yet"
+msgid "Search"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
-msgid ""
-"This early version only opens its window. The tools come with the next one."
+msgid "Categories"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Tools"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Nothing found"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Try another word."
+msgstr ""
+
+#. The name of the category "software"
+#: src/arcana/data/catalog.toml
+msgid "Software"
+msgstr ""
+
+#. The name of the category "network"
+#: src/arcana/data/catalog.toml
+msgid "Network and security"
+msgstr ""
+
+#. The name of the category "system"
+#: src/arcana/data/catalog.toml
+msgid "System"
+msgstr ""
+
+#. The name of the category "hardware"
+#: src/arcana/data/catalog.toml
+msgid "Hardware and disks"
+msgstr ""
+
+#. The name of the category "maintenance"
+#: src/arcana/data/catalog.toml
+msgid "Maintenance"
+msgstr ""
+
+#. The name of the entry "install-software"
+#: src/arcana/data/catalog.toml
+msgid "Install and remove software"
+msgstr ""
+
+#. The description of the entry "install-software"
+#: src/arcana/data/catalog.toml
+msgid "Find, add and remove applications."
+msgstr ""
+
+#. The name of the entry "software-sources"
+#: src/arcana/data/catalog.toml
+msgid "Software sources"
+msgstr ""
+
+#. The description of the entry "software-sources"
+#: src/arcana/data/catalog.toml
+msgid "Choose where software and updates come from."
+msgstr ""
+
+#. The name of the entry "network-connections"
+#: src/arcana/data/catalog.toml
+msgid "Network connections"
+msgstr ""
+
+#. The description of the entry "network-connections"
+#: src/arcana/data/catalog.toml
+msgid "Set up Wi-Fi, wired and VPN connections."
+msgstr ""
+
+#. The name of the entry "firewall"
+#: src/arcana/data/catalog.toml
+msgid "Firewall"
+msgstr ""
+
+#. The description of the entry "firewall"
+#: src/arcana/data/catalog.toml
+msgid "Choose which services of this computer the network can reach."
+msgstr ""
+
+#. The name of the entry "date-time"
+#: src/arcana/data/catalog.toml
+msgid "Date and time"
+msgstr ""
+
+#. The description of the entry "date-time"
+#: src/arcana/data/catalog.toml
+msgid "Set the clock and the time zone."
+msgstr ""
+
+#. The name of the entry "services"
+#: src/arcana/data/catalog.toml
+msgid "System services"
+msgstr ""
+
+#. The description of the entry "services"
+#: src/arcana/data/catalog.toml
+msgid "Start, stop and check the programs that run in the background."
+msgstr ""
+
+#. The name of the entry "startup"
+#: src/arcana/data/catalog.toml
+msgid "Computer startup"
+msgstr ""
+
+#. The description of the entry "startup"
+#: src/arcana/data/catalog.toml
+msgid "Choose the system that starts by default and how long the menu waits."
+msgstr ""
+
+#. The name of the entry "hardware"
+#: src/arcana/data/catalog.toml
+msgid "Hardware"
+msgstr ""
+
+#. The description of the entry "hardware"
+#: src/arcana/data/catalog.toml
+msgid "See the devices of this computer and set them up."
+msgstr ""
+
+#. The name of the entry "disks"
+#: src/arcana/data/catalog.toml
+msgid "Disks and partitions"
+msgstr ""
+
+#. The description of the entry "disks"
+#: src/arcana/data/catalog.toml
+msgid "Create, resize and delete partitions."
+msgstr ""
+
+#. The name of the entry "system-backups"
+#: src/arcana/data/catalog.toml
+msgid "System backups"
+msgstr ""
+
+#. The description of the entry "system-backups"
+#: src/arcana/data/catalog.toml
+msgid "Save the state of the system and go back to it after a problem."
+msgstr ""
+
+#. The name of the entry "free-space"
+#: src/arcana/data/catalog.toml
+msgid "Free up space"
+msgstr ""
+
+#. The description of the entry "free-space"
+#: src/arcana/data/catalog.toml
+msgid "Delete caches, temporary files and other files you do not need."
 msgstr ""
 
 #: packaging/io.github.vertours.Arcana.desktop.in
