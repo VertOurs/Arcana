@@ -82,6 +82,10 @@ msgid "Search"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
+msgid "Install"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
 msgid "Categories"
 msgstr ""
 

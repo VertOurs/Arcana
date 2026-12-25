@@ -3,7 +3,7 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-25)
 
-- Current work: M2, branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Done: A (lessons of the first run of the acceptance test), B (a tool that is there but cannot be used), C (keywords). Next: D to F of the plan in `docs/internal/STATE.md`.
+- Current work: M2, branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Done: A (lessons of the first run of the acceptance test), B (a tool that is there but cannot be used), C (keywords), D (button "Install"). Next: E and F of the plan in `docs/internal/STATE.md`.
 - Next action (VertOurs): none until the pull request of M2 is open.
 - Blockers: none.
 <!-- RESUME:END -->

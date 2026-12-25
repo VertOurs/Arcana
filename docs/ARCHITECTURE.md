@@ -25,6 +25,8 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 3. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
 4. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification; the rules are in ADR 0009.
 
+When no tool of the entry is installed, the message has a button "Install" if one of the installers of the catalog can bring it. The installer starts like any other tool. The window reads its list again when a tool ends and when it becomes active again.
+
 The search (`core/search.py`) compares the translated names, keywords and descriptions, in this order of importance (`core/control_center.py`, ADR 0009).
 
 ## Rules for QML files
@@ -67,7 +69,7 @@ The only source is `__version__` in `src/arcana/__init__.py`. `scripts/checks/ch
 
 ## Package
 
-The tools of the catalog are not dependencies of the package: Arcana shows which ones are missing.
+The tools of the catalog are not dependencies of the package: Arcana shows which ones are missing. dnfdragora, which installs them, is recommended and not required (`docs/DEPENDENCIES.md`). Emporium is not in the repositories of Mageia, so the package does not name it.
 
 `packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint gives no error. Its warnings, and why they stay:
 

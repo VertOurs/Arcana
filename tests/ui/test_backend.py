@@ -25,7 +25,11 @@ class FakeCenter(ControlCenter):
 
     def open(self, entry_id: str) -> Answer:
         self.waiting = entry_id == "installed"
-        return Answer(self.waiting, entry_id)
+        return Answer(self.waiting, entry_id, not self.waiting)
+
+    def install(self, entry_id: str) -> Answer:
+        self.waiting = True
+        return Answer(True, f"installing {entry_id}")
 
     @property
     def is_waiting(self) -> bool:
@@ -63,9 +67,9 @@ def wait_until(condition: Callable[[], bool]) -> None:
 
 def test_the_timer_runs_only_while_a_tool_is_open(bridge: Backend, center: FakeCenter) -> None:
     assert not is_running(bridge)
-    assert bridge.open("missing") == {"started": False, "message": "missing"}
+    assert bridge.open("missing") == {"started": False, "message": "missing", "can_install": True}
     assert not is_running(bridge)
-    assert bridge.open("installed") == {"started": True, "message": "installed"}
+    assert bridge.open("installed") == {"started": True, "message": "installed", "can_install": False}
     assert is_running(bridge)
     # Still running after a look at a tool that is still open.
     looked: list[str] = []
@@ -87,3 +91,19 @@ def test_tells_an_error_from_a_tool_that_did_not_open(bridge: Backend, center: F
     center.waiting = False
     wait_until(lambda: not is_running(bridge))
     assert (failed, not_opened) == (["error"], ["closed"])
+
+
+def test_looks_at_the_installer_until_it_ends(bridge: Backend, center: FakeCenter) -> None:
+    said: list[str] = []
+    ended: list[bool] = []
+    for signal in (bridge.toolFailed, bridge.toolNotOpened):
+        signal.connect(said.append)
+    bridge.toolEnded.connect(lambda: ended.append(is_running(bridge)))
+    assert bridge.install("tool") == {"started": True, "message": "installing tool", "can_install": False}
+    assert is_running(bridge)
+    # A normal end: nothing to say, but the list may have changed.
+    center.ended = (Ending(False, ""),)
+    center.waiting = False
+    wait_until(lambda: not is_running(bridge))
+    assert said == []
+    assert ended == [True]

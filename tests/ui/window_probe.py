@@ -8,6 +8,7 @@ A step is one of:
 * a text to type ("type:disk");
 * "click:TEXT", which clicks on the line or on the button that has this text;
 * "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
+* "wait-end", which waits until every tool has ended, 10 seconds at most;
 * "look", which does nothing: only the state is printed;
 * "stdin", always the last one: the next steps come from the standard input, one line for each. The
   caller waits for the state before it sends the next step. The window closes at the end of the input.
@@ -124,7 +125,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
     def play(self) -> None:
         window = self.window()
         state = self.state(window)
-        if self.steps and self.steps[0].startswith("wait:") and self.must_wait(state):
+        if self.steps and self.steps[0].startswith("wait") and self.must_wait(state):
             QTimer.singleShot(DELAY, self.play)
             return
         print(json.dumps(state), flush=True)
@@ -152,10 +153,11 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         return next(window for window in self.topLevelWindows() if isinstance(window, QQuickWindow))
 
     def must_wait(self, state: dict[str, object]) -> bool:
-        """Tell whether the text of the step is still missing. Too late, the test shows what is there."""
+        """Tell whether what the step waits for is still missing. Too late, the test shows what is there."""
         self.waiting_since = self.waiting_since or time.monotonic()
         said = f"{state['message']}\n{state['notifications']}"
-        missing = self.steps[0].removeprefix("wait:") not in said
+        step = self.steps[0]
+        missing = state["watching"] if step == "wait-end" else step.removeprefix("wait:") not in said
         if missing and time.monotonic() - self.waiting_since < PATIENCE:
             return True
         self.waiting_since = None
@@ -178,7 +180,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             return
         if step.startswith("type:"):
             keys = [(Qt.Key.Key_unknown, character) for character in step.removeprefix("type:")]
-        elif step == "look" or step.startswith("wait:"):
+        elif step == "look" or step.startswith("wait"):
             keys = []
         else:
             keys = [(Qt.Key[f"Key_{step}"], "")]
@@ -202,6 +204,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             if str(item.metaObject().className()).startswith("PassiveNotificationsManager")
             for text in texts(item)
         ]
+        buttons = [part for part in descendants(message) if part.inherits("QQuickAbstractButton")]
         entries = child("entryList").property("model")
         tools = lines(child("entryList"))
         in_lines = [text for line in tools for text in cast(list[str], line["texts"])]
@@ -212,10 +215,14 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "search": child("searchField").property("text"),
             "entries": [entry["id"] for entry in entries],
             "current": child("entryList").property("currentIndex"),
+            "place": child("entryList").property("contentY"),
             # Whether Arcana still watches an open tool.
             "watching": watch.isActive(),
             "ended": ENDED,
             "message": message.property("text") if message.property("visible") else "",
+            # The buttons of the message: their name for a screen reader, and whether they have the keyboard.
+            "buttons": [[*for_screen_reader(button)[:1], role(button)] for button in buttons],
+            "button": next((for_screen_reader(item)[0] for item in buttons if item.hasActiveFocus()), ""),
             "notifications": notifications,
             "categories": lines(child("categoryList")),
             "tools": tools,

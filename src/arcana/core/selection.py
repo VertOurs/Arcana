@@ -4,10 +4,10 @@
 from __future__ import annotations
 
 import shutil
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
-from arcana.core.catalog import Alternative, Entry
+from arcana.core.catalog import Alternative, Entry, Installer
 
 # Where the files of the system are. Another folder in the tests.
 ROOT = Path("/")
@@ -53,3 +53,17 @@ def suggest(entry: Entry, desktops: Sequence[str]) -> Alternative:
     """The tool to name when nothing is installed: the best one that a Mageia package brings."""
     tools = by_preference(entry, desktops)
     return next(filter(is_installable, tools), tools[0])
+
+
+def installation(installers: Iterable[Installer], missing: Alternative) -> Alternative | None:
+    """What to start to install a missing tool: the first installer that is there and knows it."""
+    if not is_installable(missing):
+        return None
+    for installer in installers:
+        name = {"package": missing.package, "appstream": missing.appstream}[installer.name]
+        if name:
+            command = tuple(item.replace(f"{{{installer.name}}}", name) for item in installer.command)
+            tool = Alternative(installer.tool, command)
+            if is_installed(tool):
+                return tool
+    return None

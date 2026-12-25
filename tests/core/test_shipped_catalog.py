@@ -12,7 +12,7 @@ from arcana.core.catalog import Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
 from arcana.core.search import simplify
-from arcana.core.selection import choose, suggest
+from arcana.core.selection import choose, installation, suggest
 
 CATALOG = load_catalog()
 # Values of XDG_CURRENT_DESKTOP on Mageia 10 (docs/INVENTORY.md, "Desktop names").
@@ -166,6 +166,34 @@ def test_names_the_package_of_a_missing_tool(desktop: str, disks: str) -> None:
     assert packages["disks"] == disks
     # Emporium has no Mageia package: the entry names the tool that has one.
     assert packages["install-software"] == packages["software-sources"] == "rpmdrake"
+
+
+def test_only_these_tools_go_through_emporium() -> None:
+    """Emporium prefers Flatpak: a tool that is on Flathub must not be here (ADR 0009, "Missing tool")."""
+    names = {tool.package: tool.appstream for entry in CATALOG.entries for tool in entry.alternatives}
+    # As written in the AppStream data of Mageia 10 (core), read on 2026-12-25.
+    assert {package: name for package, name in names.items() if name} == {
+        "timeshift": "com.linuxmint.timeshift",
+        "gparted": "gparted.desktop",
+        "partitionmanager": "org.kde.partitionmanager.desktop",
+        "gnome-disk-utility": "org.gnome.DiskUtility.desktop",
+    }
+
+
+def test_emporium_then_dnfdragora_install_a_missing_tool(install: Callable[..., Path]) -> None:
+    def installers(entry_id: str) -> tuple[str, ...] | None:
+        entry = next(entry for entry in CATALOG.entries if entry.id == entry_id)
+        tool = installation(CATALOG.installers, suggest(entry, ["KDE"]))
+        return tool.command if tool else None
+
+    assert installers("disks") is None
+    install("dnfdragora")
+    assert installers("disks") == ("dnfdragora", "--install", "partitionmanager")
+    install("emporium")
+    # One colon, no "//": the name would become a host name, in small letters.
+    page = "appstream:org.kde.partitionmanager.desktop"
+    assert installers("disks") == ("emporium", "--application", page)
+    assert installers("free-space") == ("dnfdragora", "--install", "bleachbit")
 
 
 @pytest.mark.parametrize(

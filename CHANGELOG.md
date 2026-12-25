@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Eleven entries in five categories. Each one opens an existing tool: the one of the desktop on Plasma and GNOME when there is one, a neutral tool elsewhere.
 - Search by name, everyday words ("wifi", "clean", "diskdrake") and description, in the language of the user, without regard to capital letters and accents. The whole window works with the keyboard.
 - A tool that is not installed stays visible, with the name of its Mageia package.
+- A button "Install" for a missing tool. It opens the page of the application in Emporium, or dnfdragora with the package. The entry is up to date as soon as the tool is installed.
 - A message when a tool cannot start or stops with an error. When the user closes the password window, only a short notification.
 - English, French and Esperanto.
 - An RPM package for Mageia 10, with a menu entry.

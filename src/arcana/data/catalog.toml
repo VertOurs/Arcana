@@ -10,6 +10,19 @@
 # In each entry, the neutral tools come first and the ones tied to a desktop ("desktops") last.
 # After a change of a name, a description or keywords: python3 scripts/translations.py update
 
+# "appstream": the name of the tool for Emporium. Only for a tool that is not on Flathub: Emporium
+# could install that version, which adds no command (ADR 0009, "Missing tool").
+
+# What installs a missing tool: the first one that is installed and knows the tool.
+
+[[installer]]
+tool = "Emporium"
+command = ["emporium", "--application", "appstream:{appstream}"]
+
+[[installer]]
+tool = "dnfdragora"
+command = ["dnfdragora", "--install", "{package}"]
+
 [[category]]
 id = "software"
 name = "Software"
@@ -207,17 +220,20 @@ icon = "drive-harddisk"
 tool = "GParted"
 command = ["gparted"]
 package = "gparted"
+appstream = "gparted.desktop"
 
 [[entry.alternative]]
 tool = "KDE Partition Manager"
 command = ["partitionmanager"]
 package = "partitionmanager"
+appstream = "org.kde.partitionmanager.desktop"
 desktops = ["KDE"]
 
 [[entry.alternative]]
 tool = "GNOME Disks"
 command = ["gnome-disks"]
 package = "gnome-disk-utility"
+appstream = "org.gnome.DiskUtility.desktop"
 desktops = ["GNOME"]
 
 # Maintenance
@@ -234,6 +250,7 @@ icon = "document-open-recent"
 tool = "Timeshift"
 command = ["timeshift-launcher"]
 package = "timeshift"
+appstream = "com.linuxmint.timeshift"
 
 [[entry]]
 id = "free-space"

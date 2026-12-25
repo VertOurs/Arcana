@@ -15,10 +15,16 @@ IDENTIFIER = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 # A command name, found in the PATH: no folder, no argument.
 COMMAND_NAME = re.compile(r"[^\s/]+")
 
-ROOT_FIELDS = ("category", "entry")
+# What Arcana writes in the command of an installer: the name of a field of an alternative.
+PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
+
+ROOT_FIELDS = ("installer", "category", "entry")
+INSTALLER_FIELDS = ("tool", "command")
 CATEGORY_FIELDS = ("id", "name", "icon")
 ENTRY_FIELDS = ("id", "category", "name", "description", "keywords", "icon", "alternative")
-ALTERNATIVE_FIELDS = ("tool", "command", "needs", "package", "desktops")
+ALTERNATIVE_FIELDS = ("tool", "command", "needs", "package", "appstream", "desktops")
+# The fields that name a tool for an installer.
+NAMES = ("package", "appstream")
 
 
 class CatalogError(Exception):
@@ -35,6 +41,17 @@ class Category:
 
 
 @dataclass(frozen=True)
+class Installer:
+    """A graphical tool that installs the others."""
+
+    tool: str
+    # One item holds "{package}" or "{appstream}", replaced by what the catalog says of the missing tool.
+    command: tuple[str, ...]
+    # The field that its command holds.
+    name: str
+
+
+@dataclass(frozen=True)
 class Alternative:
     """A tool that can do the work of an entry."""
 
@@ -44,6 +61,8 @@ class Alternative:
     desktops: tuple[str, ...] = ()
     # Files or folders without which the command opens nothing useful. "*" stands for any letters.
     needs: tuple[str, ...] = ()
+    # Its name in the AppStream data of Mageia, only when the installer cannot take another version for it.
+    appstream: str | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +83,7 @@ class Entry:
 class Catalog:
     categories: tuple[Category, ...]
     entries: tuple[Entry, ...]
+    installers: tuple[Installer, ...] = ()
 
 
 class _Table:
@@ -124,10 +144,23 @@ def _place(parent: str, kind: str, number: int, values: dict[str, object]) -> st
     return f'{parent}, {kind} "{identifier}"' if identifier else f"{parent}, {kind} number {number}"
 
 
-def _alternative(table: _Table) -> Alternative:
+def _command(table: _Table) -> tuple[str, ...]:
     command = table.texts("command")
     if not COMMAND_NAME.fullmatch(command[0]):
         raise table.error("command", "the first item must be a command name, without folder or arguments")
+    return command
+
+
+def _installer(table: _Table) -> Installer:
+    command = _command(table)
+    names = PLACEHOLDER.findall(" ".join(command[1:]))
+    if len(names) != 1 or names[0] not in NAMES:
+        raise table.error("command", 'its arguments must hold "{package}" or "{appstream}", once')
+    return Installer(table.text("tool"), command, names[0])
+
+
+def _alternative(table: _Table) -> Alternative:
+    command = _command(table)
     needs = table.texts("needs") if "needs" in table.values else ()
     if not all(path.startswith("/") for path in needs):
         raise table.error("needs", 'every item must be a full path, which starts with "/"')
@@ -137,6 +170,7 @@ def _alternative(table: _Table) -> Alternative:
         package=table.text("package") if "package" in table.values else None,
         desktops=table.texts("desktops") if "desktops" in table.values else (),
         needs=needs,
+        appstream=table.text("appstream") if "appstream" in table.values else None,
     )
 
 
@@ -171,6 +205,13 @@ def load_catalog(path: Path = CATALOG) -> Catalog:
         raise CatalogError(f"{file}: not a valid TOML file: {error}") from error
 
     root = _Table(file, content, ROOT_FIELDS)
+    installers = [
+        _installer(_Table(_place(file, "installer", number, values), values, INSTALLER_FIELDS))
+        for number, values in enumerate(
+            root.tables("installer") if "installer" in root.values else [], start=1
+        )
+    ]
+
     categories: dict[str, Category] = {}
     for number, values in enumerate(root.tables("category"), start=1):
         table = _Table(_place(file, "category", number, values), values, CATEGORY_FIELDS)
@@ -187,4 +228,4 @@ def load_catalog(path: Path = CATALOG) -> Catalog:
     for identifier in categories:
         if identifier not in used:
             raise CatalogError(f'{file}, category "{identifier}": no entry uses it')
-    return Catalog(tuple(categories.values()), tuple(entries.values()))
+    return Catalog(tuple(categories.values()), tuple(entries.values()), tuple(installers))

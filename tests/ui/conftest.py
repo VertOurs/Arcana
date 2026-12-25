@@ -29,6 +29,9 @@ for (const window of workspace.stackingOrder.filter(window => String(window.reso
     window.closeWindow();
 }
 """
+FOCUS = """
+workspace.activeWindow = workspace.stackingOrder.find(window => String(window.resourceClass) === "%s");
+"""
 
 
 @pytest.fixture
@@ -88,6 +91,9 @@ class Desktop:
         self.root.mkdir()
         self.root.joinpath("usr").symlink_to("/usr")
         self.environment["ARCANA_TEST_ROOT"] = str(self.root)
+        self.commands = folder / "commands"
+        self.commands.mkdir()
+        self.environment["PATH"] = f"{self.commands}:{os.environ['PATH']}"
         self.scripts = 0
         self.log = folder / "kwin.log"
         self.bus = subprocess.Popen(
@@ -128,6 +134,10 @@ class Desktop:
     def run_network_manager(self) -> None:
         """Let NetworkManager look as if it was running. The catalog looks for this folder."""
         self.root.joinpath("sys/fs/cgroup/system.slice/NetworkManager.service").mkdir(parents=True)
+
+    def add_command(self, name: str) -> None:
+        """Install a command that does nothing."""
+        self.commands.joinpath(name).symlink_to("/usr/bin/true")
 
     def is_ready(self) -> bool:
         assert self.kwin.poll() is None, self.log.read_text(encoding="utf-8")
@@ -178,6 +188,10 @@ class Desktop:
     def close_active(self) -> None:
         """Close the front window, as Alt+F4 does."""
         self.run_script("workspace.activeWindow.closeWindow();")
+
+    def focus(self, name: str) -> None:
+        """Bring the window of a program to the front, as a click on it does."""
+        self.run_script(FOCUS % name)
 
     def close(self, name: str, is_over: Callable[[], bool]) -> None:
         """Close the windows of a program as their close button does, until the program is over.

@@ -108,6 +108,19 @@ def test_opens_a_tool_and_takes_over_when_it_closes(
     assert "qml" not in errors.lower(), errors
 
 
+def test_shows_what_was_installed_in_another_window(desktop: Desktop, arcana: Arcana) -> None:
+    """Emporium already open: the command of Arcana ends at once, and nothing tells when it installs."""
+    open_tool(desktop, arcana, "date and time", "date-time", "kdesystemsettings")
+    # With the mouse, and the other window still in front.
+    state = arcana.press("click:Software")
+    assert "Not installed" in str(state["tools"][0])
+    desktop.add_command("drakrpm")
+    assert "Not installed" in str(arcana.press("look")["tools"][0])
+    desktop.focus(APPLICATION_ID)
+    desktop.wait_until("the new list", lambda: "Not installed" not in str(arcana.press("look")["tools"][0]))
+    desktop.close("kdesystemsettings", lambda: not arcana.press("look")["watching"])
+
+
 def test_a_tool_stays_open_when_arcana_closes(desktop: Desktop, arcana: Arcana) -> None:
     window = "kdesystemsettings"
     open_tool(desktop, arcana, "date and time", "date-time", window)

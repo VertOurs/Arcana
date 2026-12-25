@@ -21,6 +21,14 @@ Everything the application needs at run time. The spec file `packaging/arcana.sp
 | kirigami | 6.22.0-1 | core/release | Interface components (ADR 0007) |
 | qqc2-desktop-style | 6.22.0-1 | core/release | The `org.kde.desktop` style outside Plasma |
 
+Recommended (`Recommends`), so that dnf installs it when it can, and Arcana works without it:
+
+| Package | Version | Repository | Why |
+|---|---|---|---|
+| dnfdragora | 2.99.7-1 | core/updates | The button "Install" (ADR 0009, "Missing tool"). GPL-3.0-or-later (RPM tag): a separate program that Arcana starts, not linked. Checked on 2026-12-25 |
+
+dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file names neither: dnfdragora-qt supplements dnfdragora as soon as Qt 6 is installed, and Arcana needs Qt 6. On a bare Mageia 10, `dnf --assumeno install` of our RPM chooses dnfdragora-qt (checked on 2026-12-25). Emporium is not in the Mageia repositories, so the spec file does not name it.
+
 ### Traps
 
 - The Mageia packages of PySide6 do not ask for what they import: `python3-pyside6-qml` works only with `-network`, `python3-pyside6-quick` only with `-opengl`, and nothing pulls `qtdeclarative6`. Without them Arcana does not start, so our spec file asks for them.

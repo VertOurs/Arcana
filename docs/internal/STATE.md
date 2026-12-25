@@ -105,7 +105,7 @@ Branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Goal: every entry decided 
 - [x] A. What the first run taught: classes of the windows, Esperanto really installed and really checked, cause of the firewall in the report (`scripts/acceptance/`, `tests/acceptance/`, `tests/ui/test_scenarios.py`).
 - [x] B. A tool that is there but cannot be used: field `needs` of the catalog, network without NetworkManager (`core/catalog.py`, `core/selection.py`; `tests/core/`, `tests/ui/`).
 - [x] C. Search with everyday words: translated keywords (`core/control_center.py`, `scripts/translations.py`, `po/`; `tests/core/`).
-- [ ] D. Button "Install": Emporium, otherwise dnfdragora.
+- [x] D. Button "Install": Emporium, otherwise dnfdragora (`core/selection.py`, `core/control_center.py`, `ui/backend.py`, `Main.qml`, catalog; `tests/core/`, `tests/ui/`).
 - [ ] E. The entries of `docs/INVENTORY.md`, checked on six desktops.
 - [ ] F. The acceptance test follows the catalog, and new real tools in the CI.
 
@@ -119,7 +119,6 @@ None.
 - ADR 0006 (translations), ADR 0008 (the two CI jobs) and ADR 0009 (catalog schema, missing tools, launch errors): accept or change.
 - "Control Center" in Esperanto: "Stircentro" or a word in "-Regejo".
 - `docs/internal/PROPOSALS.md`, number 2: start the RPM alone with the theme of Plasma too (locked file).
-- A missing tool: which graphical tool installs it (open question of `docs/SPEC.md`)? M1 only gives the name of the package.
 
 ## Notes for later
 

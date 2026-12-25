@@ -341,6 +341,68 @@ def test_the_message_has_a_close_button(locale_dir: Path, tools: Path) -> None:
     assert closed["message"] == ""
 
 
+def add_installer(tools: Path, name: str, *installs: str) -> Path:
+    """Add a fake dnfdragora or Emporium that installs tools, and return the file with its arguments."""
+    arguments = tools.parent / f"{name}.arguments"
+    adds = [f"echo '#!/bin/sh' > '{tools / tool}'; /bin/chmod +x '{tools / tool}'" for tool in installs]
+    add_tool(tools, name, "\n".join([f"echo \"$@\" > '{arguments}'", *adds]))
+    return arguments
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_no_install_button_without_an_installer(locale_dir: Path, tools: Path) -> None:
+    state = states(locale_dir, tools, "en", "click:Software sources")[-1]
+    assert [name for name, _ in cast(list[list[str]], state["buttons"])] == ["Close"]
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize(
+    ("installer", "arguments"),
+    [
+        ("dnfdragora", "--install partitionmanager"),
+        ("emporium", "--application appstream:org.kde.partitionmanager.desktop"),
+    ],
+)
+def test_installs_a_missing_tool_with_the_keyboard(
+    locale_dir: Path, tools: Path, installer: str, arguments: str
+) -> None:
+    said = add_installer(tools, installer, "partitionmanager")
+    steps = ("type:partition", "Return", "Tab", "Tab", "Space", "wait-end", "Return")
+    _, searched, missing, _, reached, started, installed, opened = states(locale_dir, tools, "fr", *steps)
+    assert "Pas installé" in str(lines(searched, "tools")[0]["texts"])
+    # The cursor stays in the search field. Tab goes to its button "Clear search", then to "Install".
+    assert (missing["focus"], missing["button"]) == ("searchField", "")
+    assert ["Installer", "Button"] in cast(list[list[str]], missing["buttons"])
+    assert reached["button"] == "Installer"
+    # The button goes away: the keyboard is on the entry.
+    assert (started["message"], started["focus"]) == ("", "entryList")
+    # The entry is up to date without a new start of Arcana, and nothing is said about it.
+    assert "Pas installé" not in str(lines(installed, "tools")[0]["texts"])
+    assert (installed["message"], installed["search"]) == ("", "partition")
+    assert "Ouverture de KDE Partition Manager…" in cast(list[str], opened["notifications"])
+    assert said.read_text(encoding="utf-8") == f"{arguments}\n"
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_an_installation_that_is_cancelled_is_not_an_error(locale_dir: Path, tools: Path) -> None:
+    add_installer(tools, "dnfdragora")
+    steps = ("click:Maintenance", "click:Free up space", "click:Install", "wait-end")
+    found = states(locale_dir, tools, "en", *steps)
+    assert found[2]["message"]
+    assert (found[-1]["message"], found[-1]["notifications"]) == ("", ["Opening dnfdragora..."])
+    assert found[-1]["ended"] == [["dnfdragora", 0]]
+    assert "Not installed" in str(lines(found[-1], "tools")[1]["texts"])
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_list_keeps_its_place_when_a_tool_is_installed(locale_dir: Path, tools: Path) -> None:
+    add_installer(tools, "dnfdragora", "drakboot")
+    steps = ("click:System", "click:Computer startup", "click:Install", "wait-end")
+    found = states(locale_dir, tools, "en", *steps)
+    assert [state["current"] for state in found[2:]] == [2, 2, 2]
+    assert found[-1]["place"] == found[2]["place"]
+
+
 @pytest.mark.usefixtures("kirigami")
 def test_says_that_nothing_was_found(locale_dir: Path, tools: Path) -> None:
     found = states(locale_dir, tools, "fr", "type:xyz", "Escape")

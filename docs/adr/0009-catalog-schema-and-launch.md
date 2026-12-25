@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: proposed (Claude, 2026-12-24; closed password window, `needs`, keywords: 2026-12-25)
+Status: proposed (Claude, 2026-12-24; closed password window, `needs`, keywords, installation button: 2026-12-25)
 
 ## Context
 
@@ -10,9 +10,13 @@ ADR 0004 decides that a TOML catalog drives Arcana, and `docs/SPEC.md` decides h
 
 ### Schema
 
-One file, `src/arcana/data/catalog.toml`. Every field is required, except `keywords`, `needs`, `package` and `desktops`.
+One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `keywords`, `needs`, `package`, `appstream` and `desktops`.
 
 ```toml
+[[installer]]                        # optional, in order of preference: what installs a missing tool
+tool = "dnfdragora"
+command = ["dnfdragora", "--install", "{package}"]   # {package} or {appstream}, once
+
 [[category]]
 id = "disks"
 name = "Disks"                       # translated
@@ -31,6 +35,7 @@ tool = "GParted"                     # name shown in the messages, never transla
 command = ["gparted"]                # argument list; the first item is found in the PATH
 needs = ["/usr/lib*/page.so"]        # optional: files or folders that must exist too
 package = "gparted"                  # optional: Mageia package to install to get the tool
+appstream = "gparted.desktop"        # optional: its name for Emporium, see "Missing tool"
 desktops = ["KDE"]                   # optional: values of XDG_CURRENT_DESKTOP
 ```
 
@@ -54,7 +59,18 @@ The command alone was not enough. In the virtual machine of VertOurs (2026-12-25
 
 ### Missing tool
 
-The entry stays visible and says "Not installed", with the Mageia package of the best alternative: the one of the current desktop, otherwise the first one in catalog order, skipping those that a package cannot bring: no `package` (Emporium is not in the Mageia repositories), or a need under `/run/` or `/sys/` that is not there, which is the state of the running system and not a file of a package. There is no installation button in M1: the graphical tool to use is an open question of `docs/SPEC.md`.
+The entry stays visible and says "Not installed", with the Mageia package of the best alternative: the one of the current desktop, otherwise the first one in catalog order, skipping those that a package cannot bring: no `package` (Emporium is not in the Mageia repositories), or a need under `/run/` or `/sys/` that is not there, which is the state of the running system and not a file of a package.
+
+Opening the entry shows a message with a button "Install" (VertOurs, 2026-12-25: Emporium first, dnfdragora otherwise):
+
+1. Emporium, on the page of the application: `emporium --application appstream:<name>`, when Emporium is installed and the catalog has the field `appstream` for the tool. One colon and no `//`: with `//`, the name would become a host name, which Qt writes in small letters, and `org.gnome.DiskUtility.desktop` could be missed. Read in Emporium 1.0.0 (`discover/main.cpp`), not run yet.
+2. dnfdragora, the graphical dnf tool of Mageia: `dnfdragora --install <package>`, for everything else and when Emporium is not there. It shows the list of the packages, waits for OK or Cancel, and asks for the password itself (polkit). After a cancellation its main window stays open, and its status is 0 when it is closed (read in its `ui.py`, 2.99.7).
+
+Never urpmi, gurpmi nor rpmdrake. Both commands are in the catalog, not in the code. When neither tool is there, or when a package cannot bring the tool, the message has no button and names the package.
+
+**Which tools have an `appstream` name.** Emporium prefers Flatpak: with Flathub enabled, it would open the Flatpak version of an application that exists on both sides. A Flatpak adds no command to the `PATH`: Arcana would say "Not installed" for ever. So a tool that is on Flathub has no name in the catalog and goes through dnfdragora: BleachBit, Skanpage, Simple Scan, GNOME Logs, GNOME Fonts (github.com/flathub, 2026-12-25). Check Flathub before adding a name. The names come from the AppStream data of Mageia 10 (core), `.desktop` included.
+
+The entry follows without a new start of Arcana: the list is read again when a tool started by Arcana ends, and when the window becomes active again. If Emporium is already open, the second command hands over and ends at once: only the return to the window tells that something was installed. Cancelling shows nothing.
 
 ### Launch
 
