@@ -13,9 +13,9 @@ from arcana.core.launcher import Launcher
 from arcana.core.search import matches
 from arcana.core.selection import choose, suggest
 
-# Exit statuses of pkexec, passed on by the tools that use it.
-PASSWORD_WINDOW_CLOSED = 126
-NOT_STARTED = 127
+# Exit statuses of pkexec, passed on by the tools that use it. Both can mean that the user closed
+# the password window: 126 by its manual page, 127 with the password window of Plasma (ADR 0009).
+NOT_OPENED = (126, 127)
 
 
 @dataclass(frozen=True)
@@ -35,6 +35,15 @@ class Answer:
     """What happened when the user opened an entry."""
 
     started: bool
+    message: str
+
+
+@dataclass(frozen=True)
+class Ending:
+    """What to say about a tool that ended without doing its work."""
+
+    # An error stays on the screen. The rest is only a reminder that goes away.
+    error: bool
     message: str
 
 
@@ -86,16 +95,12 @@ class ControlCenter:
 
     @property
     def is_waiting(self) -> bool:
-        """Tell whether a tool is still open: only then can ``errors`` find something."""
+        """Tell whether a tool is still open: only then can ``endings`` find something."""
         return self._launcher.is_waiting
 
-    def errors(self) -> list[str]:
-        """Messages about the tools that stopped with an error since the last call."""
-        return [
-            self._error(tool, status)
-            for tool, status in self._launcher.ended()
-            if status not in (0, PASSWORD_WINDOW_CLOSED)
-        ]
+    def endings(self) -> list[Ending]:
+        """What to say about the tools that ended since the last call. Nothing after a normal end."""
+        return [self._ending(tool, status) for tool, status in self._launcher.ended() if status != 0]
 
     def _item(self, entry: Entry) -> Item:
         return Item(
@@ -122,14 +127,13 @@ class ControlCenter:
         )
         return message.format(tool=tool.tool, package=tool.package)
 
-    def _error(self, tool: Alternative, status: int) -> str:
-        if status == NOT_STARTED:
-            message = self._translations.gettext(
-                "{tool} did not start: permission was refused, or an error prevented it."
-            )
-            return message.format(tool=tool.tool)
+    def _ending(self, tool: Alternative, status: int) -> Ending:
+        if status in NOT_OPENED:
+            message = self._translations.gettext("{tool} was not opened.")
+            return Ending(False, message.format(tool=tool.tool))
         message = self._translations.gettext(
             "{tool} stopped with an error (status {status}). "
             "To see the details, run this command in a terminal: {command}"
         )
-        return message.format(tool=tool.tool, status=status, command=shlex.join(tool.command))
+        text = message.format(tool=tool.tool, status=status, command=shlex.join(tool.command))
+        return Ending(True, text)

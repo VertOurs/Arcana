@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: proposed (Claude, 2026-12-24)
+Status: proposed (Claude, 2026-12-24; closed password window: 2026-12-25)
 
 ## Context
 
@@ -54,11 +54,12 @@ The entry stays visible and says "Not installed", with the Mageia package of the
 |---|---|
 | The system refuses to start the command | An error with the name of the tool and the reason given by the system |
 | The tool ends with status 0 | Nothing |
-| Status 126 | Nothing: `pkexec` uses it when the user closes the password window |
-| Status 127 | An error: permission refused, or the tool could not start |
+| Status 126 or 127 | A short notification that goes away by itself: "{tool} was not opened." Never an error |
 | Any other status | An error with the status and the command to run in a terminal to see the details |
 
-126 and 127 come from the manual page of `pkexec` (polkit 127, read on 2026-12-24 in `polkit-127-3.1.mga10`). The scripts of the drak* tools, `gparted` and `timeshift-launcher` pass them on.
+By the manual page of `pkexec` (polkit 127, read on 2026-12-24 in `polkit-127-3.1.mga10`), 126 means that the user closed the password window, and 127 that the permission was refused or that an error happened. The scripts of the drak* tools, `gparted` and `timeshift-launcher` pass them on.
+
+On Plasma, closing the password window gives 127, not 126. Seen by VertOurs on 2026-12-17 in a Mageia 10 virtual machine (Escape in the window of `pkexec true`: "Not authorized", status 127), and read in the sources: `PolicyKitListener::dialogCanceled()` of polkit-kde-agent-1 6.5.5 ends without an error, so polkitd does not mark the request as dismissed. The two statuses cannot be told apart from "the user changed their mind", and that is by far the most common case: the user is told what happened, without an alarm.
 
 ## Alternatives
 
@@ -68,4 +69,4 @@ The entry stays visible and says "Not installed", with the Mageia package of the
 ## Consequences
 
 - A tool that ends with an error status after a normal use shows a false alarm. rpmdrake does it in rare cases (status 255 when a question is answered "no" in its update mode, which Arcana does not use). If a tool of the catalog does it, the rule must change.
-- A command that exists but cannot be executed, started by a script, also gives 126 and stays silent.
+- A tool that really cannot start, behind a script (refused permission, missing program), also gives 126 or 127: the notification says that it was not opened, but not why. The command must then be run in a terminal.

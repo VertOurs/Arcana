@@ -54,6 +54,10 @@ Kirigami.ApplicationWindow {
         function onToolFailed(text: string): void {
             root.showMessage(text);
         }
+
+        function onToolNotOpened(text: string): void {
+            root.showPassiveNotification(text, "short");
+        }
     }
 
     pageStack.initialPage: Kirigami.Page {

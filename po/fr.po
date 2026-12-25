@@ -60,10 +60,8 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} did not start: permission was refused, or an error prevented it."
-msgstr ""
-"{tool} n’a pas démarré : l’autorisation a été refusée, ou une erreur l’en a "
-"empêché."
+msgid "{tool} was not opened."
+msgstr "{tool} n’a pas été ouvert."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format

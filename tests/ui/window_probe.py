@@ -7,7 +7,7 @@ A step is one of:
 * the name of a key ("Down", "Return");
 * a text to type ("type:disk");
 * "click", which clicks on the current entry;
-* "wait-message", which waits for an error message.
+* "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most.
 
 The state of the window is printed when it opens and after each step, as one line of JSON.
 """
@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
+from collections.abc import Iterator
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, QPointF, Qt, QTimer
@@ -32,12 +34,28 @@ from arcana.core.selection import current_desktops
 from arcana.ui import application
 
 DELAY = 150
+PATIENCE = 10
+
+
+def descendants(item: QQuickItem) -> Iterator[QQuickItem]:
+    """What an item shows, down to the last level. What is hidden is left out."""
+    for child in item.childItems():
+        if child.isVisible():
+            yield child
+            yield from descendants(child)
+
+
+def texts(item: QQuickItem) -> list[str]:
+    """The texts that an item shows."""
+    labels = (child for child in descendants(item) if child.inherits("QQuickText"))
+    return [str(label.property("text")) for label in labels if label.property("text")]
 
 
 class ProbeApplication(QApplication):
     """An application that plays its steps, then closes itself."""
 
     steps: list[str]
+    waiting_since: float | None = None
 
     def exec(self) -> int:  # type: ignore[override]  # static in the stubs, called on the instance
         QTimer.singleShot(500, self.play)
@@ -46,7 +64,7 @@ class ProbeApplication(QApplication):
     def play(self) -> None:
         window = next(window for window in self.topLevelWindows() if isinstance(window, QQuickWindow))
         state = self.state(window)
-        if self.steps and self.steps[0] == "wait-message" and not state["message"]:
+        if self.steps and self.steps[0].startswith("wait:") and self.must_wait(state):
             QTimer.singleShot(DELAY, self.play)
             return
         print(json.dumps(state), flush=True)
@@ -55,6 +73,16 @@ class ProbeApplication(QApplication):
             QTimer.singleShot(DELAY, self.play)
         else:
             self.quit()
+
+    def must_wait(self, state: dict[str, object]) -> bool:
+        """Tell whether the text of the step is still missing. Too late, the test shows what is there."""
+        self.waiting_since = self.waiting_since or time.monotonic()
+        said = f"{state['message']}\n{state['notifications']}"
+        missing = self.steps[0].removeprefix("wait:") not in said
+        if missing and time.monotonic() - self.waiting_since < PATIENCE:
+            return True
+        self.waiting_since = None
+        return False
 
     def click(self, window: QQuickWindow) -> None:
         entries = window.findChild(QObject, "entryList")
@@ -72,7 +100,7 @@ class ProbeApplication(QApplication):
             return
         if step.startswith("type:"):
             keys = [(Qt.Key.Key_unknown, character) for character in step.removeprefix("type:")]
-        elif step == "wait-message":
+        elif step.startswith("wait:"):
             keys = []
         else:
             keys = [(Qt.Key[f"Key_{step}"], "")]
@@ -89,6 +117,12 @@ class ProbeApplication(QApplication):
 
         names = ("searchField", "categoryList", "entryList")
         message = child("message")
+        notifications = [
+            text
+            for item in descendants(window.contentItem())
+            if str(item.metaObject().className()).startswith("PassiveNotificationsManager")
+            for text in texts(item)
+        ]
         entries = child("entryList").property("model")
         return {
             "title": window.title(),
@@ -98,6 +132,7 @@ class ProbeApplication(QApplication):
             "entries": [entry["id"] for entry in entries],
             "current": child("entryList").property("currentIndex"),
             "message": message.property("text") if message.property("visible") else "",
+            "notifications": notifications,
         }
 
 

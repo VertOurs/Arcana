@@ -119,6 +119,7 @@ def test_opens_with_the_cursor_in_the_search_field(
         "entries": ["install-software", "software-sources"],
         "current": 0,
         "message": "",
+        "notifications": [],
     }
 
 
@@ -181,10 +182,20 @@ def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Pa
 @pytest.mark.usefixtures("kirigami")
 def test_shows_the_error_of_a_tool(locale_dir: Path, tools: Path) -> None:
     add_tool(tools, "systemsettings", "exit 3")
-    found = states(locale_dir, tools, "en", "type:clock", "Return", "wait-message", "Escape")
+    found = states(locale_dir, tools, "en", "type:clock", "Return", "wait:stopped", "Escape")
     expected = "Plasma System Settings stopped with an error (status 3). "
     expected += "To see the details, run this command in a terminal: systemsettings kcm_clock"
     assert [state["message"] for state in found] == ["", "", expected, expected, ""]
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize("status", [126, 127])
+def test_a_closed_password_window_is_not_an_error(locale_dir: Path, tools: Path, status: int) -> None:
+    add_tool(tools, "drakhardware", f"exit {status}")
+    said = "HardDrake n’a pas été ouvert."
+    found = states(locale_dir, tools, "fr", "type:périphériques", "Return", f"wait:{said}")
+    assert found[-1]["notifications"] == ["Ouverture de HardDrake…", said]
+    assert {state["message"] for state in found} == {""}
 
 
 def test_a_broken_window_gives_a_readable_error(locale_dir: Path, tools: Path, tmp_path: Path) -> None:

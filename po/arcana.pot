@@ -52,7 +52,7 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} did not start: permission was refused, or an error prevented it."
+msgid "{tool} was not opened."
 msgstr ""
 
 #: src/arcana/core/control_center.py

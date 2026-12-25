@@ -43,7 +43,7 @@ For VertOurs, in the Mageia 10 virtual machine (Plasma, Wayland), as an ordinary
    | Libérer de l’espace | BleachBit | never: it cleans only your own files |
 
    Each drak* tool may open without asking when it was opened a few minutes before.
-4. Open "Disques et partitions" and close the password window without typing anything. Expected: no tool, and no error message.
+4. Open "Disques et partitions" and close the password window without typing anything. Expected: no tool, and no error message, only a short notification.
 5. Search `démarrage`, then `demarrage`. Expected: "Démarrage de l’ordinateur" both times. Escape empties the field.
 6. With the keyboard only: type `date`, press Enter (the date settings open). Back in Arcana: Escape, Down (entries), Left (categories), Down, Right, Enter. Expected: the selected line is always visible, and Enter opens it.
 7. See missing tools, without removing anything:
@@ -111,8 +111,9 @@ Window and messages (new):
 | Not installed (Mageia package: {package}) | Pas installé (paquet Mageia : {package}) | Ne instalita (pakaĵo de Mageia: {package}) |
 | {tool} is not installed. | {tool} n’est pas installé. | {tool} ne estas instalita. |
 | {tool} is not installed. The Mageia package to install is: {package} | {tool} n’est pas installé. Le paquet Mageia à installer est : {package} | {tool} ne estas instalita. La instalenda pakaĵo de Mageia estas: {package} |
-| {tool} did not start: permission was refused, or an error prevented it. | {tool} n’a pas démarré : l’autorisation a été refusée, ou une erreur l’en a empêché. | {tool} ne startis: la permeso estis rifuzita, aŭ eraro malhelpis tion. |
+| {tool} was not opened. | {tool} n’a pas été ouvert. | {tool} ne estis malfermita. |
 | {tool} stopped with an error (status {status}). To see the details, run this command in a terminal: {command} | {tool} s’est arrêté sur une erreur (code {status}). Pour voir les détails, lancez cette commande dans un terminal : {command} | {tool} haltis pro eraro (kodo {status}). Por vidi la detalojn, rulu ĉi tiun komandon en terminalo: {command} |
+| Cause given by Qt: {cause} | Cause donnée par Qt : {cause} | Kialo donita de Qt: {cause} |
 | Search | Rechercher | Serĉi |
 | Categories | Catégories | Kategorioj |
 | Tools | Outils | Iloj |
@@ -148,7 +149,7 @@ Branch `milestone/acceptance` (VertOurs, 2026-12-25). Goal: VertOurs no longer o
 
 - [x] A0. The window opens on Plasma without kguiaddons: `QApplication`, tests with plasma-integration and qqc2-breeze-style.
 - [x] A1. Search: the entries whose name matches come first (`core/search.py`, `core/control_center.py`).
-- [ ] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
+- [x] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
 - [ ] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
 - [ ] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
 - [ ] C. Real tools in a KWin without a screen, in the CI job `mageia` (`tests/ui/`).
