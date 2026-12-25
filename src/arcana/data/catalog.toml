@@ -57,6 +57,11 @@ name = "Software sources"
 description = "Choose where software and updates come from."
 icon = "folder-remote"
 
+# Opens the page "Sources" of Emporium, which edits the sources itself.
+[[entry.alternative]]
+tool = "Emporium"
+command = ["emporium", "--mode", "sources"]
+
 [[entry.alternative]]
 tool = "drakrpm-editmedia"
 command = ["drakrpm-editmedia"]
@@ -176,6 +181,18 @@ icon = "drive-harddisk"
 tool = "GParted"
 command = ["gparted"]
 package = "gparted"
+
+[[entry.alternative]]
+tool = "KDE Partition Manager"
+command = ["partitionmanager"]
+package = "partitionmanager"
+desktops = ["KDE"]
+
+[[entry.alternative]]
+tool = "GNOME Disks"
+command = ["gnome-disks"]
+package = "gnome-disk-utility"
+desktops = ["GNOME"]
 
 # Maintenance
 

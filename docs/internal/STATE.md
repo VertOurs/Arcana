@@ -31,14 +31,14 @@ For VertOurs, in the Mageia 10 virtual machine (Plasma, Wayland), as an ordinary
    | Entry | Tool on Plasma | Password |
    |---|---|---|
    | Installer et supprimer des logiciels | Emporium, otherwise rpmdrake | rpmdrake: at start |
-   | Sources de logiciels | drakrpm-editmedia | at start |
+   | Sources de logiciels | Emporium (page "Sources"), otherwise drakrpm-editmedia | drakrpm-editmedia: at start |
    | Connexions réseau | Plasma settings, network page | only if needed |
    | Pare-feu | drakfirewall | at start |
    | Date et heure | Plasma settings, date and time page | when applying |
    | Services du système | SystemdGenie | when acting on a service |
    | Démarrage de l’ordinateur | drakboot | at start |
    | Matériel | HardDrake | at start |
-   | Disques et partitions | GParted | at start |
+   | Disques et partitions | KDE Partition Manager, otherwise GParted | to see |
    | Sauvegardes du système | Timeshift | at start |
    | Libérer de l’espace | BleachBit | never: it cleans only your own files |
 
@@ -150,7 +150,7 @@ Branch `milestone/acceptance` (VertOurs, 2026-12-25). Goal: VertOurs no longer o
 - [x] A0. The window opens on Plasma without kguiaddons: `QApplication`, tests with plasma-integration and qqc2-breeze-style.
 - [x] A1. Search: the entries whose name matches come first (`core/search.py`, `core/control_center.py`).
 - [x] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
-- [ ] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
+- [x] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
 - [ ] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
 - [ ] C. Real tools in a KWin without a screen, in the CI job `mageia` (`tests/ui/`).
 - [ ] D. Acceptance test in the virtual machine of VertOurs (`scripts/acceptance/`), engine taken from Emporium.
@@ -163,8 +163,6 @@ None.
 
 - ADR 0006 (translations), ADR 0008 (the two CI jobs) and ADR 0009 (catalog schema, missing tools, launch errors): accept or change.
 - "Control Center" in Esperanto: "Stircentro" or a word in "-Regejo".
-- For M2: on Plasma, does the "Disks" entry open GParted (decision of 2026-12-12, used in M1) or KDE Partition Manager with GParted as an alternative (VertOurs's example of 2026-12-18)?
-- For M2: BleachBit, as Arcana opens it, cleans only the files of the user. Does Arcana also offer the cleaning of the system, as administrator?
 - A missing tool: which graphical tool installs it (open question of `docs/SPEC.md`)? M1 only gives the name of the package.
 
 ## Notes for later

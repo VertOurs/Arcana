@@ -29,7 +29,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 1. Maintainable without a guru: every choice must be understandable and fixable by an ordinary Python developer.
 2. No rewriting of tools. Mageia-specific tools without an equivalent are kept as they are.
-3. Desktop-neutral tools first (for example GParted rather than a desktop-specific disk tool). One tool per desktop only when no neutral one exists.
+3. Desktop-neutral tools first (for example BleachBit for cleaning, whatever the desktop). One tool per desktop only when no neutral one exists, or when VertOurs decides it for an entry: the disks open KDE Partition Manager on Plasma, GNOME Disks on GNOME and GParted elsewhere (2026-12-25).
 4. No duplication of the desktop's own settings.
 5. Native windows only, no web interface.
 6. Data-driven: adding or replacing a tool means editing the catalog, not the code.

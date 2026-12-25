@@ -16,6 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - English, French and Esperanto.
 - An RPM package for Mageia 10, with a menu entry.
 
+### Changed
+
+- "Software sources" opens the page "Sources" of Emporium when it is installed.
+- "Disks and partitions" opens KDE Partition Manager on Plasma and GNOME Disks on GNOME, GParted elsewhere.
+
 ### Fixed
 
 - Search puts the entries whose name matches first: "services" then Enter opens the services, not the firewall.
