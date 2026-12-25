@@ -11,7 +11,7 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import cast
 
@@ -27,34 +27,16 @@ PROBE = Path(__file__).with_name("window_probe.py")
 HARMLESS = {"Warning: fallback to QtQuick software backend."}
 
 
-def has_module(name: str) -> bool:
-    """Tell whether a QML module, "org.kde.kirigami" for example, is installed for this Qt."""
-    imports = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath))
-    return imports.joinpath(*name.split("."), "qmldir").is_file()
-
-
-def miss(reason: str) -> None:
-    """Skip a test that this system cannot run. In the CI job of Mageia, nothing may be missing."""
-    if os.environ.get("ARCANA_REQUIRE_KIRIGAMI"):
-        pytest.fail(reason)
-    pytest.skip(reason)
-
-
 @pytest.fixture
-def kirigami() -> None:
-    if not has_module("org.kde.kirigami"):
-        miss("window test: Kirigami is not installed for this Qt")
-
-
-@pytest.fixture
-def plasma(kirigami: None) -> dict[str, str]:
+def plasma(
+    kirigami: None, require: Callable[[bool, str], None], qml_module: Callable[[str], bool]
+) -> dict[str, str]:
     """What Plasma changes for a Qt program: its platform theme, with the Breeze style installed."""
     plugins = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.PluginsPath))
-    if not (plugins / "platformthemes" / "KDEPlasmaPlatformTheme6.so").is_file():
-        miss("window test: plasma-integration is not installed")
-    if not has_module("org.kde.breeze"):
-        miss("window test: qqc2-breeze-style is not installed")
-    if os.environ.get("ARCANA_REQUIRE_KIRIGAMI") and has_module("org.kde.guiaddons"):
+    theme = plugins / "platformthemes" / "KDEPlasmaPlatformTheme6.so"
+    require(theme.is_file(), "window test: plasma-integration is not installed")
+    require(qml_module("org.kde.breeze"), "window test: qqc2-breeze-style is not installed")
+    if os.environ.get("ARCANA_REQUIRE_KIRIGAMI") and qml_module("org.kde.guiaddons"):
         pytest.fail("kguiaddons is installed: it hides the error that the Breeze style gives without it")
     return {"QT_QPA_PLATFORMTHEME": "kde", "XDG_CURRENT_DESKTOP": "KDE"}
 

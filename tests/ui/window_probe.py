@@ -7,7 +7,10 @@ A step is one of:
 * the name of a key ("Down", "Return");
 * a text to type ("type:disk");
 * "click:TEXT", which clicks on the line or on the button that has this text;
-* "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most.
+* "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
+* "look", which does nothing: only the state is printed;
+* "stdin", always the last one: the next steps come from the standard input, one line for each. The
+  caller waits for the state before it sends the next step. The window closes at the end of the input.
 
 The state of the window is printed when it opens and after each step, as one line of JSON.
 """
@@ -22,7 +25,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
 
-from PySide6.QtCore import QEvent, QObject, QPointF, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPointF, QSocketNotifier, Qt, QTimer
 from PySide6.QtGui import QAccessible, QColor, QKeyEvent, QMouseEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -93,6 +96,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
 
     steps: list[str]
     waiting_since: float | None = None
+    reading = False
 
     def __init__(self, arguments: list[str]) -> None:
         super().__init__(arguments)
@@ -104,17 +108,34 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         return int(super().exec())
 
     def play(self) -> None:
-        window = next(window for window in self.topLevelWindows() if isinstance(window, QQuickWindow))
+        window = self.window()
         state = self.state(window)
         if self.steps and self.steps[0].startswith("wait:") and self.must_wait(state):
             QTimer.singleShot(DELAY, self.play)
             return
         print(json.dumps(state), flush=True)
-        if self.steps:
+        if self.steps == ["stdin"]:
+            # From now on, read_step() presses the keys.
+            QSocketNotifier(0, QSocketNotifier.Type.Read, self).activated.connect(self.read_step)
+            self.steps = []
+            self.reading = True
+        elif self.steps:
             self.press(window, self.steps.pop(0))
+            QTimer.singleShot(DELAY, self.play)
+        elif not self.reading:
+            self.quit()
+
+    def read_step(self) -> None:
+        # Not sys.stdin, which could keep a line for itself.
+        step = os.read(0, 1000).decode().strip()
+        if step:
+            self.press(self.window(), step)
             QTimer.singleShot(DELAY, self.play)
         else:
             self.quit()
+
+    def window(self) -> QQuickWindow:
+        return next(window for window in self.topLevelWindows() if isinstance(window, QQuickWindow))
 
     def must_wait(self, state: dict[str, object]) -> bool:
         """Tell whether the text of the step is still missing. Too late, the test shows what is there."""
@@ -143,7 +164,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             return
         if step.startswith("type:"):
             keys = [(Qt.Key.Key_unknown, character) for character in step.removeprefix("type:")]
-        elif step.startswith("wait:"):
+        elif step == "look" or step.startswith("wait:"):
             keys = []
         else:
             keys = [(Qt.Key[f"Key_{step}"], "")]
@@ -160,6 +181,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
 
         names = ("searchField", "categoryList", "entryList")
         message = child("message")
+        watch = window.property("backend").findChild(QTimer)
         notifications = [
             text
             for item in descendants(window.contentItem())
@@ -176,6 +198,8 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "search": child("searchField").property("text"),
             "entries": [entry["id"] for entry in entries],
             "current": child("entryList").property("currentIndex"),
+            # Whether Arcana still watches an open tool.
+            "watching": watch.isActive(),
             "message": message.property("text") if message.property("visible") else "",
             "notifications": notifications,
             "categories": lines(child("categoryList")),

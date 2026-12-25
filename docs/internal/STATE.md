@@ -152,7 +152,7 @@ Branch `milestone/acceptance` (VertOurs, 2026-12-25). Goal: VertOurs no longer o
 - [x] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
 - [x] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
 - [x] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
-- [ ] C. Real tools in a KWin without a screen, in the CI job `mageia` (`tests/ui/`).
+- [x] C. Real tools in a KWin without a screen, in the CI job `mageia` (`tests/ui/`).
 - [ ] D. Acceptance test in the virtual machine of VertOurs (`scripts/acceptance/`), engine taken from Emporium.
 
 ## Blockers
@@ -167,6 +167,7 @@ None.
 
 ## Notes for later
 
+- The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
 - M2: msecgui refuses an ordinary user and has no polkit rule: Arcana cannot open it as it is (`docs/INVENTORY.md`, "For M2").
 - M2: a desktop setting counts as installed when its command exists, even if the page it must open belongs to a missing package (ADR 0009).
 - M3: every icon of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (file lists of the packages, 2026-12-24). The generic icon used otherwise is `preferences-system`.
