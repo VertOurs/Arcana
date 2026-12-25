@@ -13,12 +13,15 @@ import sys
 import time
 from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 
 import pytest
 from PySide6.QtCore import QLibraryInfo
 
+from arcana.core.catalog import load_catalog
 from arcana.ui.application import MAIN_QML
 
+CATALOG = load_catalog()
 PROBE = Path(__file__).with_name("window_probe.py")
 # Said by Qt itself on a machine without a graphics card, whatever the application.
 HARMLESS = {"Warning: fallback to QtQuick software backend."}
@@ -72,6 +75,32 @@ def add_tool(tools: Path, name: str, script: str) -> Path:
     return started
 
 
+def starts(started: Path) -> int:
+    """How many times a fake tool was started, once it was."""
+    deadline = time.monotonic() + 10
+    while not started.exists():
+        assert time.monotonic() < deadline, "the tool was not started"
+        time.sleep(0.01)
+    return started.read_text(encoding="utf-8").count("x")
+
+
+def lines(state: dict[str, object], name: str) -> list[dict[str, object]]:
+    """The lines of a list, "categories" or "tools"."""
+    return cast(list[dict[str, object]], state[name])
+
+
+def assert_selected(state: dict[str, object], name: str, *numbers: int) -> None:
+    """Check which lines look selected: they say so, and their name has another colour."""
+    found = lines(state, name)
+    assert [number for number, line in enumerate(found) if line["selected"]] == list(numbers)
+    colors = [cast(list[str], line["colors"])[0] for line in found]
+    selected = {colors[number] for number in numbers}
+    others = {color for number, color in enumerate(colors) if number not in numbers}
+    assert len(selected) <= 1
+    assert len(others) <= 1
+    assert not selected & others
+
+
 def probe(
     locale_dir: Path,
     tools: Path,
@@ -111,7 +140,7 @@ def test_opens_with_the_cursor_in_the_search_field(
     locale_dir: Path, tools: Path, language: str, title: str
 ) -> None:
     (state,) = states(locale_dir, tools, language)
-    assert state == {
+    expected = {
         "title": title,
         "style": "org.kde.desktop",
         "focus": "searchField",
@@ -120,7 +149,9 @@ def test_opens_with_the_cursor_in_the_search_field(
         "current": 0,
         "message": "",
         "notifications": [],
+        "placeholder": [],
     }
+    assert {name: state[name] for name in expected} == expected
 
 
 def test_opens_with_the_style_of_arcana_on_plasma(
@@ -159,11 +190,7 @@ def test_searches_opens_and_clears_with_the_keyboard(locale_dir: Path, tools: Pa
         ("xyz", []),
     ]
     assert {state["message"] for state in found} == {""}
-    deadline = time.monotonic() + 10
-    while not started.exists():
-        assert time.monotonic() < deadline, "the tool was not started"
-        time.sleep(0.01)
-    assert started.read_text(encoding="utf-8") == "x\n"
+    assert starts(started) == 1
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -174,7 +201,7 @@ def test_enter_does_nothing_in_an_empty_list(locale_dir: Path, tools: Path) -> N
 
 @pytest.mark.usefixtures("kirigami")
 def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Path) -> None:
-    _, state = states(locale_dir, tools, "fr", "click")
+    _, state = states(locale_dir, tools, "fr", "click:Installer et supprimer des logiciels")
     message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est : rpmdrake"
     assert state["message"] == message
 
@@ -196,6 +223,152 @@ def test_a_closed_password_window_is_not_an_error(locale_dir: Path, tools: Path,
     found = states(locale_dir, tools, "fr", "type:périphériques", "Return", f"wait:{said}")
     assert found[-1]["notifications"] == ["Ouverture de HardDrake…", said]
     assert {state["message"] for state in found} == {""}
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_shows_every_category(locale_dir: Path, tools: Path) -> None:
+    (state,) = states(locale_dir, tools, "en")
+    found = lines(state, "categories")
+    assert [line["texts"] for line in found] == [[category.name] for category in CATALOG.categories]
+    icons = [cast(list[list[str]], line["icons"]) for line in found]
+    assert [[name for name, _ in line] for line in icons] == [
+        [category.icon] for category in CATALOG.categories
+    ]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_shows_what_an_entry_is(locale_dir: Path, tools: Path) -> None:
+    add_tool(tools, "drakrpm-editmedia", "exit 0")
+    (state,) = states(locale_dir, tools, "en")
+    missing, installed = lines(state, "tools")
+    first, second = CATALOG.entries[:2]
+    notice = "Not installed (Mageia package: rpmdrake)"
+    assert missing["texts"] == [first.name, first.description, notice]
+    assert installed["texts"] == [second.name, second.description]
+    # Each icon has a spare one, for the themes that miss it.
+    assert missing["icons"] == [[first.icon, "preferences-system"]]
+    assert installed["icons"] == [[second.icon, "preferences-system"]]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_selected_lines_can_be_seen(locale_dir: Path, tools: Path) -> None:
+    steps = ("Down", "Down", "Left", "Down", "Right", "Up", "type:s")
+    found = states(locale_dir, tools, "en", *steps)
+    # The current entry shows only in the list that has the keyboard, or during a search.
+    expected: list[tuple[list[int], list[int]]] = [
+        ([0], []),
+        ([0], [0]),
+        ([0], [1]),
+        ([0], []),
+        ([1], []),
+        ([1], [0]),
+        ([1], []),
+        ([], [0]),
+    ]
+    for state, (categories, entries) in zip(found, expected, strict=True):
+        assert_selected(state, "categories", *categories)
+        assert_selected(state, "tools", *entries)
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_a_click_opens_a_category(locale_dir: Path, tools: Path) -> None:
+    state = states(locale_dir, tools, "en", "click:System")[-1]
+    assert state["entries"] == ["date-time", "services", "startup"]
+    assert_selected(state, "categories", 2)
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize("key", ["Return", "Enter"])
+def test_both_enter_keys_open_a_tool(locale_dir: Path, tools: Path, key: str) -> None:
+    from_list = add_tool(tools, "drakrpm-editmedia", "exit 0")
+    from_search = add_tool(tools, "drakboot", "exit 0")
+    found = states(locale_dir, tools, "en", "Down", "Down", key, "Escape", "type:startup", key)
+    assert starts(from_list) == starts(from_search) == 1
+    assert found[3]["notifications"] == ["Opening drakrpm-editmedia..."]
+    assert found[-1]["notifications"] == ["Opening drakrpm-editmedia...", "Opening drakboot..."]
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize("key", ["Return", "Enter"])
+def test_both_enter_keys_go_from_a_category_to_its_tools(locale_dir: Path, tools: Path, key: str) -> None:
+    state = states(locale_dir, tools, "en", "Tab", "Down", key)[-1]
+    assert (state["focus"], state["entries"]) == ("entryList", ["network-connections", "firewall"])
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_tab_key_goes_through_the_window(locale_dir: Path, tools: Path) -> None:
+    found = states(locale_dir, tools, "en", "Tab", "Tab", "Tab")
+    zones = ["searchField", "categoryList", "entryList", "searchField"]
+    assert [state["focus"] for state in found] == zones
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize(
+    ("steps", "entries"),
+    [
+        (("click:System",), ["date-time", "services", "startup"]),
+        # The category that was already the current one.
+        (("click:Software",), ["install-software", "software-sources"]),
+        (("Down", "Left", "Down"), ["network-connections", "firewall"]),
+    ],
+)
+def test_choosing_a_category_ends_the_search(
+    locale_dir: Path, tools: Path, steps: tuple[str, ...], entries: list[str]
+) -> None:
+    found = states(locale_dir, tools, "en", "type:disk", *steps)
+    assert (found[1]["search"], found[1]["entries"]) == ("disk", ["disks"])
+    assert (found[-1]["search"], found[-1]["entries"]) == ("", entries)
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_a_new_list_starts_at_its_top(locale_dir: Path, tools: Path) -> None:
+    found = states(locale_dir, tools, "en", "Down", "Down", "click:System")
+    assert [state["current"] for state in found] == [0, 0, 1, 0]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_an_old_message_goes_away_when_a_tool_opens(locale_dir: Path, tools: Path) -> None:
+    add_tool(tools, "drakrpm-editmedia", "exit 0")
+    steps = ("click:Install and remove software", "click:Software sources")
+    _, missing, opened = states(locale_dir, tools, "en", *steps)
+    assert "is not installed" in str(missing["message"])
+    assert missing["notifications"] == []
+    assert opened["message"] == ""
+    assert opened["notifications"] == ["Opening drakrpm-editmedia..."]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_message_has_a_close_button(locale_dir: Path, tools: Path) -> None:
+    _, shown, closed = states(locale_dir, tools, "en", "click:Software sources", "click:Close")
+    assert shown["message"]
+    assert closed["message"] == ""
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_says_that_nothing_was_found(locale_dir: Path, tools: Path) -> None:
+    found = states(locale_dir, tools, "fr", "type:xyz", "Escape")
+    placeholder = ["Aucun résultat", "Essayez un autre mot."]
+    assert [state["placeholder"] for state in found] == [[], placeholder, []]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path) -> None:
+    add_tool(tools, "drakrpm-editmedia", "exit 0")
+    (state,) = states(locale_dir, tools, "fr")
+    readers = cast(dict[str, list[str]], state["readers"])
+    assert {name: (reader[0], reader[2]) for name, reader in readers.items()} == {
+        "searchField": ("Rechercher", "EditableText"),
+        "categoryList": ("Catégories", "List"),
+        "entryList": ("Outils", "List"),
+    }
+    assert lines(state, "categories")[1]["reader"] == ["Réseau et sécurité", ""]
+    assert [line["reader"] for line in lines(state, "tools")] == [
+        [
+            "Installer et supprimer des logiciels",
+            "Trouver, ajouter et supprimer des applications. Pas installé (paquet Mageia : rpmdrake)",
+        ],
+        ["Sources de logiciels", "Choisir d’où viennent les logiciels et les mises à jour."],
+    ]
 
 
 def test_a_broken_window_gives_a_readable_error(locale_dir: Path, tools: Path, tmp_path: Path) -> None:

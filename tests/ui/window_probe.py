@@ -6,7 +6,7 @@ Usage: window_probe.py LOCALE_DIR LANGUAGE QML_FILE [STEP...]
 A step is one of:
 * the name of a key ("Down", "Return");
 * a text to type ("type:disk");
-* "click", which clicks on the current entry;
+* "click:TEXT", which clicks on the line or on the button that has this text;
 * "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most.
 
 The state of the window is printed when it opens and after each step, as one line of JSON.
@@ -20,12 +20,12 @@ import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 from PySide6.QtCore import QEvent, QObject, QPointF, Qt, QTimer
-from PySide6.QtGui import QKeyEvent, QMouseEvent
+from PySide6.QtGui import QAccessible, QColor, QKeyEvent, QMouseEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
-from PySide6.QtWidgets import QApplication
 
 from arcana.core.catalog import load_catalog
 from arcana.core.control_center import ControlCenter
@@ -45,21 +45,63 @@ def descendants(item: QQuickItem) -> Iterator[QQuickItem]:
             yield from descendants(child)
 
 
+def labels(item: QQuickItem) -> list[QQuickItem]:
+    kinds = ("QQuickText", "QQuickTextEdit")
+    return [
+        child for child in descendants(item) if any(map(child.inherits, kinds)) and child.property("text")
+    ]
+
+
 def texts(item: QQuickItem) -> list[str]:
     """The texts that an item shows."""
-    labels = (child for child in descendants(item) if child.inherits("QQuickText"))
-    return [str(label.property("text")) for label in labels if label.property("text")]
+    return [str(label.property("text")) for label in labels(item)]
 
 
-class ProbeApplication(QApplication):
+def for_screen_reader(item: QObject) -> list[str]:
+    """The name and the description that a screen reader gets."""
+    interface = QAccessible.queryAccessibleInterface(item)
+    return [interface.text(kind).strip() for kind in (QAccessible.Text.Name, QAccessible.Text.Description)]
+
+
+def role(item: QObject) -> str:
+    """The kind of thing that a screen reader announces."""
+    return QAccessible.queryAccessibleInterface(item).role().name
+
+
+def lines(view: QQuickItem) -> list[dict[str, object]]:
+    """What each line of a list shows, from top to bottom."""
+    delegates = [child for child in descendants(view) if child.inherits("QQuickItemDelegate")]
+    return [
+        {
+            "texts": texts(delegate),
+            # The colours of the texts: another one shows which line is selected.
+            "colors": [QColor(label.property("color")).name() for label in labels(delegate)],
+            "icons": [
+                [str(icon.property("source")), str(icon.property("fallback"))]
+                for icon in descendants(delegate)
+                if str(icon.metaObject().className()) == "Icon"
+            ],
+            "selected": delegate.property("highlighted"),
+            "reader": for_screen_reader(delegate),
+        }
+        for delegate in sorted(delegates, key=QQuickItem.y)
+    ]
+
+
+class ProbeApplication(application.QApplication):  # type: ignore[name-defined,misc]  # as Arcana has it
     """An application that plays its steps, then closes itself."""
 
     steps: list[str]
     waiting_since: float | None = None
 
-    def exec(self) -> int:  # type: ignore[override]  # static in the stubs, called on the instance
+    def __init__(self, arguments: list[str]) -> None:
+        super().__init__(arguments)
+        # Qt Quick gives some names to the screen reader only when one is there.
+        QAccessible.setActive(True)
+
+    def exec(self) -> int:
         QTimer.singleShot(500, self.play)
-        return QApplication.exec()
+        return int(super().exec())
 
     def play(self) -> None:
         window = next(window for window in self.topLevelWindows() if isinstance(window, QQuickWindow))
@@ -84,10 +126,11 @@ class ProbeApplication(QApplication):
         self.waiting_since = None
         return False
 
-    def click(self, window: QQuickWindow) -> None:
-        entries = window.findChild(QObject, "entryList")
-        item = entries.property("currentItem") if entries else None
-        assert isinstance(item, QQuickItem)
+    def click(self, window: QQuickWindow, text: str) -> None:
+        buttons_shown = [
+            child for child in descendants(window.contentItem()) if child.inherits("QQuickAbstractButton")
+        ]
+        item = next(button for button in buttons_shown if button.property("text") == text)
         place = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
         left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
         for kind, buttons in ((QEvent.Type.MouseButtonPress, left), (QEvent.Type.MouseButtonRelease, none)):
@@ -95,8 +138,8 @@ class ProbeApplication(QApplication):
             self.sendEvent(window, event)
 
     def press(self, window: QQuickWindow, step: str) -> None:
-        if step == "click":
-            self.click(window)
+        if step.startswith("click:"):
+            self.click(window, step.removeprefix("click:"))
             return
         if step.startswith("type:"):
             keys = [(Qt.Key.Key_unknown, character) for character in step.removeprefix("type:")]
@@ -110,9 +153,9 @@ class ProbeApplication(QApplication):
 
     @staticmethod
     def state(window: QQuickWindow) -> dict[str, object]:
-        def child(name: str) -> QObject:
+        def child(name: str) -> QQuickItem:
             found = window.findChild(QObject, name)
-            assert found, f"no {name} in the window"
+            assert isinstance(found, QQuickItem), f"no {name} in the window"
             return found
 
         names = ("searchField", "categoryList", "entryList")
@@ -124,6 +167,8 @@ class ProbeApplication(QApplication):
             for text in texts(item)
         ]
         entries = child("entryList").property("model")
+        tools = lines(child("entryList"))
+        in_lines = [text for line in tools for text in cast(list[str], line["texts"])]
         return {
             "title": window.title(),
             "style": QQuickStyle.name(),
@@ -133,11 +178,16 @@ class ProbeApplication(QApplication):
             "current": child("entryList").property("currentIndex"),
             "message": message.property("text") if message.property("visible") else "",
             "notifications": notifications,
+            "categories": lines(child("categoryList")),
+            "tools": tools,
+            # What the list of the tools shows outside its lines.
+            "placeholder": [text for text in texts(child("entryList")) if text not in in_lines],
+            "readers": {name: [*for_screen_reader(child(name)), role(child(name))] for name in names},
         }
 
 
 if __name__ == "__main__":
-    application.QApplication = ProbeApplication  # type: ignore[attr-defined]  # only in this process
+    application.QApplication = ProbeApplication  # type: ignore[assignment,attr-defined]  # only in this process
     ProbeApplication.steps = sys.argv[4:]
     translations = load_translations(Path(sys.argv[1]), [sys.argv[2]])
     center = ControlCenter(load_catalog(), translations, current_desktops(os.environ))

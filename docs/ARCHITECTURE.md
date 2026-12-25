@@ -32,7 +32,7 @@ The search (`core/search.py`) compares the translated names and descriptions. Th
 - Colours, spacing and icons come from the theme: `Kirigami.Theme`, `Kirigami.Units`, icon names. No fixed colour, no image.
 - Every visible text goes through `qsTr()` (ADR 0006).
 - Python objects are given to QML as `required property var`, not as context properties: qmllint can then check the files.
-- `objectName` marks what the window tests look at (`tests/ui/window_probe.py`).
+- `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets.
 
 ## Files
 

@@ -151,7 +151,7 @@ Branch `milestone/acceptance` (VertOurs, 2026-12-25). Goal: VertOurs no longer o
 - [x] A1. Search: the entries whose name matches come first (`core/search.py`, `core/control_center.py`).
 - [x] A2. Password window closed: 126 and 127 give the same discreet notification (ADR 0009, `core/control_center.py`, `ui/backend.py`, `Main.qml`).
 - [x] A3. Catalog: Emporium for the software sources; partitionmanager on Plasma and gnome-disks on GNOME for the disks.
-- [ ] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
+- [x] B. Missing tests of the window and of `ui/`, each one proven by removing the detail (`tests/ui/`).
 - [ ] C. Real tools in a KWin without a screen, in the CI job `mageia` (`tests/ui/`).
 - [ ] D. Acceptance test in the virtual machine of VertOurs (`scripts/acceptance/`), engine taken from Emporium.
 
