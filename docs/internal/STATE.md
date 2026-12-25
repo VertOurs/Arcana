@@ -104,7 +104,7 @@ Branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Goal: every entry decided 
 
 - [x] A. What the first run taught: classes of the windows, Esperanto really installed and really checked, cause of the firewall in the report (`scripts/acceptance/`, `tests/acceptance/`, `tests/ui/test_scenarios.py`).
 - [x] B. A tool that is there but cannot be used: field `needs` of the catalog, network without NetworkManager (`core/catalog.py`, `core/selection.py`; `tests/core/`, `tests/ui/`).
-- [ ] C. Search with everyday words: translated keywords.
+- [x] C. Search with everyday words: translated keywords (`core/control_center.py`, `scripts/translations.py`, `po/`; `tests/core/`).
 - [ ] D. Button "Install": Emporium, otherwise dnfdragora.
 - [ ] E. The entries of `docs/INVENTORY.md`, checked on six desktops.
 - [ ] F. The acceptance test follows the catalog, and new real tools in the CI.

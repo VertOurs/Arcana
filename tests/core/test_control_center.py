@@ -101,6 +101,27 @@ def test_searches_the_translated_texts(install: Callable[..., Path], query: str,
     assert [item.id for item in center.search(query)] == expected
 
 
+def test_the_name_then_the_keywords_then_the_description() -> None:
+    texts = {
+        "described": ("Third", "", "Words."),
+        "both": ("Second", "word", "x"),
+        "named": ("Word", "", "x"),
+    }
+    tool = Alternative("Tool", ("tool",))
+    entries = [
+        Entry(identifier, "system", name, description, "icon", (tool,), keywords)
+        for identifier, (name, keywords, description) in texts.items()
+    ]
+    # A real translation answers an empty text with the header of its file.
+    header = French()
+    header.gettext = lambda message: message or "Project-Id-Version: words"  # type: ignore[method-assign]
+    center = ControlCenter(Catalog((Category("system", "System", "x"),), tuple(entries)), header, ())
+    assert [item.id for item in center.search("word")] == ["named", "both", "described"]
+    # Words found in different texts: the keywords are enough for the second one.
+    assert [item.id for item in center.search("second word")] == ["both"]
+    assert center.search("project") == []
+
+
 def test_opens_the_tool_of_the_desktop(
     install: Callable[..., Path], center: ControlCenter, tmp_path: Path
 ) -> None:

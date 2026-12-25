@@ -143,6 +143,12 @@ msgstr "Instali kaj forigi programojn"
 msgid "Find, add and remove applications."
 msgstr "Trovi, aldoni kaj forigi aplikaĵojn."
 
+#. The keywords of the entry "install-software": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "app;program;package;uninstall;update;rpmdrake;emporium"
+msgstr "aplikaĵo;programo;pakaĵo;malinstali;ĝisdatigi;rpmdrake;emporium"
+
 #. The name of the entry "software-sources"
 #: src/arcana/data/catalog.toml
 msgid "Software sources"
@@ -152,6 +158,12 @@ msgstr "Fontoj de programaro"
 #: src/arcana/data/catalog.toml
 msgid "Choose where software and updates come from."
 msgstr "Elekti, de kie venas la programoj kaj la ĝisdatigoj."
+
+#. The keywords of the entry "software-sources": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "repository;media;mirror;package;rpmdrake;drakrpm-edit-media"
+msgstr "deponejo;spegulo;pakaĵo;datumportilo;rpmdrake;drakrpm-edit-media"
 
 #. The name of the entry "network-connections"
 #: src/arcana/data/catalog.toml
@@ -163,6 +175,14 @@ msgstr "Retaj konektoj"
 msgid "Set up Wi-Fi, wired and VPN connections."
 msgstr "Agordi la sendratajn, kablajn kaj VPN-konektojn."
 
+#. The keywords of the entry "network-connections": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid ""
+"wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect"
+msgstr ""
+"vifio;sendrata;interreto;eterreto;kablo;enkursigilo;draknetcenter;drakconnect"
+
 #. The name of the entry "firewall"
 #: src/arcana/data/catalog.toml
 msgid "Firewall"
@@ -172,6 +192,12 @@ msgstr "Fajromuro"
 #: src/arcana/data/catalog.toml
 msgid "Choose which services of this computer the network can reach."
 msgstr "Elekti, kiujn servojn de ĉi tiu komputilo la reto povas atingi."
+
+#. The keywords of the entry "firewall": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "security;block;allow;port;shorewall;firewalld;drakfirewall"
+msgstr "sekureco;bloki;permesi;pordo;shorewall;firewalld;drakfirewall"
 
 #. The name of the entry "date-time"
 #: src/arcana/data/catalog.toml
@@ -183,6 +209,12 @@ msgstr "Dato kaj horo"
 msgid "Set the clock and the time zone."
 msgstr "Agordi la horloĝon kaj la horzonon."
 
+#. The keywords of the entry "date-time": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "clock;hour;timezone;summer time;ntp;drakclock"
+msgstr "horloĝo;horzono;somera tempo;ntp;drakclock"
+
 #. The name of the entry "services"
 #: src/arcana/data/catalog.toml
 msgid "System services"
@@ -192,6 +224,12 @@ msgstr "Sistemaj servoj"
 #: src/arcana/data/catalog.toml
 msgid "Start, stop and check the programs that run in the background."
 msgstr "Startigi, haltigi kaj kontroli la programojn, kiuj funkcias fone."
+
+#. The keywords of the entry "services": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "daemon;systemd;server;drakxservices"
+msgstr "demono;systemd;servilo;drakxservices"
 
 #. The name of the entry "startup"
 #: src/arcana/data/catalog.toml
@@ -204,6 +242,12 @@ msgid "Choose the system that starts by default and how long the menu waits."
 msgstr ""
 "Elekti la sistemon, kiu startas defaŭlte, kaj la atendotempon de la menuo."
 
+#. The keywords of the entry "startup": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "boot;bootloader;grub;kernel options;dual boot;drakboot"
+msgstr "praŝargo;ekŝargilo;grub;opcioj de la kerno;drakboot"
+
 #. The name of the entry "hardware"
 #: src/arcana/data/catalog.toml
 msgid "Hardware"
@@ -213,6 +257,12 @@ msgstr "Aparataro"
 #: src/arcana/data/catalog.toml
 msgid "See the devices of this computer and set them up."
 msgstr "Vidi la aparatojn de ĉi tiu komputilo kaj agordi ilin."
+
+#. The keywords of the entry "hardware": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "device;driver;graphics card;sound card;peripheral;harddrake"
+msgstr "pelilo;grafika karto;sonkarto;ekipaĵo;harddrake"
 
 #. The name of the entry "disks"
 #: src/arcana/data/catalog.toml
@@ -224,6 +274,12 @@ msgstr "Diskoj kaj subdiskoj"
 msgid "Create, resize and delete partitions."
 msgstr "Krei, regrandigi kaj forigi subdiskojn."
 
+#. The keywords of the entry "disks": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "hard drive;ssd;usb stick;format;mount;partitioning;diskdrake"
+msgstr "fiksita disko;ssd;usb-memoro;formati;surmeti;dispartigi;diskdrake"
+
 #. The name of the entry "system-backups"
 #: src/arcana/data/catalog.toml
 msgid "System backups"
@@ -233,6 +289,12 @@ msgstr "Savkopioj de la sistemo"
 #: src/arcana/data/catalog.toml
 msgid "Save the state of the system and go back to it after a problem."
 msgstr "Konservi la staton de la sistemo kaj reveni al ĝi post problemo."
+
+#. The keywords of the entry "system-backups": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "backup;restore;snapshot;undo;timeshift;draksnapshot"
+msgstr "restaŭri;momentfoto;malfari;timeshift;draksnapshot"
 
 #. The name of the entry "free-space"
 #: src/arcana/data/catalog.toml
@@ -244,6 +306,12 @@ msgstr "Liberigi spacon"
 msgid "Delete caches, temporary files and other files you do not need."
 msgstr ""
 "Forigi kaŝmemorojn, provizorajn dosierojn kaj aliajn nenecesajn dosierojn."
+
+#. The keywords of the entry "free-space": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid "clean;cleaner;cleanup;full disk;trash;history;bleachbit"
+msgstr "purigi;purigado;plena disko;rubujo;historio;bleachbit"
 
 #: packaging/io.github.vertours.Arcana.desktop.in
 msgid "Find and open the settings of Mageia"

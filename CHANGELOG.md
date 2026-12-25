@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The `arcana` command. It opens a window titled "Control Center" and refuses to start as root.
 - Eleven entries in five categories. Each one opens an existing tool: the one of the desktop on Plasma and GNOME when there is one, a neutral tool elsewhere.
-- Search by name and description, without regard to capital letters and accents. The whole window works with the keyboard.
+- Search by name, everyday words ("wifi", "clean", "diskdrake") and description, in the language of the user, without regard to capital letters and accents. The whole window works with the keyboard.
 - A tool that is not installed stays visible, with the name of its Mageia package.
 - A message when a tool cannot start or stops with an error. When the user closes the password window, only a short notification.
 - English, French and Esperanto.

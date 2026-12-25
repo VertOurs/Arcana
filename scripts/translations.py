@@ -25,6 +25,11 @@ DESKTOP = f"packaging/{APP_ID}.desktop.in"
 DESKTOP_KEYS = ("GenericName", "Comment", "Keywords")
 METAINFO = f"packaging/{APP_ID}.metainfo.xml.in"
 CATALOG = "src/arcana/data/catalog.toml"
+# What a translator must know about a field of the catalog.
+CATALOG_NOTES = {
+    "keywords": ": words that people type to find it, with ; between them.\n"
+    "#. Write the usual words of your language, as many as you like. Keep the names of programs."
+}
 
 HEADER = r"""# Translations of Arcana.
 # SPDX-FileCopyrightText: The Arcana authors
@@ -80,15 +85,15 @@ def extract(language: str | None, files: list[str], *options: str) -> str:
 
 
 def extract_catalog() -> str:
-    """Extract the names and the descriptions of the catalog: xgettext does not read TOML."""
+    """Extract the texts of the catalog: xgettext does not read TOML."""
     content = tomllib.loads((ROOT / CATALOG).read_text(encoding="utf-8"))
     texts = [
         # In a PO file, texts are written between quotes with the same escapes as in JSON.
-        f'#. The {field} of the {kind} "{table["id"]}"\n'
+        f'#. The {field} of the {kind} "{table["id"]}"{CATALOG_NOTES.get(field, "")}\n'
         f'#: {CATALOG}\nmsgid {json.dumps(table[field], ensure_ascii=False)}\nmsgstr ""\n'
         for kind in ("category", "entry")
         for table in content[kind]
-        for field in ("name", "description")
+        for field in ("name", "description", "keywords")
         if field in table
     ]
     return "\n".join(texts)

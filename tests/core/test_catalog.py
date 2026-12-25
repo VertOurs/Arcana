@@ -18,6 +18,7 @@ id = "partitions"
 category = "disks"
 name = "Partitions"
 description = "Create and resize partitions."
+keywords = "hard drive;format"
 icon = "drive-harddisk"
 
 [[entry.alternative]]
@@ -47,7 +48,13 @@ def test_reads_every_field(tmp_path: Path) -> None:
         ),
     )
     entry = Entry(
-        "partitions", "disks", "Partitions", "Create and resize partitions.", "drive-harddisk", alternatives
+        "partitions",
+        "disks",
+        "Partitions",
+        "Create and resize partitions.",
+        "drive-harddisk",
+        alternatives,
+        "hard drive;format",
     )
     assert load(tmp_path, VALID) == Catalog((Category("disks", "Disks", "drive-harddisk"),), (entry,))
 
@@ -73,6 +80,7 @@ def test_reads_every_field(tmp_path: Path) -> None:
         ('name = "Partitions"', 'name = ""', 'entry "partitions", field "name": must be a text'),
         ('name = "Partitions"', 'name = " Partitions"', "without spaces around it"),
         ('name = "Partitions"', 'nane = "Partitions"', 'entry "partitions", field "nane": unknown field'),
+        ('"hard drive;format"', '["hard drive"]', 'entry "partitions", field "keywords": must be a text'),
         # Alternatives
         ('tool = "Desk Tool"\n', "", 'entry "partitions", alternative 2, field "tool": missing'),
         ('["desk-tool"]', '"desk-tool --option"', 'field "command": must be a list of texts, not empty'),

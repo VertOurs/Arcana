@@ -8,7 +8,7 @@
 # NetworkManager while it runs (ADR 0009, "Installed or not").
 #
 # In each entry, the neutral tools come first and the ones tied to a desktop ("desktops") last.
-# After a change of a name or a description: python3 scripts/translations.py update
+# After a change of a name, a description or keywords: python3 scripts/translations.py update
 
 [[category]]
 id = "software"
@@ -42,6 +42,7 @@ id = "install-software"
 category = "software"
 name = "Install and remove software"
 description = "Find, add and remove applications."
+keywords = "app;program;package;uninstall;update;rpmdrake;emporium"
 icon = "system-software-install"
 
 # No package: Emporium is not in the Mageia repositories.
@@ -59,6 +60,7 @@ id = "software-sources"
 category = "software"
 name = "Software sources"
 description = "Choose where software and updates come from."
+keywords = "repository;media;mirror;package;rpmdrake;drakrpm-edit-media"
 icon = "folder-remote"
 
 # Opens the page "Sources" of Emporium, which edits the sources itself.
@@ -78,6 +80,7 @@ id = "network-connections"
 category = "network"
 name = "Network connections"
 description = "Set up Wi-Fi, wired and VPN connections."
+keywords = "wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect"
 icon = "preferences-system-network"
 
 [[entry.alternative]]
@@ -114,6 +117,7 @@ id = "firewall"
 category = "network"
 name = "Firewall"
 description = "Choose which services of this computer the network can reach."
+keywords = "security;block;allow;port;shorewall;firewalld;drakfirewall"
 icon = "security-high"
 
 [[entry.alternative]]
@@ -128,6 +132,7 @@ id = "date-time"
 category = "system"
 name = "Date and time"
 description = "Set the clock and the time zone."
+keywords = "clock;hour;timezone;summer time;ntp;drakclock"
 icon = "x-office-calendar"
 
 [[entry.alternative]]
@@ -153,6 +158,7 @@ id = "services"
 category = "system"
 name = "System services"
 description = "Start, stop and check the programs that run in the background."
+keywords = "daemon;systemd;server;drakxservices"
 icon = "system-run"
 
 [[entry.alternative]]
@@ -165,6 +171,7 @@ id = "startup"
 category = "system"
 name = "Computer startup"
 description = "Choose the system that starts by default and how long the menu waits."
+keywords = "boot;bootloader;grub;kernel options;dual boot;drakboot"
 icon = "system-shutdown"
 
 [[entry.alternative]]
@@ -179,6 +186,7 @@ id = "hardware"
 category = "hardware"
 name = "Hardware"
 description = "See the devices of this computer and set them up."
+keywords = "device;driver;graphics card;sound card;peripheral;harddrake"
 icon = "computer"
 
 # The command is in drakxtools, its pictures are in harddrake-ui, which brings drakxtools.
@@ -192,6 +200,7 @@ id = "disks"
 category = "hardware"
 name = "Disks and partitions"
 description = "Create, resize and delete partitions."
+keywords = "hard drive;ssd;usb stick;format;mount;partitioning;diskdrake"
 icon = "drive-harddisk"
 
 [[entry.alternative]]
@@ -218,6 +227,7 @@ id = "system-backups"
 category = "maintenance"
 name = "System backups"
 description = "Save the state of the system and go back to it after a problem."
+keywords = "backup;restore;snapshot;undo;timeshift;draksnapshot"
 icon = "document-open-recent"
 
 [[entry.alternative]]
@@ -230,6 +240,7 @@ id = "free-space"
 category = "maintenance"
 name = "Free up space"
 description = "Delete caches, temporary files and other files you do not need."
+keywords = "clean;cleaner;cleanup;full disk;trash;history;bleachbit"
 icon = "user-trash"
 
 [[entry.alternative]]

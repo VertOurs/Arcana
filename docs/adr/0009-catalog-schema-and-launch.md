@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: proposed (Claude, 2026-12-24; closed password window, then `needs`: 2026-12-25)
+Status: proposed (Claude, 2026-12-24; closed password window, `needs`, keywords: 2026-12-25)
 
 ## Context
 
@@ -10,7 +10,7 @@ ADR 0004 decides that a TOML catalog drives Arcana, and `docs/SPEC.md` decides h
 
 ### Schema
 
-One file, `src/arcana/data/catalog.toml`. Every field is required, except `needs`, `package` and `desktops`.
+One file, `src/arcana/data/catalog.toml`. Every field is required, except `keywords`, `needs`, `package` and `desktops`.
 
 ```toml
 [[category]]
@@ -23,6 +23,7 @@ id = "partitions"
 category = "disks"
 name = "Disks and partitions"        # translated
 description = "Create partitions."   # translated, one sentence
+keywords = "hard drive;diskdrake"    # optional, translated: other words that find the entry
 icon = "drive-harddisk"
 
 [[entry.alternative]]
@@ -36,6 +37,10 @@ desktops = ["KDE"]                   # optional: values of XDG_CURRENT_DESKTOP
 - Loading stops at the first mistake, with the file, the entry and the field. An unknown field is a mistake, so that a typing error does not go unseen.
 - The names of desktops live only in this file. The code compares texts.
 - An alternative without `desktops` goes first in its entry. The rule of `docs/SPEC.md` ("the first installed one, in catalog order") then never opens the settings of another desktop when the neutral tool is there.
+
+### Keywords and search
+
+`keywords` is one text, with ";" between the words, as in a desktop file: a translator can write more or fewer words than the English text has. It holds the usual words and the name of the tool of the current control center (diskdrake, drakfont). Nobody sees them. The search puts first the entries whose name holds the words, then those that also need the keywords, then those that also need the description.
 
 ### Installed or not
 

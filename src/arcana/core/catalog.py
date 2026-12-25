@@ -17,7 +17,7 @@ COMMAND_NAME = re.compile(r"[^\s/]+")
 
 ROOT_FIELDS = ("category", "entry")
 CATEGORY_FIELDS = ("id", "name", "icon")
-ENTRY_FIELDS = ("id", "category", "name", "description", "icon", "alternative")
+ENTRY_FIELDS = ("id", "category", "name", "description", "keywords", "icon", "alternative")
 ALTERNATIVE_FIELDS = ("tool", "command", "needs", "package", "desktops")
 
 
@@ -56,6 +56,8 @@ class Entry:
     description: str
     icon: str
     alternatives: tuple[Alternative, ...]
+    # Other words that people type to find it, with ";" between them, as in a desktop file.
+    keywords: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,6 +156,7 @@ def _entry(table: _Table, known: Iterable[str], categories: Iterable[str]) -> En
         description=table.text("description"),
         icon=table.text("icon"),
         alternatives=tuple(alternatives),
+        keywords=table.text("keywords") if "keywords" in table.values else "",
     )
 
 

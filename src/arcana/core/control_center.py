@@ -68,14 +68,19 @@ class ControlCenter:
         return [self._item(entry) for entry in self._catalog.entries if entry.category == category_id]
 
     def search(self, query: str) -> list[Item]:
-        """The entries of every category whose translated name or description holds the words.
+        """The entries of every category whose translated texts hold the words.
 
-        A name says more than a description: the entries whose name holds the words come first.
+        First those whose name holds them, then those that also need their keywords, then those that
+        also need their description. Among equals, the order of the catalog.
         """
-        items = map(self._item, self._catalog.entries)
-        found = [item for item in items if matches(query, item.name, item.description)]
-        # sorted() keeps the order of the catalog among equals.
-        return sorted(found, key=lambda item: not matches(query, item.name))
+        ranks: tuple[list[Item], ...] = ([], [], [])
+        for entry in self._catalog.entries:
+            item = self._item(entry)
+            texts = (item.name, self._translate(entry.keywords), item.description)
+            rank = next((rank for rank in range(3) if matches(query, *texts[: rank + 1])), None)
+            if rank is not None:
+                ranks[rank].append(item)
+        return [item for found in ranks for item in found]
 
     def open(self, entry_id: str) -> Answer:
         """Start the tool of an entry."""
@@ -101,6 +106,10 @@ class ControlCenter:
     def endings(self) -> list[Ending]:
         """What to say about the tools that ended since the last call. Nothing after a normal end."""
         return [self._ending(tool, status) for tool, status in self._launcher.ended() if status != 0]
+
+    def _translate(self, text: str) -> str:
+        """Translate an optional text: gettext answers an empty one with the header of its file."""
+        return self._translations.gettext(text) if text else ""
 
     def _item(self, entry: Entry) -> Item:
         return Item(

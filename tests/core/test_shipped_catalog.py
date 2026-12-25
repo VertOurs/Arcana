@@ -11,6 +11,7 @@ import pytest
 from arcana.core.catalog import Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
+from arcana.core.search import simplify
 from arcana.core.selection import choose, suggest
 
 CATALOG = load_catalog()
@@ -189,9 +190,37 @@ def test_a_name_comes_before_a_description(
     assert [item.id for item in center.search(query)] == expected
 
 
+@pytest.mark.parametrize(
+    ("language", "query", "expected"),
+    [
+        ("en", "wifi", "network-connections"),
+        ("fr", "wifi", "network-connections"),
+        ("en", "clean", "free-space"),
+        ("fr", "nettoyer", "free-space"),
+        ("fr", "clé usb", "disks"),
+        ("eo", "purigi", "free-space"),
+        # The tools of the current control center.
+        *((language, "diskdrake", "disks") for language in ("en", "fr", "eo")),
+        *((language, "drakxservices", "services") for language in ("en", "fr", "eo")),
+    ],
+)
+def test_finds_with_everyday_words(locale_dir: Path, language: str, query: str, expected: str) -> None:
+    center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ())
+    assert center.search(query)[0].id == expected
+
+
+@pytest.mark.parametrize("language", ["en", "fr", "eo"])
+def test_the_keywords_are_a_clean_list(locale_dir: Path, language: str) -> None:
+    translate = load_translations(locale_dir, [language]).gettext
+    for entry in CATALOG.entries:
+        words = translate(entry.keywords).split(";")
+        assert all(word and word == word.strip() for word in words), entry.id
+        assert len({simplify(word) for word in words}) == len(words), entry.id
+
+
 def test_every_text_is_translated(locale_dir: Path) -> None:
     # In Esperanto no text is the same as in English, so a text left out of po/arcana.pot shows here.
     translate = load_translations(locale_dir, ["eo"]).gettext
     texts = [category.name for category in CATALOG.categories]
-    texts += [text for entry in CATALOG.entries for text in (entry.name, entry.description)]
+    texts += [text for entry in CATALOG.entries for text in (entry.name, entry.description, entry.keywords)]
     assert [text for text in texts if translate(text) == text] == []

@@ -25,7 +25,7 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 3. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
 4. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification; the rules are in ADR 0009.
 
-The search (`core/search.py`) compares the translated names and descriptions. The entries whose name matches come first.
+The search (`core/search.py`) compares the translated names, keywords and descriptions, in this order of importance (`core/control_center.py`, ADR 0009).
 
 ## Rules for QML files
 
