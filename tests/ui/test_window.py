@@ -23,8 +23,13 @@ from arcana.ui.application import MAIN_QML
 
 CATALOG = load_catalog()
 PROBE = Path(__file__).with_name("window_probe.py")
-# Said by Qt itself on a machine without a graphics card, whatever the application.
-HARMLESS = {"Warning: fallback to QtQuick software backend."}
+# Said by the system of the CI to every Qt program. Everything else is a warning about Arcana.
+HARMLESS = {
+    # No graphics card.
+    "Warning: fallback to QtQuick software backend.",
+    # KColorScheme of KDE: a new account has chosen no colours yet.
+    'Could not find color scheme "Breeze" falling back to BreezeLight',
+}
 
 
 @pytest.fixture
