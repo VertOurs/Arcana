@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-25)
 
-- Current work: M2, branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Done: A (lessons of the first run of the acceptance test), B (a tool that is there but cannot be used), C (keywords), D (button "Install"), E (twenty-eight entries on six desktops). Next: F of the plan in `docs/internal/STATE.md`.
-- Next action (VertOurs): none until the pull request of M2 is open.
+- Current work: M2 is finished, branch `milestone/m2-catalog`, pull request to review: twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0.
+- Next action (VertOurs): run the acceptance test on the branch, read "M2 review" and "Decisions waiting for VertOurs" in `docs/internal/STATE.md`, then merge. After that: M3.
 - Blockers: none.
 <!-- RESUME:END -->
 
@@ -50,6 +50,7 @@ The first usable version: a launcher in the style of the current control center 
 2. Accessibility: full keyboard navigation, screen reader labels, contrast.
 3. Check the Kirigami look on Plasma, GNOME and Xfce (with qqc2-desktop-style).
 4. Screenshots for the README, with no personal data.
+5. The setting "choose another tool" (decided for version 1 by VertOurs, 2026-12-25): replace the default tool of an entry with another installed alternative. The choice is written in a configuration file of the user; the shared catalog does not change. A "Back to the default choice" button undoes it.
 
 ## M4 Release candidate (stop point at the end)
 
@@ -60,12 +61,6 @@ The first usable version: a launcher in the style of the current control center 
 ## After version 1 (ideas, not scheduled)
 
 VertOurs's ideas of 2026-12-18, unless a line gives another date.
-
-Version 2 or 3:
-
-- An "experienced user" setting to replace the default tool of an entry with another installed alternative. The choice is written in a configuration file of the user; the shared catalog does not change. A "Back to the default choice" button undoes it.
-
-Later:
 
 - An "Advanced options / developers" module, off by default, that enables Nix for command-line tools (not studied).
 - "Why this tool?" bubbles in English and French, in a small separate package, loaded only if it is installed, never in the normal package.

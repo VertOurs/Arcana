@@ -9,7 +9,7 @@
 
 </div>
 
-![The window of Arcana, in English: a search field, five categories on the left with System selected, and three entries on the right, date and time, system services, and computer startup, each with its icon and one sentence](docs/screenshots/arcana.png)
+![The window of Arcana, in English: a search field, six categories on the left with System selected, and seven entries on the right, from date and time to login screen, each with its icon and one sentence](docs/screenshots/arcana.png)
 
 Arcana gathers the system settings of Mageia in one window. It does not replace the tools: it finds them and opens them, and prefers widely used ones. It does not come from the Mageia project.
 

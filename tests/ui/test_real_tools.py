@@ -18,11 +18,30 @@ from typing import IO, TYPE_CHECKING, Any
 
 import pytest
 
+from arcana.core.catalog import load_catalog
 from arcana.ui.application import APPLICATION_ID, MAIN_QML
 
 if TYPE_CHECKING:
     from tests.ui.conftest import Desktop
 
+CATALOG = load_catalog()
+# Each entry that opens System Settings, and the title of its page.
+PAGES = {
+    "network-connections": "Wi-Fi & Networking",
+    "proxy": "Proxy",
+    "display": "Display Configuration",
+    "night-light": "Night Light",
+    "keyboard": "Keyboard",
+    "mouse": "Mouse",
+    "desktop-effects": "Desktop Effects",
+    "date-time": "Date & Time",
+    "users": "Users",
+    "language": "Region & Language",
+    "fonts": "Font Management",
+    "login-screen": "Login Screen (SDDM)",
+    "printers": "Printers",
+    "power": "Power Management",
+}
 PROBE = Path(__file__).with_name("window_probe.py")
 
 
@@ -76,24 +95,38 @@ def arcana(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Iterator[Arcan
 
 def open_tool(desktop: Desktop, arcana: Arcana, words: str, entry: str, window: str) -> None:
     """Open an entry as a user does: type words of its name, press Enter, and see its window in front."""
-    assert arcana.press(f"type:{words}")["entries"] == [entry]
+    assert arcana.press(f"type:{words}")["entries"][0] == entry
     state = arcana.press("Return")
     assert state["message"] == ""
     assert state["watching"]
     desktop.wait_until(f"the window of {entry}", lambda: desktop.active() == window)
 
 
-@pytest.mark.parametrize(
-    ("words", "entry", "window", "title"),
-    [
-        ("date and time", "date-time", "kdesystemsettings", "Date & Time"),
-        ("network connections", "network-connections", "kdesystemsettings", "Wi-Fi & Networking"),
-        ("free up space", "free-space", "org.bleachbit.BleachBit", ""),
-    ],
-)
-def test_opens_a_tool_and_takes_over_when_it_closes(
-    desktop: Desktop, arcana: Arcana, words: str, entry: str, window: str, title: str
+@pytest.mark.parametrize(("entry", "title"), PAGES.items())
+def test_opens_the_right_page_of_system_settings(
+    desktop: Desktop, arcana: Arcana, entry: str, title: str
 ) -> None:
+    opens_and_takes_over_when_it_closes(desktop, arcana, entry, "kdesystemsettings", title)
+
+
+def test_opens_a_neutral_tool(desktop: Desktop, arcana: Arcana) -> None:
+    opens_and_takes_over_when_it_closes(desktop, arcana, "free-space", "org.bleachbit.BleachBit", "")
+
+
+def test_every_page_of_system_settings_is_tried() -> None:
+    pages = [
+        entry.id
+        for entry in CATALOG.entries
+        for tool in entry.alternatives
+        if tool.command[0] == "systemsettings"
+    ]
+    assert pages == list(PAGES)
+
+
+def opens_and_takes_over_when_it_closes(
+    desktop: Desktop, arcana: Arcana, entry: str, window: str, title: str
+) -> None:
+    words = next(found.name for found in CATALOG.entries if found.id == entry)
     open_tool(desktop, arcana, words, entry, window)
     # The right page of System Settings, and not its first one.
     desktop.wait_until(f"the title {title}", lambda: any(title in seen.caption for seen in desktop.windows()))

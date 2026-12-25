@@ -12,11 +12,13 @@ The same day, the project moved from the repository `ccm` to `VertOurs/Arcana`. 
 
 For VertOurs. Only what no automatic test checks, with the reason. The rest is in the tests of the window, the tests with real tools and the acceptance test.
 
-- [ ] Run the acceptance test on this branch: what changed since the first run was **not run on a VM yet**. In its report, look at the pictures: a test knows that a text is there, not that the window is pleasant.
+- [ ] Run the acceptance test on this branch: nothing of M2 was **run on a VM yet** (`bash scripts/acceptance/vm-acceptance.sh --branch milestone/m2-catalog`). In its report, look at the pictures: a test knows that a text is there, not that the window is pleasant.
+- [ ] In the same report, point 8: Emporium shows the page of KDE Partition Manager, and the version of Mageia, not the Flatpak one. `emporium --application` was read in its code, never run.
+- [ ] Firewall: KO is expected, with the defect of Mageia as the cause.
 - [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it applies nothing.
 - [ ] Read the texts below again: a test knows that a translation exists, not that it is right.
 
-Later, in M3: GNOME and Xfce (the acceptance test runs on Plasma only), and a real screen reader (the tests read what a screen reader receives, nobody has listened to it).
+Later, in M3: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance test runs on Plasma only; their tools were opened one by one in a container, `docs/INVENTORY.md`, "Entries added in M2"), and a real screen reader (the tests read what a screen reader receives, nobody has listened to it).
 
 ### Texts to read again
 
@@ -170,7 +172,7 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 - M0 (merged, pull request 9 of `ccm`): verified dependencies, minimal window, root refused, translations, checks, git hook, two CI jobs, RPM built and proven alone on a bare Mageia 10, documentation.
 - M1 (merged, pull request 10 of `ccm`): catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
 - Defects of M1, tests with real tools and acceptance test in the virtual machine (merged, pull request 2, 2026-12-25).
-- New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools.
+- New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-25 for M2).
 
 ## Current task plan
 
@@ -181,7 +183,7 @@ Branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Goal: every entry decided 
 - [x] C. Search with everyday words: translated keywords (`core/control_center.py`, `scripts/translations.py`, `po/`; `tests/core/`).
 - [x] D. Button "Install": Emporium, otherwise dnfdragora (`core/selection.py`, `core/control_center.py`, `ui/backend.py`, `Main.qml`, catalog; `tests/core/`, `tests/ui/`).
 - [x] E. The entries of `docs/INVENTORY.md`, checked on six desktops (`catalog.toml`, `core/selection.py`, `core/control_center.py`, `po/`, `windows.toml`; `tests/core/test_shipped_catalog.py`, `tests/ui/`).
-- [ ] F. The acceptance test follows the catalog, and new real tools in the CI.
+- [x] F. The acceptance test follows the catalog, with a scenario for the button "Install", and the CI opens the fourteen pages of System Settings (`scripts/acceptance/`, `packaging/ci/mageia-packages.txt`; `tests/ui/`, `tests/acceptance/`).
 
 ## Blockers
 

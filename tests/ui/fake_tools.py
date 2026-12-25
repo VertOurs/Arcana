@@ -53,6 +53,42 @@ def show(name: str, title: str = "", closes_with: Path | None = None) -> None:
     app.exec()
 
 
+def dnfdragora() -> int:
+    """Its main window, the question about the package, and its answer by the keys of the test."""
+    import gettext
+
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication, QDialog, QMainWindow
+
+    keys = FOLDER / "dnfdragora-keys"
+    keys.unlink(missing_ok=True)
+    app = QApplication(["fake"])
+    app.setDesktopFileName("org.mageia.dnfdragora")
+    main_window = QMainWindow()
+    main_window.setWindowTitle("Software Management - dnfdragora")
+    main_window.show()
+    question = QDialog(main_window)
+    # As in the real one: the scenario looks for this title in the language of the session.
+    translations = gettext.translation("dnfdragora", "/usr/share/locale", ["en"], fallback=True)
+    question.setWindowTitle(translations.gettext("Transaction result"))
+    # It reads the repositories first.
+    QTimer.singleShot(1000, question.open)
+
+    def look() -> None:
+        pressed = keys.read_text().split() if keys.exists() else []
+        if pressed and question.isVisible():
+            question.close()
+            if pressed == ["Tab", "Tab", "Space"] and has_password():
+                bleachbit = FOLDER / "bin" / "bleachbit"
+                bleachbit.symlink_to("/usr/bin/bleachbit")
+
+    timer = QTimer()
+    timer.timeout.connect(look)
+    timer.start(100)
+    app.exec()
+    return 0
+
+
 def has_password() -> bool:
     """Ask for the password as polkit does: a line in the record, then a window."""
     PASSWORD.unlink(missing_ok=True)
@@ -93,6 +129,8 @@ def tool(name: str, arguments: list[str]) -> int:
         # "gio launch" opens a terminal, and does not wait for it.
         subprocess.Popen([sys.executable, __file__, "terminal"], start_new_session=True)
         return 0
+    if name == "dnfdragora":
+        return dnfdragora() if arguments == ["--install", "bleachbit"] else 1
     faults = FAULTS.read_text().split() if FAULTS.exists() else []
     if name in faults:
         return 3
@@ -101,6 +139,9 @@ def tool(name: str, arguments: list[str]) -> int:
     if name == "partitionmanager" and not has_password():
         # Opens all the same, without what it could not read.
         show(window_class(name), "An empty window")
+        return 0
+    if name == "emporium" and "--application" in arguments:
+        show(window_class(name), arguments[-1])
         return 0
     if name == "emporium":
         running = FOLDER / "emporium-is-open"
@@ -132,6 +173,9 @@ def main(name: str, arguments: list[str]) -> int:
     elif name == "systemctl":
         print("inactive")
     elif name == "rpm":
+        if arguments == ["-q", "bleachbit"] and (FOLDER / "bin" / "bleachbit").exists():
+            print("bleachbit-5.0.2-1.mga10.noarch")
+            return 0
         return 1
     elif name == "pkaction":
         # What Mageia 10 answers: the program of the other action of the same name.

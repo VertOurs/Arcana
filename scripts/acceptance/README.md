@@ -17,8 +17,9 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 | 5. Arcana closed while HardDrake is open | `left-open` |
 | 6. Software sources: Emporium closed, open, removed | `software` |
 | 7. Missing tools, then Esperanto | `missing-tools`, `esperanto` |
+| 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` |
 
-What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool. `snapshot restore` drops the current state of the VM: keep nothing in it.
+What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `snapshot restore` drops the current state of the VM: keep nothing in it.
 
 ## Before the first run
 
@@ -29,7 +30,7 @@ In the VM, once, then take the snapshot `arcana-base-1` with the screen unlocked
 - [ ] the password of that user is made only of these letters, which are at the same place on every keyboard: b c d e f g h i j k l n o p r s t u v x y;
 - [ ] that user may use sudo without a password (a VM for tests only): `visudo -f /etc/sudoers.d/zz-recette`, with the line `vertours ALL=(ALL) NOPASSWD: ALL`. The name matters: the last file in alphabetical order wins, and a name with a dot is ignored;
 - [ ] git is installed, and the repository is cloned in `~/Arcana`;
-- [ ] Emporium is installed (scenario 6). The other missing tools are installed by the test itself;
+- [ ] Emporium is installed (points 6 and 8). The other missing tools are installed by the test itself;
 - [ ] kguiaddons is not installed (`rpm -q kguiaddons`): with it, the start proves less, and the report says so.
 
 On the computer that hosts the VM:
@@ -78,6 +79,13 @@ Found by this run, and changed since (**not run on a VM yet**):
 - "Network connections" opened the first page of System Settings, because NetworkManager is not in this VM. Arcana now opens `draknetcenter` there, and the scenario `tools` checks that Arcana and `systemctl is-active NetworkManager` agree.
 - The firewall opened no window after the password: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Arcana does not work around it. The entry stays KO, and the report names the cause as long as the defect is there.
 
+Added since the first run (**not run on a VM yet**):
+
+- The scenario `tools` tries the twenty-eight entries of the catalog. Expect a longer run: one or two dozen packages to install, and about three times more tools to open.
+- "Old kernels" opens a terminal, where the tool asks for the password. The scenario closes that password window: with the password, the tool would wait for an answer about the kernels.
+- The scenario `install-button` removes the tools for the disks and for the cleaning, then uses the button "Install". Disks: Emporium must show the page of KDE Partition Manager (a person looks at the picture, taken after thirty seconds, because packagekit may be slow at its first start). Cleaning: dnfdragora asks its question, Escape cancels it, and Arcana must say nothing; then the button again, `Tab Tab Space` presses "Ok", the password is typed, and `rpm -q bleachbit` must agree.
+- The keys of dnfdragora were tried with real keys on the real dnfdragora 2.99.7 with Qt, in a container (Xvfb, as root, in English and in French, 2026-12-25). Not seen there: the password window of an ordinary user, and Emporium.
+
 After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 
 ## The files
@@ -92,5 +100,6 @@ The two shell scripts come from Emporium, by the same author, under BSD-3-Clause
 ## What the tests prove
 
 - `tests/acceptance/`: the host script with a fake VBoxManage: the report, the refusals, the stops, the VM powered off, the password in no file, and no other command of VBoxManage.
-- `tests/ui/test_scenarios.py`: every scenario in a real KWin without a screen, with the real window of Arcana, System Settings and BleachBit. The password window, the other tools and the host are fake.
+- `tests/ui/test_scenarios.py`: every scenario in a real KWin without a screen, with the real window of Arcana, one page of System Settings and BleachBit. The password window, the other tools (Emporium and dnfdragora included) and the host are fake.
+- `tests/ui/test_real_tools.py`: every page of System Settings of the catalog, really opened from Arcana and closed, in the CI.
 - By hand, on 2026-12-25, in a container: the step `install` with the packages of Mageia (build, dnf, `rpm -V`).

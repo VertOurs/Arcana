@@ -43,7 +43,7 @@ The search (`core/search.py`) compares the translated names, keywords and descri
 | `src/arcana/data/catalog.toml` | The tools: names, commands, packages, desktops (ADR 0009) |
 | `po/` | Translations |
 | `packaging/` | RPM spec file, desktop file, AppStream file |
-| `packaging/ci/` | Package lists, container image and mirrors used by CI |
+| `packaging/ci/` | Package lists, container image and mirrors used by CI. A new page of System Settings in the catalog needs its package there |
 | `scripts/check.sh` | Every check, in one command |
 | `scripts/checks/` | Helpers of `check.sh` and scripts of the CI job `mageia` |
 | `scripts/acceptance/` | Acceptance test in a Mageia 10 virtual machine, with a report (its `README.md`) |

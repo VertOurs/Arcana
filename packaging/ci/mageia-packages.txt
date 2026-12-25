@@ -24,9 +24,17 @@ qqc2-breeze-style
 # Real tools in a KWin without a screen (tests/ui/test_real_tools.py).
 bleachbit
 kwin-wayland
+systemsettings
+# The pages of System Settings that the catalog opens: the "package" of each one.
+kio-extras
+kscreen
+kwin-common
 plasma-applet-nm
 plasma-desktop
-systemsettings
+plasma-workspace
+powerdevil
+print-manager
+sddm-kcm
 
 # To build and check the RPM (same list as the BuildRequires of packaging/arcana.spec)
 appstream

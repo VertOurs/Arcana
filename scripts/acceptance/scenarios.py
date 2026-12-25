@@ -4,9 +4,11 @@
 
 Usage: scenarios.py run SCENARIO FOLDER ACK_FOLDER
        scenarios.py missing-packages
+       scenarios.py packages ENTRY...
 
 Started by vm-acceptance-guest.sh, next to the installed RPM: it imports the installed ``arcana``.
-It only opens tools and closes them: it changes nothing in them.
+It only opens tools and closes them: it changes nothing in them, except that "install-button"
+installs a package with dnfdragora.
 
 What it needs from the computer that hosts the VM (a picture, the password, real keys) is asked with
 a line "vm: VERB: ..." on the standard output, and the answer comes as a file in ACK_FOLDER. The
@@ -16,6 +18,7 @@ in the report, which is in French.
 
 from __future__ import annotations
 
+import gettext
 import json
 import os
 import re
@@ -51,6 +54,14 @@ BUS_INTERFACE = f"{ARCANA}.Acceptance"
 FIREWALL_ACTION = "org.mageia.drakfirewall.pkexec.run"
 FIREWALL_PROGRAM = "/usr/libexec/drakfirewall"
 
+DNFDRAGORA = "org.mageia.dnfdragora"
+# What dnfdragora asks before it installs: the title of the window, translated by dnfdragora itself.
+QUESTION = "Transaction result"
+# The keys that press its button "Ok": the list has the keyboard first, then come "Offline", "Ok" and
+# "Cancel" (dnfdragora 2.99.7 with Qt, tried with real keys in a container on 2026-12-25). One "Tab"
+# more is "Cancel": a mistake would install nothing.
+ACCEPT = "Tab Tab Space"
+
 # Where the translations of the installed package are. Another place in the tests.
 LOCALES = Path(os.environ.get("ARCANA_VM_LOCALES") or locale_directory())
 
@@ -61,6 +72,10 @@ selection.ROOT = Path(os.environ.get("ARCANA_TEST_ROOT", "/"))
 PATIENCE = float(os.environ.get("ARCANA_VM_PATIENCE", "90"))
 # A window is there for good when nothing changed for this time: some tools show another one first.
 SETTLE = float(os.environ.get("ARCANA_VM_SETTLE", "3"))
+# How long dnfdragora may take to read the repositories, or to download and install, in seconds.
+DOWNLOAD = PATIENCE * 6
+# How long Emporium may take to show a page: nothing tells from outside that it is there.
+PAGE = SETTLE * 10
 # The host answers after a picture or a password: it reads the requests once a second.
 HOST_PATIENCE = 600.0
 
@@ -424,6 +439,12 @@ def missing_packages(entries: Sequence[Entry], desktops: Sequence[str]) -> list[
             if tool.package and not is_installed(tool)
         }
     )
+
+
+def packages_of(entries: Iterable[Entry], names: Sequence[str]) -> list[str]:
+    """The Mageia packages of every tool of these entries, for any desktop."""
+    tools = (tool for entry in entries if entry.id in names for tool in entry.alternatives)
+    return sorted({tool.package for tool in tools if tool.package})
 
 
 class Scenarios:
@@ -860,6 +881,112 @@ class Scenarios:
         message = wait_until(lambda: self.said(probe), 0.5)
         self.report.check(not message, f"Emporium : message dans Arcana « {message} »")
 
+    def install_button(self) -> None:
+        """A missing tool: its page in Emporium, then dnfdragora, cancelled and accepted."""
+        for entry_id in ("disks", "free-space"):
+            tool = self.tool(entry_id)
+            if tool:
+                raise ScenarioError(f"{tool.tool} est encore installé : le bouton ne peut pas être essayé")
+        probe = self.open_probe()
+        if shutil.which("emporium"):
+            self.install_with_emporium(probe)
+        else:
+            self.report.check(
+                False, "Emporium n'est pas installé dans l'instantané : sa fiche n'est pas essayée"
+            )
+        self.install_with_dnfdragora(probe, accept=False)
+        self.install_with_dnfdragora(probe, accept=True)
+
+    def press_install(self, probe: Probe, entry_id: str) -> tuple[list[Window], int]:
+        """Open a missing entry, then its button. The windows and the ended tools of before."""
+        known = self.desktop.windows()
+        ended = len(probe.look()["ended"])
+        self.click(probe, entry_id)
+        button = self.translations.gettext("Install")
+        if button not in [name for name, _ in probe.look()["buttons"]]:
+            raise ScenarioError(f"{entry_id} : pas de bouton « {button} » dans le message")
+        self.host.shot(f"button-{entry_id}")
+        probe.press(f"click:{button}")
+        return known, ended
+
+    def install_with_emporium(self, probe: Probe) -> None:
+        known, ended = self.press_install(probe, "disks")
+        windows = self.settle(known, "type", lambda: len(probe.look()["ended"]) > ended)
+        names = {window.name for window in windows}
+        expected = expected_classes("install-software", "emporium")
+        self.report.check(
+            bool(names & set(expected)), f"le bouton n'a pas ouvert Emporium : {names or 'rien'}"
+        )
+        # packagekit may be slow at its first start.
+        time.sleep(PAGE)
+        self.host.shot("emporium-page")
+        say("JUDGE", "Emporium montre la fiche de KDE Partition Manager, pas une page d'erreur")
+        self.end_emporium(probe, Opened(known, windows, ended))
+
+    def install_with_dnfdragora(self, probe: Probe, accept: bool) -> None:
+        name = "accepted" if accept else "cancelled"
+        known, ended = self.press_install(probe, "free-space")
+        title = gettext.translation(
+            "dnfdragora", "/usr/share/locale", [self.language], fallback=True
+        ).gettext(QUESTION)
+
+        def question() -> Window | None:
+            self.passwords.answer("type")
+            return next((window for window in self.desktop.new(known) if title in window.caption), None)
+
+        def over() -> bool:
+            return len(probe.look()["ended"]) > ended
+
+        # It reads the repositories first.
+        wait_until(lambda: question() or over(), DOWNLOAD)
+        asked = question()
+        self.host.shot(f"dnfdragora-{name}-question")
+        windows = ", ".join(map(str, self.desktop.new(known))) or "aucune"
+        if (
+            self.report.check(asked is not None, f"dnfdragora n'a rien demandé, fenêtres : {windows}")
+            and asked
+        ):
+            self.front(asked)
+            self.host.keys(ACCEPT if accept else "Escape")
+            self.report.check(
+                wait_until(lambda: question() is None, 15) is not None,
+                "la question de dnfdragora reste ouverte",
+            )
+        if accept:
+            wait_until(self.bleachbit_is_there, DOWNLOAD)
+            # The package is there, and dnfdragora still has to say it: closed now, it would cancel.
+            time.sleep(SETTLE * 3)
+            self.host.shot("dnfdragora-accepted-end")
+        self.report.check(
+            self.close_tool(known, over, "type" if accept else "cancel"), "dnfdragora ne se ferme pas"
+        )
+        message = wait_until(lambda: self.said(probe), 0.5)
+        self.report.check(not message, f"dnfdragora ({name}) : message dans Arcana « {message} »")
+        statuses = [status for _, status in probe.look()["ended"][ended:]]
+        say(
+            "INFO",
+            f"dnfdragora ({name}) : code de sortie {statuses or 'inconnu'}, {self.version('bleachbit')}",
+        )
+        self.report.check(
+            bool(self.bleachbit_is_there()) is accept,
+            "BleachBit n'est pas installé" if accept else "BleachBit a été installé malgré l'annulation",
+        )
+        # The entry says "Not installed" in a third text.
+        item = next(found for found in self.center.search("") if found.id == "free-space")
+        texts = next(line["texts"] for line in probe.look()["tools"] if line["texts"][0] == item.name)
+        self.report.check(
+            (len(texts) == 2) is accept, f"l'entrée d'Arcana n'est pas à jour : « {' / '.join(texts)} »"
+        )
+
+    def bleachbit_is_there(self) -> bool:
+        self.passwords.answer("type")
+        return self.tool("free-space") is not None and self.version("bleachbit").startswith("bleachbit-")
+
+    @staticmethod
+    def version(package: str) -> str:
+        """What rpm says of a package: its version, or that it is not installed."""
+        return output("rpm", "-q", package)
+
     def missing_tools(self) -> None:
         """No tool in the PATH: every entry says which package to install."""
         window = self.start_installed("/usr/bin/env", "PATH=/", COMMAND)
@@ -893,6 +1020,7 @@ class Scenarios:
             "left-open": self.left_open,
             "missing-tools": self.missing_tools,
             "esperanto": self.esperanto,
+            "install-button": self.install_button,
             "software": self.software,
         }
         try:
@@ -921,6 +1049,10 @@ class Scenarios:
 def main(arguments: Sequence[str]) -> int:
     if list(arguments) == ["missing-packages"]:
         for package in missing_packages(load_catalog().entries, current_desktops(os.environ)):
+            print(package)
+        return 0
+    if arguments and arguments[0] == "packages":
+        for package in packages_of(load_catalog().entries, arguments[1:]):
             print(package)
         return 0
     if len(arguments) != 4 or arguments[0] != "run":

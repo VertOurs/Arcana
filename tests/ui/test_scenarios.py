@@ -31,7 +31,7 @@ CATALOG = load_catalog()
 TOOLS = {by_preference(entry, ["KDE"])[0].command[0] for entry in CATALOG.entries} - {"bleachbit"}
 COMMANDS = (
     *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
-    *("drakrpm", "drakrpm-editmedia", "draknetcenter", "drakfirewall"),
+    *("drakrpm", "drakrpm-editmedia", "draknetcenter", "drakfirewall", "dnfdragora"),
     *TOOLS,
 )
 Play = Callable[..., list[str]]
@@ -60,6 +60,9 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
     keyboard = os.open(folder / "arcana", os.O_RDWR)
 
     def press(verb: str, argument: str) -> None:
+        if desktop.active() == "org.mageia.dnfdragora":
+            folder.joinpath("dnfdragora-keys").write_text(argument)
+            return
         for name in argument.split():
             if name == "AltF4":
                 desktop.close_active()
@@ -68,7 +71,7 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
                 # The probe reads one step at a time.
                 desktop.wait_until("the key", lambda: not key_is_waiting(keyboard))
 
-    def play(name: str, faults: str = "", locales: Path = locale_dir) -> list[str]:
+    def play(name: str, faults: str = "", locales: Path = locale_dir, path: str = "") -> list[str]:
         folder.joinpath("faults").write_text(faults)
         environment = desktop.environment | {
             "ARCANA_VM_LOCALES": str(locales),
@@ -77,7 +80,7 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
             "FAKE_FOLDER": str(folder),
             "FAKE_LOCALES": str(locales),
             "FAKE_QML": str(MAIN_QML),
-            "PATH": f"{commands}:{os.environ['PATH']}",
+            "PATH": path or f"{commands}:{os.environ['PATH']}",
             "PYTHONPATH": str(MAIN_QML.parents[3]),
         }
         log = folder / "scenario" / "errors.log"
@@ -235,6 +238,29 @@ def test_software(play: Play) -> None:
         *("install-software", "software-sources"),
     ]
     assert [line.split(" | ")[1] for line in of(said, "TOOL")] == ["rpmdrake", "drakrpm-editmedia"]
+
+
+def test_install_button(play: Play, tmp_path: Path) -> None:
+    # Only the fake commands: BleachBit is really installed here.
+    commands = tmp_path / "fakes" / "bin"
+    commands.joinpath("partitionmanager").unlink()
+    commands.joinpath("busctl").symlink_to("/usr/bin/busctl")
+    said = play("install-button", path=str(commands))
+    assert passed(said), said
+    assert of(said, "SHOT") == [
+        *("button-disks", "emporium-page"),
+        *("button-free-space", "dnfdragora-cancelled-question"),
+        *("button-free-space", "dnfdragora-accepted-question", "dnfdragora-accepted-end"),
+    ]
+    assert of(said, "KEYS") == ["Escape", "Tab Tab Space"]
+    assert of(said, "PASSWORD") == ["type"]
+    assert [line for line in of(said, "INFO") if "accepted" in line and "[0], bleachbit-5.0.2" in line]
+
+
+def test_install_button_when_the_tools_are_there(play: Play) -> None:
+    said = play("install-button")
+    assert not passed(said)
+    assert "KDE Partition Manager est encore installé" in of(said, "RESULT")[-1]
 
 
 def test_same_name_as_arcana() -> None:

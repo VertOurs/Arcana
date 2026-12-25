@@ -148,6 +148,27 @@ install_tools() {
     dnf_tools install "${packages[@]}" || fail "dnf install ${packages[*]} failed: $(tail -n 3 "$RUN/install.log" | tr '\n' ' ')"
 }
 
+# For the button "Install": no tool for the disks nor for the cleaning, whoever installed it, and
+# dnfdragora with its Qt window. The RPM of Arcana only recommends it.
+prepare_missing() {
+    local package wanted=() found=()
+    mapfile -t wanted < <(/usr/bin/python3 "$SCENARIOS_PY" packages disks free-space)
+    [ "${#wanted[@]}" -gt 0 ] || fail "scenarios.py gave no package for the disks and the cleaning"
+    for package in "${wanted[@]}"; do
+        if rpm -q "$package" > /dev/null 2>&1; then found+=("$package"); fi
+    done
+    say "tools removed for this scenario: ${found[*]:-none was there}"
+    if [ "${#found[@]}" -gt 0 ]; then
+        dnf_log remove "${found[@]}" || fail "dnf remove ${found[*]} failed (see install.log)"
+    fi
+    if rpm -q dnfdragora > /dev/null 2>&1; then
+        say "dnfdragora: installed with Arcana, or before: $(rpm -q dnfdragora)"
+    else
+        say "dnfdragora: MISSING, installed for this scenario"
+    fi
+    dnf_tools install dnfdragora dnfdragora-qt || fail "dnf install dnfdragora failed (see install.log)"
+}
+
 cmd_prepare() {
     local name
     name=$(scenario_name "${1:-}")
@@ -156,6 +177,7 @@ cmd_prepare() {
         start-light) theme_save; apply_scheme BreezeLight ;;
         start-dark) theme_save; apply_scheme BreezeDark ;;
         cancelled | tools | left-open | software | keyboard) install_tools ;;
+        install-button) prepare_missing ;;
         *) say "nothing to prepare" ;;
     esac
     say "prepared: $name"
