@@ -1,10 +1,10 @@
 # ADR 0004: A launcher driven by a declarative catalog
 
-Status: accepted (Raf chose "launcher first"; catalog format chosen by Claude, December 2026); format confirmed by Raf on 2026-12-15; choice between alternatives detailed in docs/SPEC.md (Raf, 2026-12-18)
+Status: accepted (VertOurs chose "launcher first"; catalog format chosen by Claude, December 2026); format confirmed by VertOurs on 2026-12-15; choice between alternatives detailed in docs/SPEC.md (VertOurs, 2026-12-18)
 
 ## Context
 
-Raf wants to start with the simplest useful thing: a launcher. No tool is rewritten. Tools will change over time (a neutral tool replacing a desktop-specific one, for instance), and that must not require code changes.
+VertOurs wants to start with the simplest useful thing: a launcher. No tool is rewritten. Tools will change over time (a neutral tool replacing a desktop-specific one, for instance), and that must not require code changes.
 
 ## Decision
 

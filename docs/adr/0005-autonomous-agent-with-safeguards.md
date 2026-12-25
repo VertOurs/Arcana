@@ -1,14 +1,14 @@
 # ADR 0005: Autonomous development with safeguards
 
-Status: accepted (Raf, December 2026)
+Status: accepted (VertOurs, December 2026)
 
 ## Context
 
-Raf delegates the construction to Claude Code working on its own, while keeping control of what reaches `main`.
+VertOurs delegates the construction to Claude Code working on its own, while keeping control of what reaches `main`.
 
 ## Decision
 
-- Claude Code works on milestone branches and opens pull requests. Raf alone merges into `main`.
+- Claude Code works on milestone branches and opens pull requests. VertOurs alone merges into `main`.
 - Rules for the agent: `CLAUDE.md` (protected).
 - Enforcement: deny rules in `.claude/settings.json` and three hooks in `.claude/hooks/`:
   - `guard.py` (PreToolUse) blocks force pushes, pushes and commits on `main`, hook bypasses, history rewrites, root commands, PR merges and changes to protected or locked files;
@@ -20,6 +20,6 @@ Raf delegates the construction to Claude Code working on its own, while keeping 
 
 ## Consequences
 
-- Hooks are a strong safety net, not a security boundary (a script can still write a file). The final guarantees are CI and Raf's review of each milestone PR.
+- Hooks are a strong safety net, not a security boundary (a script can still write a file). The final guarantees are CI and VertOurs's review of each milestone PR.
 - On GitHub Free, branch protection exists only for public repositories. While the repository is private, the safeguards above are the protection.
-- Raf changes protected files himself (direct commit or admin merge).
+- VertOurs alone changes protected files (direct commit or admin merge).

@@ -1,6 +1,6 @@
 # Specification: Arcana, a new control center for Mageia
 
-Name: Arcana, as the English word (Raf, 2026-12-15). Former name: CCA, for "Centre de Contrôle Alternatif". The name avoids the word "Mageia" because the project is unofficial. Python package, command and RPM: `arcana`. The repository is `VertOurs/Arcana` (`ccm` until December 2026).
+Name: Arcana, as the English word (VertOurs, 2026-12-15). Former name: CCA, for "Centre de Contrôle Alternatif". The name avoids the word "Mageia" because the project is unofficial. Python package, command and RPM: `arcana`. The repository is `VertOurs/Arcana` (`ccm` until December 2026).
 
 Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software; French and EU trademark registers: to verify.
 
@@ -16,7 +16,7 @@ Why Wayland matters here:
 - So it forces X11 (`GDK_BACKEND=x11` when `WAYLAND_DISPLAY` exists) and runs through XWayland. Checked on 2026-12-23 in the source package `drakconf-13.45-1.mga10` (core/updates), file `control-center`.
 - Plasma on Wayland is the default session on a clean installation of Mageia 10 ([release notes](https://mirrors.kernel.org/mageia/distrib/10/x86_64/release-notes.html), read on 2026-12-23).
 
-History: drakconf also had display problems with WebKit2 (Mageia bugs 30332 and 32185). Raf did not reproduce them on Mageia 10 in December 2026, so they are not an argument any more.
+History: drakconf also had display problems with WebKit2 (Mageia bugs 30332 and 32185). VertOurs did not reproduce them on Mageia 10 in December 2026, so they are not an argument any more.
 
 ## Audience
 
@@ -36,17 +36,17 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 7. A retired tool keeps its entry: the entry opens the matching setting of the current desktop, or the replacement tool. Tools that do not work are removed clearly.
 8. Native Wayland: the interface runs on Wayland without forcing X11.
 9. No hard-coded colours (theme colours only) and no embedded images (icon names from the system theme only).
-10. A familiar layout: the layout of the current control center (Raf, 2026-12-18), never its code or its images. The interface follows the KDE Human Interface Guidelines.
+10. A familiar layout: the layout of the current control center (VertOurs, 2026-12-18), never its code or its images. The interface follows the KDE Human Interface Guidelines.
 
 ## Scope of version 1 (the launcher)
 
 - A catalog of entries (tool, category, name, icon, command, desktop-specific alternatives, Mageia package) stored in a TOML data file (ADR 0004), read with `tomllib` (Mageia 10 ships Python 3.13).
-- The catalog follows Raf's tool decisions in `docs/INVENTORY.md`.
+- The catalog follows VertOurs's tool decisions in `docs/INVENTORY.md`.
 - A window with categories on the left and entries on the right. The model for the two columns is Plasma's System Settings.
 - Each entry has its icon, a name in everyday language and a one-sentence description ("Disks and partitions", not "diskdrake").
 - Search is the way in: the cursor is in the search field when the window opens.
 - A missing tool is never hidden: its entry offers to install the Mageia package that provides it, as the current control center does (its `progs.conf` mechanism; check it on the official sources). The installation goes through Mageia's own tools, which ask for privileges themselves.
-- Every desktop is supported from version 1 (Raf, 2026-12-18):
+- Every desktop is supported from version 1 (VertOurs, 2026-12-18):
   - In the TOML catalog, each entry lists its alternatives: one per desktop when needed (Plasma, GNOME) and a generic tool.
   - Arcana takes the alternative of the current desktop, read from `XDG_CURRENT_DESKTOP`, if it is installed. Otherwise it takes the first installed alternative, in catalog order.
   - The code knows no desktop: it compares strings that come from the catalog.
@@ -77,16 +77,16 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 ## Definition of done for version 1
 
 - The RPM installs on a fresh Mageia 10 and the control center opens on Plasma, GNOME and Xfce.
-- Every catalog entry that is installed launches correctly (manual checklist run by Raf).
+- Every catalog entry that is installed launches correctly (manual checklist run by VertOurs).
 - English, French and Esperanto are complete.
 - `scripts/check.sh` is green locally and in CI.
-- README with a screenshot, CHANGELOG with a version number. Raf creates the tag and the release.
+- README with a screenshot, CHANGELOG with a version number. VertOurs creates the tag and the release.
 
 ## Open questions
 
 - Commands and Mageia package names of every entry in `docs/INVENTORY.md` (verified in milestone M2).
 - Entries of the current control center that `docs/INVENTORY.md` does not decide yet (milestone M2 proposes a conservative choice, marked "proposed").
-- Missing tool: which candidate should be offered for installation when an entry has several alternatives, and with which graphical tool? Raf wants dnf, not urpmi (gurpmi goes through urpmi).
-- Do the drak* tools launch correctly from Arcana on Wayland? Read on 2026-12-24 in the Mageia 10 packages: they do not use consolehelper any more, each one is a small script that starts the real tool with `pkexec` (details in `docs/INVENTORY.md`). The real test on Wayland remains to be done by Raf ("M1 review" in `docs/internal/STATE.md`).
+- Missing tool: which candidate should be offered for installation when an entry has several alternatives, and with which graphical tool? VertOurs wants dnf, not urpmi (gurpmi goes through urpmi).
+- Do the drak* tools launch correctly from Arcana on Wayland? Read on 2026-12-24 in the Mageia 10 packages: they do not use consolehelper any more, each one is a small script that starts the real tool with `pkexec` (details in `docs/INVENTORY.md`). The real test on Wayland remains to be done by VertOurs ("M1 review" in `docs/internal/STATE.md`).
 - What replaces the contextual help of the current control center?
 - How does Arcana live next to an installed drakconf (two menu entries)?

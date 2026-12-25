@@ -1,10 +1,10 @@
 # ADR 0001: Python, PySide6 and QML (Qt 6)
 
-Status: accepted (Raf, December 2026)
+Status: accepted (VertOurs, December 2026)
 
 ## Context
 
-The project must stay maintainable without a technical guru. Raf ruled out GTK for this project and ruled out C++ (too dependent on a specialist). He wanted a QML prototype first, then an engine in Python.
+The project must stay maintainable without a technical guru. VertOurs ruled out GTK for this project and ruled out C++ (too dependent on a specialist). He wanted a QML prototype first, then an engine in Python.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # ADR 0003: Mageia 10 only, distributed as an RPM
 
-Status: accepted (Raf, December 2026)
+Status: accepted (VertOurs, December 2026)
 
 ## Context
 

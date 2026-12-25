@@ -1,10 +1,10 @@
 # ADR 0002: Licence GPL-2.0-or-later
 
-Status: accepted (Raf, December 2026: stay compatible with the current Mageia Control Center and work within Mageia's framework)
+Status: accepted (VertOurs, December 2026: stay compatible with the current Mageia Control Center and work within Mageia's framework)
 
 ## Context
 
-The project is a free software tool for a community distribution, meant to be adoptable by Mageia. Raf wants it to fit Mageia's own framework rather than start something apart. The current control center (drakconf) is GPLv2+ according to the Mageia application database (madb.mageia.org). PySide6 is available under LGPL-3.0: the FSF licence list states that LGPLv3 is not compatible with GPLv2 alone, but is with GPLv2-or-later, because the "or later" clause allows the combination under GPLv3.
+The project is a free software tool for a community distribution, meant to be adoptable by Mageia. VertOurs wants it to fit Mageia's own framework rather than start something apart. The current control center (drakconf) is GPLv2+ according to the Mageia application database (madb.mageia.org). PySide6 is available under LGPL-3.0: the FSF licence list states that LGPLv3 is not compatible with GPLv2 alone, but is with GPLv2-or-later, because the "or later" clause allows the combination under GPLv3.
 
 ## Decision
 

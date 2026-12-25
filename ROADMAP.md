@@ -3,12 +3,12 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-24)
 
-- Current milestone: M1 Thin launcher, finished on `milestone/m1-launcher`. Stop point asked by Raf: he tries it before M2.
-- Next action: Raf follows "M1 review" in `docs/internal/STATE.md`, then merges. After that: M2, on a new branch.
+- Current milestone: M1 Thin launcher, finished on `milestone/m1-launcher`. Stop point asked by VertOurs: he tries it before M2.
+- Next action: VertOurs follows "M1 review" in `docs/internal/STATE.md`, then merges. After that: M2, on a new branch.
 - Blockers: none.
 <!-- RESUME:END -->
 
-Each milestone: one branch, one pull request, merged by Raf.
+Each milestone: one branch, one pull request, merged by VertOurs.
 
 ## M0 Foundation (stop point at the end)
 
@@ -27,21 +27,21 @@ A project that does almost nothing, with every safeguard working.
 9. `packaging/` with the RPM spec, a desktop file and AppStream metainfo (validated in CI when the tools are available).
 10. README (English), CHANGELOG (Keep a Changelog), CONTRIBUTING, SECURITY, `docs/ARCHITECTURE.md`, SPDX headers on every source file.
 
-Done when: `scripts/check.sh` is green locally and in CI, the RPM artifact is built, the PR is ready. Then STOP: Raf reviews the controls, merges, and relaunches.
+Done when: `scripts/check.sh` is green locally and in CI, the RPM artifact is built, the PR is ready. Then STOP: VertOurs reviews the controls, merges, and relaunches.
 
 ## M1 Thin launcher, end to end
 
-The first usable version: a launcher in the style of the current control center (Raf, 2026-12-18). Ugly is fine, it must work from end to end.
+The first usable version: a launcher in the style of the current control center (VertOurs, 2026-12-18). Ugly is fine, it must work from end to end.
 
 1. Catalog schema, loader and validation with clear errors (core, 100 % branch coverage).
 2. Several categories of the current Mageia Control Center; one entry per category is enough at first. Commands verified on official Mageia sources (for example software management, network, date and time, services, disks).
 3. Detection of installed tools and choice of the alternative: the one of the current desktop (`XDG_CURRENT_DESKTOP`) if it is installed, otherwise the first installed one in catalog order (rule in `docs/SPEC.md`, "Scope of version 1"). Real values of `XDG_CURRENT_DESKTOP` on Mageia 10: to verify.
 4. Kirigami window: categories on the left; entries on the right, each with its icon, everyday name and one-sentence description; search field with the cursor in it at opening; launch; readable error when a launch fails.
-5. Manual test checklist for Raf on his Mageia 10 machine.
+5. Manual test checklist for VertOurs on a Mageia 10 machine.
 
 ## M2 Full catalog
 
-1. `docs/INVENTORY.md` already holds Raf's decisions. Complete it from the official sources of the current control center: every entry, the tool behind it, the verified command and Mageia package. For an entry Raf has not decided: keep, replace with a neutral widely supported tool, or one tool per desktop, with the reason, marked "proposed". No rewriting.
+1. `docs/INVENTORY.md` already holds VertOurs's decisions. Complete it from the official sources of the current control center: every entry, the tool behind it, the verified command and Mageia package. For an entry VertOurs has not decided: keep, replace with a neutral widely supported tool, or one tool per desktop, with the reason, marked "proposed". No rewriting.
 2. The full catalog, with a test that validates every entry.
 
 ## M3 Polish
@@ -55,11 +55,11 @@ The first usable version: a launcher in the style of the current control center 
 
 1. RPM install test checklist on a fresh Mageia 10 (Plasma, GNOME, Xfce).
 2. Publication checklist ready: no personal data in files or history, internal files listed for removal, README with screenshot, CHANGELOG with a version number.
-3. STOP: Raf decides on tag, release and visibility.
+3. STOP: VertOurs decides on tag, release and visibility.
 
 ## After version 1 (ideas, not scheduled)
 
-Raf's ideas of 2026-12-18, unless a line gives another date.
+VertOurs's ideas of 2026-12-18, unless a line gives another date.
 
 Version 2 or 3:
 
@@ -69,5 +69,5 @@ Later:
 
 - An "Advanced options / developers" module, off by default, that enables Nix for command-line tools (not studied).
 - "Why this tool?" bubbles in English and French, in a small separate package, loaded only if it is installed, never in the normal package.
-- A manager for NVIDIA drivers, modelled on the driver manager of Linux Mint (Raf, 2026-12-24; version not fixed; not studied).
-- An antivirus entry, of the ClamTk kind (Raf, 2026-12-24; version not fixed). Tool not chosen: the README of ClamTk says that it is no longer maintained; ClamUI (Flathub) is a candidate, not tested on Mageia.
+- A manager for NVIDIA drivers, modelled on the driver manager of Linux Mint (VertOurs, 2026-12-24; version not fixed; not studied).
+- An antivirus entry, of the ClamTk kind (VertOurs, 2026-12-24; version not fixed). Tool not chosen: the README of ClamTk says that it is no longer maintained; ClamUI (Flathub) is a candidate, not tested on Mageia.

@@ -74,7 +74,7 @@ TOOL_CONFIG = re.compile(r"^\s*\[tool\.(ruff|mypy|pytest|coverage|pyright)\b", r
 BYPASS_MARKERS = re.compile(r"pragma:\s*no\s*cover|#\s*type:\s*ignore(?!\[)|#\s*noqa(?!:)", re.IGNORECASE)
 HOOKS_PATH_RAW = re.compile(r"hookspath\s*[=\s]\s*(?!\.githooks\b)[^\s;&|]", re.IGNORECASE)
 
-PROPOSE = "If this change is really needed, describe it in docs/internal/PROPOSALS.md and let Raf apply it."
+PROPOSE = "If this change is really needed, describe it in docs/internal/PROPOSALS.md and let VertOurs apply it."
 
 
 class Blocked(Exception):
@@ -282,7 +282,7 @@ def check_segment(root: Path, tokens: list[str], depth: int, cwd: Path) -> Path:
     name = os.path.basename(tokens[0])
     args = tokens[1:]
     if name in PRIVILEGE:
-        raise Blocked(f"{name} is not allowed: the agent never acts as root on Raf's machines.")
+        raise Blocked(f"{name} is not allowed: the agent never acts as root on VertOurs's machines.")
     if name in SHELLS and "-c" in args and depth < 3:
         index = args.index("-c")
         if index + 1 < len(args):
@@ -438,7 +438,7 @@ def check_push(root: Path, rest: list[str], directory: Path | None = None) -> No
     on_main = current_branch(root) in MAIN_NAMES and not state_repo
     refspecs = positional[1:]
     if not refspecs and on_main:
-        raise Blocked("You are on main: push your own branch instead. Raf merges into main.")
+        raise Blocked("You are on main: push your own branch instead. VertOurs merges into main.")
     for spec in refspecs:
         target = spec.split(":", 1)[-1]
         target = target.removeprefix("refs/heads/")
@@ -463,7 +463,7 @@ def check_gh(args: list[str]) -> None:
         ("workflow", "enable"),
     }
     if (group, action) in denied or group in {"release", "secret", "variable", "ruleset", "auth"}:
-        raise Blocked(f"gh {group} {action} is Raf's call, not the agent's.")
+        raise Blocked(f"gh {group} {action} is VertOurs's call, not the agent's.")
     if group == "api":
         if any(is_api_write(token) for token in args[1:]):
             problem = pull_creation_problem(args[1:])
@@ -557,7 +557,7 @@ def ci_diff(root: Path, base: str) -> int:
     for problem in problems:
         print(f"guard: {problem}", file=sys.stderr)
     if problems:
-        print("guard: these changes need Raf (admin merge or a commit of his own).", file=sys.stderr)
+        print("guard: these changes need VertOurs (admin merge, or a commit by VertOurs).", file=sys.stderr)
         return 1
     print("guard: no protected, locked or bypass changes.")
     return 0

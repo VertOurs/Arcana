@@ -1,10 +1,10 @@
 # ADR 0007: The interface uses Kirigami
 
-Status: accepted (Raf, 2026-12-15)
+Status: accepted (VertOurs, 2026-12-15)
 
 ## Context
 
-ADR 0001 chose Python, PySide6 and QML, without choosing the QML components. Raf picked Kirigami, KDE's QML components, in August 2026 and confirmed it on 2026-12-15. The model for the two-column layout is Plasma's System Settings (see `docs/SPEC.md`). The control center must also look right outside Plasma.
+ADR 0001 chose Python, PySide6 and QML, without choosing the QML components. VertOurs picked Kirigami, KDE's QML components, in August 2026 and confirmed it on 2026-12-15. The model for the two-column layout is Plasma's System Settings (see `docs/SPEC.md`). The control center must also look right outside Plasma.
 
 Facts checked on 2026-12-15:
 

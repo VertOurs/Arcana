@@ -1,6 +1,6 @@
 # Control files (gitignore-like patterns, "dir/**" for a whole folder).
 # The agent may create them on a branch during milestone 0.
-# As soon as a file exists on origin/main, only Raf changes it.
+# As soon as a file exists on origin/main, only VertOurs changes it.
 scripts/check.sh
 scripts/checks/**
 .githooks/**

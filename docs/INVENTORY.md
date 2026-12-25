@@ -1,6 +1,6 @@
 # Inventory of the current control center
 
-Status: Raf's decisions, December 2026. Commands and Mageia package names were checked on 2026-12-12 in a clean, up-to-date Mageia 10 virtual machine (see "Packages" below). Milestone M2 adds the entries this file does not cover (marked "proposed") and builds the catalog from it.
+Status: VertOurs's decisions, December 2026. Commands and Mageia package names were checked on 2026-12-12 in a clean, up-to-date Mageia 10 virtual machine (see "Packages" below). Milestone M2 adds the entries this file does not cover (marked "proposed") and builds the catalog from it.
 
 ## Rules
 
@@ -60,7 +60,7 @@ Status: Raf's decisions, December 2026. Commands and Mageia package names were c
 ## Added
 
 - Gear Lever (AppImage management).
-- A "Maintenance" category (Raf, 2026-12-15):
+- A "Maintenance" category (VertOurs, 2026-12-15):
   - Timeshift (see "Replaced").
   - BleachBit, for cleaning (source package bleachbit 5.0.2 in Mageia 10 core).
   - remove-old-kernels, for old kernels (Mageia's tool, source package 1.0.6 in core). It is a command-line tool with a menu entry. In the 1.0.6 source, read on 2026-12-23, that entry opens a terminal and asks for authentication through pkexec; real behaviour on Mageia 10: to verify.
@@ -71,7 +71,7 @@ Status: Raf's decisions, December 2026. Commands and Mageia package names were c
 
 ## Software management
 
-Decided on 2026-12-15: the entry that installs and removes software launches Emporium (separate project, VertOurs/Emporium). Launch command: `emporium` (given by Raf on 2026-12-24 from its spec file; not tried).
+Decided on 2026-12-15: the entry that installs and removes software launches Emporium (separate project, VertOurs/Emporium). Launch command: `emporium` (given by VertOurs on 2026-12-24 from its spec file; not tried).
 
 Proposed:
 
