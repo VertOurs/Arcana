@@ -54,7 +54,11 @@ def show(name: str, title: str = "", closes_with: Path | None = None) -> None:
 
 
 def dnfdragora() -> int:
-    """Its main window, the question about the package, and its answer by the keys of the test."""
+    """Its main window, the question about the package, and its answer by the keys of the test.
+
+    As the real one with Qt (2.99.7): both windows have the title of the question as long as it is
+    open, and only the question does something with the keys.
+    """
     import gettext
 
     from PySide6.QtCore import QTimer
@@ -67,16 +71,28 @@ def dnfdragora() -> int:
     main_window = QMainWindow()
     main_window.setWindowTitle("Software Management - dnfdragora")
     main_window.show()
-    question = QDialog(main_window)
+    # Without a parent: KWin can then give the keyboard to the main window, as with the real one.
+    question = QDialog()
     # As in the real one: the scenario looks for this title in the language of the session.
     translations = gettext.translation("dnfdragora", "/usr/share/locale", ["en"], fallback=True)
     question.setWindowTitle(translations.gettext("Transaction result"))
+    question.finished.connect(lambda: main_window.setWindowTitle("Software Management - dnfdragora"))
+
+    def ask() -> None:
+        # The main window takes the title first, while the list of the packages is made.
+        main_window.setWindowTitle(question.windowTitle())
+        QTimer.singleShot(200, question.show)
+
     # It reads the repositories first.
-    QTimer.singleShot(1000, question.open)
+    QTimer.singleShot(1000, ask)
 
     def look() -> None:
         pressed = keys.read_text().split() if keys.exists() else []
-        if pressed and question.isVisible():
+        if not pressed:
+            return
+        # Keys go to the active window, and are lost when it does nothing with them.
+        keys.unlink()
+        if question.isActiveWindow() and "dnfdragora" not in faults():
             question.close()
             if pressed == ["Tab", "Tab", "Space"] and has_password():
                 bleachbit = FOLDER / "bin" / "bleachbit"
@@ -87,6 +103,11 @@ def dnfdragora() -> int:
     timer.start(100)
     app.exec()
     return 0
+
+
+def faults() -> list[str]:
+    """The tools that behave badly in this test."""
+    return FAULTS.read_text().split() if FAULTS.exists() else []
 
 
 def has_password() -> bool:
@@ -131,8 +152,7 @@ def tool(name: str, arguments: list[str]) -> int:
         return 0
     if name == "dnfdragora":
         return dnfdragora() if arguments == ["--install", "bleachbit"] else 1
-    faults = FAULTS.read_text().split() if FAULTS.exists() else []
-    if name in faults:
+    if name in faults():
         return 3
     if name in ("drakhardware", "drakrpm") and not has_password():
         return 127

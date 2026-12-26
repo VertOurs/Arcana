@@ -72,6 +72,18 @@ entry = "free-space"
 command = "bleachbit"
 class = "org.bleachbit.BleachBit"
 
+# Seen in the virtual machine, commit dd20f79, 2026-12-26
+
+[[tool]]
+entry = "network-connections"
+command = "draknetcenter"
+class = "Draknetcenter"
+
+[[tool]]
+entry = "backup-firewall"
+command = "drakinvictus"
+class = "Drakinvictus"
+
 # Seen in a KWin without a screen, in a Mageia 10 container, 2026-12-25. Not seen in the virtual
 # machine yet. System Settings has both classes, as above.
 
@@ -183,11 +195,6 @@ class = "org.kde.konsole"
 
 # Not known
 
-[[tool]]
-entry = "network-connections"
-command = "draknetcenter"
-class = "?"
-
 # No window in the virtual machine: a defect of Mageia (docs/INVENTORY.md)
 [[tool]]
 entry = "firewall"
@@ -212,11 +219,6 @@ class = "?"
 [[tool]]
 entry = "firewall"
 command = "firewall-config"
-class = "?"
-
-[[tool]]
-entry = "backup-firewall"
-command = "drakinvictus"
 class = "?"
 
 [[tool]]

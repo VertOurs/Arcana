@@ -932,14 +932,19 @@ class Scenarios:
 
         def question() -> Window | None:
             self.passwords.answer("type")
-            return next((window for window in self.desktop.new(known) if title in window.caption), None)
+            # Its main window has the same title as long as the question is open. The front one is the last.
+            titled = [window for window in self.desktop.new(known) if title in window.caption]
+            return titled[-1] if titled else None
 
         def over() -> bool:
             return len(probe.look()["ended"]) > ended
 
         # It reads the repositories first.
         wait_until(lambda: question() or over(), DOWNLOAD)
+        # The main window takes the title a little before the question opens.
+        time.sleep(SETTLE)
         asked = question()
+        answered = False
         self.host.shot(f"dnfdragora-{name}-question")
         windows = ", ".join(map(str, self.desktop.new(known))) or "aucune"
         if (
@@ -948,14 +953,16 @@ class Scenarios:
         ):
             self.front(asked)
             self.host.keys(ACCEPT if accept else "Escape")
-            self.report.check(
+            answered = self.report.check(
                 wait_until(lambda: question() is None, 15) is not None,
                 "la question de dnfdragora reste ouverte",
             )
         if accept:
-            wait_until(self.bleachbit_is_there, DOWNLOAD)
-            # The package is there, and dnfdragora still has to say it: closed now, it would cancel.
-            time.sleep(SETTLE * 3)
+            # Without an answer, nothing will be installed: no wait.
+            if answered:
+                wait_until(self.bleachbit_is_there, DOWNLOAD)
+                # The package is there, and dnfdragora still has to say it: closed now, it would cancel.
+                time.sleep(SETTLE * 3)
             self.host.shot("dnfdragora-accepted-end")
         self.report.check(
             self.close_tool(known, over, "type" if accept else "cancel"), "dnfdragora ne se ferme pas"

@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -31,7 +32,7 @@ CATALOG = load_catalog()
 TOOLS = {by_preference(entry, ["KDE"])[0].command[0] for entry in CATALOG.entries} - {"bleachbit"}
 COMMANDS = (
     *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
-    *("drakrpm", "drakrpm-editmedia", "draknetcenter", "drakfirewall", "dnfdragora"),
+    *("drakrpm", "drakrpm-editmedia", "draknetcenter", "drakfirewall", "drakproxy", "dnfdragora"),
     *TOOLS,
 )
 Play = Callable[..., list[str]]
@@ -154,7 +155,10 @@ def test_start(play: Play) -> None:
     assert [line for line in of(said, "INFO") if "kguiaddons" in line and "non installé" in line]
 
 
-def test_tools(play: Play) -> None:
+def test_tools(play: Play, desktop: Desktop) -> None:
+    # The page of System Settings is missing: drakproxy, whose class is not known yet.
+    (page,) = desktop.root.rglob("kcm_proxy.so")
+    page.unlink()
     said = play("tools", "drakboot drakfirewall")
     lines = [line.split(" | ") for line in of(said, "TOOL")]
     assert len(lines) == len(CATALOG.entries)
@@ -163,8 +167,9 @@ def test_tools(play: Play) -> None:
     assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "-", "OK")
     assert results["Free up space"] == ("BleachBit", "org.bleachbit.BleachBit", "0", "-", "OK")
     # A window whose class is not known yet is shown, and is not an error.
-    # NetworkManager does not run: the network center of Mageia, whose class is not known yet.
-    assert results["Network connections"] == ("draknetcenter", "fake-draknetcenter", "0", "-", "à compléter")
+    assert results["Proxy"] == ("drakproxy", "fake-drakproxy", "0", "-", "à compléter")
+    # NetworkManager does not run: the network center of Mageia.
+    assert results["Network connections"] == ("draknetcenter", "Draknetcenter", "0", "-", "OK")
     assert [line for line in of(said, "INFO") if "NetworkManager : inactive" in line]
     # A tool of the terminal: the command of Arcana ends at once, the terminal when the password is refused.
     assert results["Old kernels"] == ("remove-old-kernels", "org.kde.konsole", "0", "-", "OK")
@@ -255,6 +260,24 @@ def test_install_button(play: Play, tmp_path: Path) -> None:
     assert of(said, "KEYS") == ["Escape", "Tab Tab Space"]
     assert of(said, "PASSWORD") == ["type"]
     assert [line for line in of(said, "INFO") if "accepted" in line and "[0], bleachbit-5.0.2" in line]
+
+
+def test_install_button_when_the_question_stays_open(play: Play, tmp_path: Path) -> None:
+    """The keys do nothing: a picture, then the rest, without waiting for a package that cannot come."""
+    commands = tmp_path / "fakes" / "bin"
+    commands.joinpath("partitionmanager").unlink()
+    commands.joinpath("busctl").symlink_to("/usr/bin/busctl")
+    start = time.monotonic()
+    said = play("install-button", "dnfdragora", path=str(commands))
+    # The installation alone may take six times ARCANA_VM_PATIENCE.
+    assert time.monotonic() - start < 6 * 40
+    assert of(said, "SHOT")[-2:] == ["dnfdragora-accepted-question", "dnfdragora-accepted-end"]
+    assert of(said, "PASSWORD") == []
+    (result,) = of(said, "RESULT")
+    assert result.startswith("4 échec(s) sur "), result
+    assert result.count("la question de dnfdragora reste ouverte") == 2
+    assert "BleachBit n'est pas installé" in result
+    assert "l'entrée d'Arcana n'est pas à jour" in result
 
 
 def test_install_button_when_the_tools_are_there(play: Play) -> None:
