@@ -10,9 +10,14 @@ The acceptance test ran twice on every scenario (2026-12-25 on 34b89ee, 2026-12-
 
 On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
-## M2 review
+## M3a review
 
-For VertOurs. Only what no automatic test checks, with the reason. The rest is in the tests of the window, the tests with real tools and the acceptance test.
+For VertOurs. Only what no automatic test checks. The tests already measure, in a container, the contrast of every text in Breeze light and dark, the texts at 540 x 360 (French and Esperanto, scales 1 and 2) and the names of the icons in Breeze.
+
+- [ ] Look at the two pictures of the window, `docs/screenshots/arcana.png` and `docs/screenshots/arcana-dark.png`: is it clearer, do the icons say the right thing?
+- [ ] See the new look on a real Plasma (**not run on a VM yet**), with the pictures of the report: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/m3a-look start-light start-dark missing-tools esperanto keyboard install-button`.
+
+From M2, not done yet:
 
 - [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it applies nothing.
 - [ ] Read the texts below again: a test knows that a translation exists, not that it is right.
@@ -172,7 +177,7 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 - M1 (merged, pull request 10 of `ccm`): catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
 - Defects of M1, tests with real tools and acceptance test in the virtual machine (merged, pull request 2, 2026-12-25).
 - M2 (merged, pull request 3, 2026-12-26): twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0.
-- New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-25 for M2).
+- New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-26 for M3a, with `arcana-dark.png`).
 
 ## Current task plan
 
@@ -182,7 +187,7 @@ Branch `milestone/m3a-look` (VertOurs, 2026-12-26). Goal: the same window, clear
 - [x] B. "Not installed" becomes a readable label (`EntryDelegate.qml`; contrast of every text in Breeze light and dark, `tests/ui/`).
 - [x] C. Layout: no banner, spacing of the KDE guidelines, nothing cut at the smallest size (`Main.qml`, `EntryDelegate.qml`; texts inside their line at 540 x 360, scale 1 and 2, `tests/ui/`).
 - [x] D. Icons: symbolic for the categories, in colour for the entries (`catalog.toml`; every icon exists in Breeze, `tests/ui/`).
-- [ ] E. Look at the window in every state, correct it, take the pictures of `docs/screenshots/` again.
+- [x] E. Look at the window in every state, correct it, take the pictures of `docs/screenshots/` again.
 
 ## Blockers
 
@@ -203,9 +208,11 @@ None.
 ## Notes for later
 
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
-- Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then.
+- Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then. Five of the six symbolic names of the categories are not in Mint-Y itself: it inherits them from Adwaita, or shows its own icon in colour.
 - Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).
+- M3c, icons: in a container, with the icon themes of the other desktops but without their settings, the symbolic icons keep the grey of their files. They are pale in MATE and Mint-Y, and dark on the blue of a selected line. To look at on the real desktops.
 - M3c, contrast: on a selected line, white on blue gives 2.5 with Breeze light and 2.4 with Breeze dark. Both colours come from the theme. The test of the contrast leaves them out.
+- `docs/SPEC.md`, "Open questions", still says that draknetcenter, drakuser, drakproxy, drakinvictus and draklocale were not run on a VM: the second run of the acceptance test opened every entry but the firewall. To check in its report, then correct.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 
 ## Proposals for protected or locked files

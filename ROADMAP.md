@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-26)
 
-- Current work: M3a, the look of the window, branch `milestone/m3a-look`, version 0.4.0. M2 is merged (pull request 3), and its scenario `install-button` was played again in the virtual machine: everything good.
-- Next action: finish M3a (plan in `docs/internal/STATE.md`, "Current task plan"), then open its pull request.
+- Current work: M3a, the look of the window, is finished: branch `milestone/m3a-look`, pull request to review, version 0.4.0. Readable label "Not installed", no banner, spacing of the KDE guidelines, one style of icon in each column.
+- Next action (VertOurs): look at the two pictures of `docs/screenshots/`, play the six scenarios named in `docs/internal/STATE.md`, "M3a review", in the virtual machine, then merge. After that: M3b, the setting "choose another tool".
 - Blockers: none.
 <!-- RESUME:END -->
 
