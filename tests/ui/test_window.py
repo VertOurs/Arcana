@@ -19,6 +19,7 @@ import pytest
 from PySide6.QtCore import QLibraryInfo
 
 from arcana.core.catalog import load_catalog
+from arcana.core.i18n import load_translations
 from arcana.ui.application import MAIN_QML
 
 CATALOG = load_catalog()
@@ -169,6 +170,8 @@ def test_opens_with_the_cursor_in_the_search_field(
     (state,) = states(locale_dir, tools, language)
     expected = {
         "title": title,
+        # The window manager shows the title: the window itself does not repeat it.
+        "title_shown_again": False,
         "style": "org.kde.desktop",
         "focus": "searchField",
         "search": "",
@@ -326,6 +329,22 @@ def test_every_text_can_be_read(
     assert not unreadable
     # All of them were looked at.
     assert entries >= {entry.name for entry in CATALOG.entries}
+
+
+@pytest.mark.parametrize("scale", ["1", "2"])
+@pytest.mark.parametrize("language", ["fr", "eo"])
+def test_no_text_is_cut_in_the_smallest_window(
+    locale_dir: Path, tools: Path, plasma: dict[str, str], language: str, scale: str
+) -> None:
+    names = [load_translations(locale_dir, [language]).gettext(item.name) for item in CATALOG.categories]
+    steps = ["smallest", *(f"click:{name}" for name in names)]
+    # No tool is installed: every line has its longest form.
+    found = states(locale_dir, tools, language, *steps, variables=plasma | {"QT_SCALE_FACTOR": scale})[2:]
+    assert [state["size"] for state in found] == [[540, 360]] * len(names)
+    every_line = [line for state in found for line in lines(state, "categories") + lines(state, "tools")]
+    assert [text for line in every_line for text in cast(list[str], line["cut"])] == []
+    # All of them were looked at: each category once per state, and each entry once.
+    assert len(every_line) == len(names) ** 2 + len(CATALOG.entries)
 
 
 @pytest.mark.usefixtures("kirigami")

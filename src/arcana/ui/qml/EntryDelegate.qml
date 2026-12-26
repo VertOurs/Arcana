@@ -14,6 +14,8 @@ QQC2.ItemDelegate {
     readonly property color textColor: selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
 
     text: modelData.name
+    // The same distances as in the list of the categories (Main.qml).
+    padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
     // The list takes the focus of the Tab key, not each of its entries.
     focusPolicy: Qt.ClickFocus
     Accessible.description: [modelData.description, modelData.notice].join(" ")

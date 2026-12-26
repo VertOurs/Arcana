@@ -180,7 +180,7 @@ Branch `milestone/m3a-look` (VertOurs, 2026-12-26). Goal: the same window, clear
 
 - [x] A. Bring the documents up to date after the merge of M2 (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
 - [x] B. "Not installed" becomes a readable label (`EntryDelegate.qml`; contrast of every text in Breeze light and dark, `tests/ui/`).
-- [ ] C. Layout: no banner, spacing of the KDE guidelines, nothing cut at the smallest size (`Main.qml`, `EntryDelegate.qml`; texts inside their line at 540 x 360, scale 1 and 2, `tests/ui/`).
+- [x] C. Layout: no banner, spacing of the KDE guidelines, nothing cut at the smallest size (`Main.qml`, `EntryDelegate.qml`; texts inside their line at 540 x 360, scale 1 and 2, `tests/ui/`).
 - [ ] D. Icons: symbolic for the categories, in colour for the entries (`catalog.toml`; every icon exists in Breeze, `tests/ui/`).
 - [ ] E. Look at the window in every state, correct it, take the pictures of `docs/screenshots/` again.
 

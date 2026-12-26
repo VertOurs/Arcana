@@ -110,6 +110,8 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // The window already has this title.
+    pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
     pageStack.initialPage: Kirigami.Page {
         title: root.title
         padding: 0
@@ -179,6 +181,7 @@ Kirigami.ApplicationWindow {
                     objectName: "categoryList"
                     model: root.backend.categories()
                     clip: true
+                    bottomMargin: Kirigami.Units.largeSpacing
                     activeFocusOnTab: true
                     Accessible.role: Accessible.List
                     Accessible.name: qsTr("Categories")
@@ -200,6 +203,9 @@ Kirigami.ApplicationWindow {
                         required property int index
 
                         width: ListView.view.width
+                        // The coloured line starts under the search field: the style draws it
+                        // smallSpacing outside the content.
+                        padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
                         text: modelData.name
                         icon.name: modelData.icon
                         focusPolicy: Qt.ClickFocus
@@ -227,6 +233,7 @@ Kirigami.ApplicationWindow {
                     // Read again when the search, the category or the revision changes.
                     model: root.revision >= 0 ? root.entriesToShow() : []
                     clip: true
+                    bottomMargin: Kirigami.Units.largeSpacing
                     activeFocusOnTab: true
                     Accessible.role: Accessible.List
                     Accessible.name: qsTr("Tools")

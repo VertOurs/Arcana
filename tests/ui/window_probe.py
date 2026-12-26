@@ -10,6 +10,7 @@ A step is one of:
 * "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
 * "wait-end", which waits until every tool has ended, 10 seconds at most;
 * "look", which does nothing: only the state is printed;
+* "smallest", which gives the window its smallest size, and lets the lists make all their lines;
 * "measure", which also gives the colours really drawn for each text (not with a real screen);
 * "stdin", always the last one: the next steps come from the standard input, one line for each. The
   caller waits for the state before it sends the next step. The window closes at the end of the input.
@@ -108,6 +109,16 @@ def drawn(label: QQuickItem, picture: QImage) -> list[str]:
     return [mixed.name(), behind.name()]
 
 
+def is_cut(label: QQuickItem, line: QQuickItem, view: QQuickItem) -> bool:
+    """Tell whether a part of a text is missing: cut by "...", or outside its place, its line or its list."""
+    width, height = float(label.property("contentWidth")), float(label.property("contentHeight"))
+    # A whole pixel: the sizes are not always round numbers.
+    outside = width > label.width() + 1 or height > label.height() + 1
+    place = QRectF(0, 0, label.width(), label.height())
+    in_line = QRectF(-1, -1, line.width() + 2, line.height() + 2).contains(line.mapRectFromItem(label, place))
+    return bool(label.property("truncated")) or outside or not in_line or line.width() > view.width()
+
+
 def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
     """What each line of a list shows, from top to bottom. With a picture, also the colours drawn."""
     delegates = [child for child in descendants(view) if child.inherits("QQuickItemDelegate")]
@@ -116,6 +127,7 @@ def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
             "texts": texts(delegate),
             # The colours of the texts: another one shows which line is selected.
             "colors": [QColor(label.property("color")).name() for label in labels(delegate)],
+            "cut": [label.property("text") for label in labels(delegate) if is_cut(label, delegate, view)],
             "drawn": [drawn(label, picture) for label in labels(delegate)] if picture else [],
             "icons": [
                 [str(icon.property("source")), str(icon.property("fallback"))]
@@ -203,6 +215,12 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         if step.startswith("click:"):
             self.click(window, step.removeprefix("click:"))
             return
+        if step == "smallest":
+            window.resize(window.minimumSize())
+            for view in window.findChildren(QQuickItem):
+                if view.objectName() in ("categoryList", "entryList"):
+                    view.setProperty("cacheBuffer", 10000)
+            return
         if step.startswith("type:"):
             keys = [(Qt.Key.Key_unknown, character) for character in step.removeprefix("type:")]
         elif step in ("look", "measure") or step.startswith("wait"):
@@ -235,6 +253,8 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         in_lines = [text for line in tools for text in cast(list[str], line["texts"])]
         return {
             "title": window.title(),
+            "size": [window.width(), window.height()],
+            "title_shown_again": window.title() in texts(window.contentItem()),
             "style": QQuickStyle.name(),
             "focus": next((name for name in names if child(name).property("activeFocus")), ""),
             "search": child("searchField").property("text"),
