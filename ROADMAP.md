@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-26)
 
-- Current work: M2 is finished, branch `milestone/m2-catalog`, pull request to review: twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0. The acceptance test ran on it on 2026-12-26; its scenario `install-button` was corrected since.
-- Next action (VertOurs): play the scenario `install-button` again in the virtual machine, read "M2 review" and "Decisions waiting for VertOurs" in `docs/internal/STATE.md`, then merge. After that: M3.
+- Current work: M3a, the look of the window, branch `milestone/m3a-look`, version 0.4.0. M2 is merged (pull request 3), and its scenario `install-button` was played again in the virtual machine: everything good.
+- Next action: finish M3a (plan in `docs/internal/STATE.md`, "Current task plan"), then open its pull request.
 - Blockers: none.
 <!-- RESUME:END -->
 
@@ -45,6 +45,12 @@ The first usable version: a launcher in the style of the current control center 
 2. The full catalog, with a test that validates every entry.
 
 ## M3 Polish
+
+Three parts, each with its branch and its pull request:
+
+- M3a: point 1, and the text "Not installed", which is hard to read with the light theme.
+- M3b: point 5.
+- M3c: points 2, 3 and 4.
 
 1. Visual design pass: layout, system icon theme, light and dark, HiDPI.
 2. Accessibility: full keyboard navigation, screen reader labels, contrast.
