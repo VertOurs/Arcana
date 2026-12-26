@@ -181,7 +181,7 @@ Branch `milestone/m3a-look` (VertOurs, 2026-12-26). Goal: the same window, clear
 - [x] A. Bring the documents up to date after the merge of M2 (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
 - [x] B. "Not installed" becomes a readable label (`EntryDelegate.qml`; contrast of every text in Breeze light and dark, `tests/ui/`).
 - [x] C. Layout: no banner, spacing of the KDE guidelines, nothing cut at the smallest size (`Main.qml`, `EntryDelegate.qml`; texts inside their line at 540 x 360, scale 1 and 2, `tests/ui/`).
-- [ ] D. Icons: symbolic for the categories, in colour for the entries (`catalog.toml`; every icon exists in Breeze, `tests/ui/`).
+- [x] D. Icons: symbolic for the categories, in colour for the entries (`catalog.toml`; every icon exists in Breeze, `tests/ui/`).
 - [ ] E. Look at the window in every state, correct it, take the pictures of `docs/screenshots/` again.
 
 ## Blockers
@@ -203,8 +203,9 @@ None.
 ## Notes for later
 
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
-- M3: every icon of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (file lists of the packages, 2026-12-25), except `weather-clear-night` in Mint-Y. The generic icon used otherwise is `preferences-system`.
-- M3: with the light theme, the orange text "Not installed" is hard to read. Measured contrast: 2.5; the accessibility threshold is 4.5.
+- Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then.
+- Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).
+- M3c, contrast: on a selected line, white on blue gives 2.5 with Breeze light and 2.4 with Breeze dark. Both colours come from the theme. The test of the contrast leaves them out.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 
 ## Proposals for protected or locked files

@@ -267,6 +267,22 @@ def test_shows_every_category(locale_dir: Path, tools: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize("theme", ["breeze", "breeze-dark"])
+def test_every_icon_is_in_breeze(require: Callable[[bool, str], None], theme: str) -> None:
+    folder = Path("/usr/share/icons") / theme
+    require(folder.is_dir(), "test of the icons: breeze-icons is not installed")
+    files = {file.stem: file.resolve() for file in sorted(folder.glob("*/*/*.svg"))}
+    # The exact names: Breeze replaces a missing "-symbolic" by the icon in colour.
+    assert {item.icon for item in CATALOG.categories} | {item.icon for item in CATALOG.entries} <= set(files)
+    # Two names can be the same picture: no line may look like another one of its list.
+    files |= {file.stem: file.resolve() for file in folder.glob("*/32/*.svg")}
+    lists = [[item.icon for item in CATALOG.categories]]
+    lists += [
+        [item.icon for item in CATALOG.entries if item.category == name.id] for name in CATALOG.categories
+    ]
+    assert [icons for icons in lists if len({files[icon] for icon in icons}) < len(icons)] == []
+
+
 @pytest.mark.usefixtures("kirigami")
 def test_shows_what_an_entry_is(locale_dir: Path, tools: Path) -> None:
     add_tool(tools, "drakrpm-editmedia", "exit 0")
