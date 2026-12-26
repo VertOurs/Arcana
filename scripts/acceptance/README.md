@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -72,19 +72,38 @@ Confirmed in the VM on 2026-12-25 (Plasma, service `network`, NetworkManager not
 - KDE Partition Manager, when its password is refused, opens empty, with a banner that asks for the privileges, then ends with status 0;
 - the window is readable in light and in dark.
 
-Found by this run, and changed since (**not run on a VM yet**):
+Found by this run, and changed since:
 
 - System Settings has the class `systemsettings` in a full session and `kdesystemsettings` in the KWin of the CI: `windows.toml` accepts both, and has the class of every window that was seen.
 - The scenario `esperanto` showed Arcana in English and did not see it. Mageia writes in `/etc/rpm/macros` the languages chosen at the installation (`%_install_langs`), and rpm then skips the translations in the other languages, without an error and without a word of `rpm -V`. The package is right. The test now installs Arcana in every language, writes the value of `%_install_langs` in the report, and the scenario fails when the expected title is the English one.
-- "Network connections" opened the first page of System Settings, because NetworkManager is not in this VM. Arcana now opens `draknetcenter` there, and the scenario `tools` checks that Arcana and `systemctl is-active NetworkManager` agree.
+- "Network connections" opened the first page of System Settings, because NetworkManager is not in this VM. Arcana now opens `draknetcenter` there (seen in the second run), and the scenario `tools` checks that Arcana and `systemctl is-active NetworkManager` agree.
 - The firewall opened no window after the password: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Arcana does not work around it. The entry stays KO, and the report names the cause as long as the defect is there.
 
-Added since the first run (**not run on a VM yet**):
+Added since the first run:
 
-- The scenario `tools` tries the twenty-eight entries of the catalog. Expect a longer run: one or two dozen packages to install, and about three times more tools to open.
+- The scenario `tools` tries the twenty-eight entries of the catalog.
 - "Old kernels" opens a terminal, where the tool asks for the password. The scenario closes that password window: with the password, the tool would wait for an answer about the kernels.
-- The scenario `install-button` removes the tools for the disks and for the cleaning, then uses the button "Install". Disks: Emporium must show the page of KDE Partition Manager (a person looks at the picture, taken after thirty seconds, because packagekit may be slow at its first start). Cleaning: dnfdragora asks its question, Escape cancels it, and Arcana must say nothing; then the button again, `Tab Tab Space` presses "Ok", the password is typed, and `rpm -q bleachbit` must agree.
+- The scenario `install-button` removes the tools for the disks and for the cleaning, then uses the button "Install". Disks: Emporium must show the page of KDE Partition Manager (a person looks at the picture, taken after thirty seconds, because packagekit may be slow at its first start). Cleaning: dnfdragora asks its question, Escape cancels it, and Arcana must say nothing; then the button again, `Tab Tab Space` presses "Ok", the password is typed, and `rpm -q bleachbit` must agree (this last part, from "Ok" on: **not run on a VM yet**).
 - The keys of dnfdragora were tried with real keys on the real dnfdragora 2.99.7 with Qt, in a container (Xvfb, as root, in English and in French, 2026-12-25). Not seen there: the password window of an ordinary user, and Emporium.
+
+## After the second run
+
+Confirmed in the VM on 2026-12-26 (commit dd20f79, Plasma, NetworkManager not installed):
+
+- 27 of the 28 entries open and close with the exit status 0, without a message in Arcana. For "Old kernels", the password is refused on purpose. The last one is the firewall: the known defect of Mageia, named in the report;
+- without NetworkManager, "Network connections" opens `draknetcenter`;
+- Arcana is in Esperanto, although `%_install_langs` of the VM only has English and French;
+- the button "Install" shows the page of KDE Partition Manager in Emporium, with "Installer à partir de Mageia" (install from Mageia). Flathub is off in this VM: nothing is proved with Flathub on;
+- dnfdragora shows its question to an ordinary user without a password, and closing it leaves no message in Arcana.
+
+Found by this run, and changed since (**not run on a VM yet**):
+
+- `install-button` was KO, a defect of the scenario. While dnfdragora asks its question, its two windows have the title "Transaction result": the main one, behind, and the question. The scenario gave the keyboard to the first one, and the keys did nothing. It now takes the last one, the front one (`Desktop.windows()`). Tried on the real dnfdragora 2.99.7 with Qt, as root, in a KWin without a screen, in a container: with the last window, Escape closes the question, and `Tab Tab Space` presses "Ok" and installs the package.
+- When the question stays open, the scenario takes the picture and goes on. It waited nine minutes for a package that could not come.
+
+Not seen in the VM yet: the button "Ok" of dnfdragora, the password window that follows, the installation, and the entry of Arcana that is then up to date.
+
+Trap: without systemd (no `/run/systemd/system`, as in a container), dnfdragora has no box "Offline", and `Tab Tab` stops on "Cancel" instead of "Ok".
 
 After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 

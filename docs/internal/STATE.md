@@ -1,6 +1,6 @@
 # State (internal, remove before publication)
 
-Updated: 2026-12-25
+Updated: 2026-12-26
 
 ## Now
 
@@ -8,13 +8,13 @@ Milestone M2, branch `milestone/m2-catalog` (VertOurs, 2026-12-25). The acceptan
 
 The same day, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
+Second run on 2026-12-26, on commit dd20f79, the first one with M2: ten scenarios, twenty-four minutes. Two KO: the firewall (defect of Mageia, expected) and `install-button` (defect of the scenario, corrected since, to play again). Details: same file, "After the second run".
+
 ## M2 review
 
 For VertOurs. Only what no automatic test checks, with the reason. The rest is in the tests of the window, the tests with real tools and the acceptance test.
 
-- [ ] Run the acceptance test on this branch: nothing of M2 was **run on a VM yet** (`bash scripts/acceptance/vm-acceptance.sh --branch milestone/m2-catalog`). In its report, look at the pictures: a test knows that a text is there, not that the window is pleasant.
-- [ ] In the same report, point 8: Emporium shows the page of KDE Partition Manager, and the version of Mageia, not the Flatpak one. `emporium --application` was read in its code, never run.
-- [ ] Firewall: KO is expected, with the defect of Mageia as the cause.
+- [ ] Play again the only scenario that was corrected: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/m2-catalog install-button`. What the run of 2026-12-26 confirmed: `scripts/acceptance/README.md`, "After the second run". Not seen in the VM yet: "Ok" in dnfdragora, the password, the installation, and the entry that is then up to date.
 - [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it applies nothing.
 - [ ] Read the texts below again: a test knows that a translation exists, not that it is right.
 
@@ -184,6 +184,7 @@ Branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Goal: every entry decided 
 - [x] D. Button "Install": Emporium, otherwise dnfdragora (`core/selection.py`, `core/control_center.py`, `ui/backend.py`, `Main.qml`, catalog; `tests/core/`, `tests/ui/`).
 - [x] E. The entries of `docs/INVENTORY.md`, checked on six desktops (`catalog.toml`, `core/selection.py`, `core/control_center.py`, `po/`, `windows.toml`; `tests/core/test_shipped_catalog.py`, `tests/ui/`).
 - [x] F. The acceptance test follows the catalog, with a scenario for the button "Install", and the CI opens the fourteen pages of System Settings (`scripts/acceptance/`, `packaging/ci/mageia-packages.txt`; `tests/ui/`, `tests/acceptance/`).
+- [x] G. What the second run taught: the question of dnfdragora, not its main window; a fake dnfdragora as the real one; two classes of windows (`scripts/acceptance/`; `tests/ui/`). The scenario is still to be played in the VM.
 
 ## Blockers
 
@@ -205,6 +206,7 @@ None.
 
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
 - M3: every icon of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (file lists of the packages, 2026-12-25), except `weather-clear-night` in Mint-Y. The generic icon used otherwise is `preferences-system`.
+- M3: with the light theme, the orange text "Not installed" is hard to read. Measured contrast: 2.5; the accessibility threshold is 4.5.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 
 ## Proposals for protected or locked files

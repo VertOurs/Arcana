@@ -1,10 +1,10 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-25)
+**Resume** (updated 2026-12-26)
 
-- Current work: M2 is finished, branch `milestone/m2-catalog`, pull request to review: twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0.
-- Next action (VertOurs): run the acceptance test on the branch, read "M2 review" and "Decisions waiting for VertOurs" in `docs/internal/STATE.md`, then merge. After that: M3.
+- Current work: M2 is finished, branch `milestone/m2-catalog`, pull request to review: twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0. The acceptance test ran on it on 2026-12-26; its scenario `install-button` was corrected since.
+- Next action (VertOurs): play the scenario `install-button` again in the virtual machine, read "M2 review" and "Decisions waiting for VertOurs" in `docs/internal/STATE.md`, then merge. After that: M3.
 - Blockers: none.
 <!-- RESUME:END -->
 
