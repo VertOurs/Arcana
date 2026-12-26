@@ -48,13 +48,23 @@ QQC2.ItemDelegate {
                 wrapMode: Text.Wrap
             }
 
+            // A label with its own background: readable on every theme, and on the selected line too.
             QQC2.Label {
                 Layout.fillWidth: true
+                // As wide as its text, and never wider than the line: then the text wraps.
+                Layout.maximumWidth: implicitWidth
+                Layout.topMargin: Kirigami.Units.smallSpacing
                 visible: text !== ""
                 text: delegate.modelData.notice
-                color: delegate.selected ? delegate.textColor : Kirigami.Theme.neutralTextColor
                 font: Kirigami.Theme.smallFont
                 wrapMode: Text.Wrap
+                leftPadding: Kirigami.Units.smallSpacing
+                rightPadding: Kirigami.Units.smallSpacing
+
+                background: Rectangle {
+                    color: Kirigami.Theme.neutralBackgroundColor
+                    radius: Kirigami.Units.cornerRadius
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ A step is one of:
 * "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
 * "wait-end", which waits until every tool has ended, 10 seconds at most;
 * "look", which does nothing: only the state is printed;
+* "measure", which also gives the colours really drawn for each text (not with a real screen);
 * "stdin", always the last one: the next steps come from the standard input, one line for each. The
   caller waits for the state before it sends the next step. The window closes at the end of the input.
 
@@ -24,12 +25,13 @@ import json
 import os
 import sys
 import time
+from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QSocketNotifier, Qt, QTimer
-from PySide6.QtGui import QAccessible, QColor, QKeyEvent, QMouseEvent
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSocketNotifier, Qt, QTimer
+from PySide6.QtGui import QAccessible, QColor, QImage, QKeyEvent, QMouseEvent
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
 
@@ -86,14 +88,35 @@ def role(item: QObject) -> str:
     return QAccessible.queryAccessibleInterface(item).role().name
 
 
-def lines(view: QQuickItem) -> list[dict[str, object]]:
-    """What each line of a list shows, from top to bottom."""
+def drawn(label: QQuickItem, picture: QImage) -> list[str]:
+    """The colour of a text and the one behind it, both as the user sees them."""
+    scale = picture.devicePixelRatio()
+    place = label.mapRectToScene(QRectF(0, 0, label.width(), label.height()))
+    area = QRectF(place.topLeft() * scale, place.size() * scale).toRect()
+    assert picture.rect().contains(area), f"outside the window: {label.property('text')}"
+    # A text covers less than half of its rectangle: the colour behind it is the most common one.
+    pixels = picture.copy(area).convertToFormat(QImage.Format.Format_RGB32)
+    behind = QColor(Counter(memoryview(pixels.constBits()).cast("I")).most_common(1)[0][0])
+    color = QColor(label.property("color"))
+    opacity = color.alphaF()
+    item: QQuickItem | None = label
+    while item:
+        opacity *= item.opacity()
+        item = item.parentItem()
+    parts = (color.red(), behind.red()), (color.green(), behind.green()), (color.blue(), behind.blue())
+    mixed = QColor(*(round(front * opacity + back * (1 - opacity)) for front, back in parts))
+    return [mixed.name(), behind.name()]
+
+
+def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
+    """What each line of a list shows, from top to bottom. With a picture, also the colours drawn."""
     delegates = [child for child in descendants(view) if child.inherits("QQuickItemDelegate")]
     return [
         {
             "texts": texts(delegate),
             # The colours of the texts: another one shows which line is selected.
             "colors": [QColor(label.property("color")).name() for label in labels(delegate)],
+            "drawn": [drawn(label, picture) for label in labels(delegate)] if picture else [],
             "icons": [
                 [str(icon.property("source")), str(icon.property("fallback"))]
                 for icon in descendants(delegate)
@@ -112,6 +135,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
     steps: list[str]
     waiting_since: float | None = None
     reading = False
+    measuring = False
 
     def __init__(self, arguments: list[str]) -> None:
         super().__init__(arguments)
@@ -124,7 +148,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
 
     def play(self) -> None:
         window = self.window()
-        state = self.state(window)
+        state = self.state(window, window.grabWindow() if self.measuring else None)
         if self.steps and self.steps[0].startswith("wait") and self.must_wait(state):
             QTimer.singleShot(DELAY, self.play)
             return
@@ -175,12 +199,13 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             self.sendEvent(window, event)
 
     def press(self, window: QQuickWindow, step: str) -> None:
+        self.measuring = step == "measure"
         if step.startswith("click:"):
             self.click(window, step.removeprefix("click:"))
             return
         if step.startswith("type:"):
             keys = [(Qt.Key.Key_unknown, character) for character in step.removeprefix("type:")]
-        elif step == "look" or step.startswith("wait"):
+        elif step in ("look", "measure") or step.startswith("wait"):
             keys = []
         else:
             keys = [(Qt.Key[f"Key_{step}"], "")]
@@ -189,7 +214,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
                 self.sendEvent(window, QKeyEvent(kind, key, Qt.KeyboardModifier.NoModifier, text))
 
     @staticmethod
-    def state(window: QQuickWindow) -> dict[str, object]:
+    def state(window: QQuickWindow, picture: QImage | None) -> dict[str, object]:
         def child(name: str) -> QQuickItem:
             found = window.findChild(QObject, name)
             assert isinstance(found, QQuickItem), f"no {name} in the window"
@@ -206,7 +231,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         ]
         buttons = [part for part in descendants(message) if part.inherits("QQuickAbstractButton")]
         entries = child("entryList").property("model")
-        tools = lines(child("entryList"))
+        tools = lines(child("entryList"), picture)
         in_lines = [text for line in tools for text in cast(list[str], line["texts"])]
         return {
             "title": window.title(),
@@ -224,7 +249,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "buttons": [[*for_screen_reader(button)[:1], role(button)] for button in buttons],
             "button": next((for_screen_reader(item)[0] for item in buttons if item.hasActiveFocus()), ""),
             "notifications": notifications,
-            "categories": lines(child("categoryList")),
+            "categories": lines(child("categoryList"), picture),
             "tools": tools,
             # What the list of the tools shows outside its lines.
             "placeholder": [text for text in texts(child("entryList")) if text not in in_lines],

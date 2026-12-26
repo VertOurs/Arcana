@@ -31,3 +31,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On Plasma, closing the password window no longer shows an error message.
 - On Plasma, the window opens without the package `kguiaddons`, and the terminal no longer fills with "Binding loop" warnings.
 - When the window cannot open, the message gives the cause found by Qt.
+- "Not installed" is easy to read with every theme, also on the selected line. Before, it was pale orange on light grey.
