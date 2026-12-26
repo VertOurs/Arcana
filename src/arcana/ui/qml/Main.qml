@@ -13,22 +13,62 @@ Kirigami.ApplicationWindow {
     // An instance of arcana.ui.backend.Backend.
     required property var backend
     readonly property bool searching: searchField.text.trim() !== ""
+    // The entry whose tool the button "Install" of the message installs. Empty without a button.
+    property string missingEntry: ""
+    // Changes when the list of the entries must be read again.
+    property int revision: 0
 
     // Without any entry, the list was empty.
     function openEntry(entry: var): void {
         if (!entry) {
             return;
         }
-        const answer = backend.open(entry.id);
+        showAnswer(backend.open(entry.id), entry.id);
+    }
+
+    function installTool(): void {
+        const entry = missingEntry;
+        // The button goes away with the message: the keyboard goes back to the entry.
+        entryList.forceActiveFocus();
+        showAnswer(backend.install(entry), entry);
+    }
+
+    function showAnswer(answer: var, entry: string): void {
         message.visible = false;
         if (answer.started) {
             showPassiveNotification(answer.message, "short");
         } else {
-            showMessage(answer.message);
+            showMessage(answer.message, answer.can_install ? entry : "");
         }
     }
 
-    function showMessage(text: string): void {
+    // Show again what is installed. The list keeps its place, and does not move when nothing changed.
+    function refresh(): void {
+        const isInstalled = entry => entry.id === missingEntry && entry.notice === "";
+        // Without any word, the search gives every entry.
+        if (missingEntry && backend.search("").some(isInstalled)) {
+            message.visible = false;
+        }
+        if (JSON.stringify(entriesToShow()) === JSON.stringify(entryList.model)) {
+            return;
+        }
+        const index = entryList.currentIndex;
+        const place = entryList.contentY;
+        revision += 1;
+        entryList.currentIndex = index;
+        entryList.contentY = place;
+    }
+
+    function entriesToShow(): var {
+        if (searching) {
+            return backend.search(searchField.text);
+        }
+        const category = categoryList.model[categoryList.currentIndex];
+        return category ? backend.entries(category.id) : [];
+    }
+
+    function showMessage(text: string, entry: string): void {
+        missingEntry = entry;
         message.text = text;
         message.visible = true;
     }
@@ -47,16 +87,26 @@ Kirigami.ApplicationWindow {
     visible: true
 
     Component.onCompleted: searchField.forceActiveFocus()
+    // The user may have installed a tool in another window.
+    onActiveChanged: {
+        if (active) {
+            refresh();
+        }
+    }
 
     Connections {
         target: root.backend
 
         function onToolFailed(text: string): void {
-            root.showMessage(text);
+            root.showMessage(text, "");
         }
 
         function onToolNotOpened(text: string): void {
             root.showPassiveNotification(text, "short");
+        }
+
+        function onToolEnded(): void {
+            root.refresh();
         }
     }
 
@@ -100,6 +150,14 @@ Kirigami.ApplicationWindow {
                 position: Kirigami.InlineMessage.Position.Header
                 type: Kirigami.MessageType.Error
                 showCloseButton: true
+                actions: [
+                    Kirigami.Action {
+                        text: qsTr("Install")
+                        icon.name: "system-software-install"
+                        visible: root.missingEntry !== ""
+                        onTriggered: root.installTool()
+                    }
+                ]
             }
 
             Kirigami.Separator {
@@ -166,13 +224,8 @@ Kirigami.ApplicationWindow {
                     id: entryList
 
                     objectName: "entryList"
-                    model: {
-                        if (root.searching) {
-                            return root.backend.search(searchField.text);
-                        }
-                        const category = categoryList.model[categoryList.currentIndex];
-                        return category ? root.backend.entries(category.id) : [];
-                    }
+                    // Read again when the search, the category or the revision changes.
+                    model: root.revision >= 0 ? root.entriesToShow() : []
                     clip: true
                     activeFocusOnTab: true
                     Accessible.role: Accessible.List

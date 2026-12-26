@@ -11,12 +11,15 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
+from arcana.core.catalog import load_catalog
+from arcana.core.selection import by_preference
 from arcana.ui.application import APPLICATION_ID, MAIN_QML
 
 if TYPE_CHECKING:
@@ -24,9 +27,13 @@ if TYPE_CHECKING:
 
 SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "scenarios.py"
 FAKES = Path(__file__).with_name("fake_tools.py")
+CATALOG = load_catalog()
+# The tool of each entry on Plasma, except BleachBit, which is real (fake_tools.py says what else is).
+TOOLS = {by_preference(entry, ["KDE"])[0].command[0] for entry in CATALOG.entries} - {"bleachbit"}
 COMMANDS = (
-    *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "emporium", "drakrpm", "drakrpm-editmedia"),
-    *("drakfirewall", "systemdgenie", "drakboot", "drakhardware", "partitionmanager", "timeshift-launcher"),
+    *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
+    *("drakrpm", "drakrpm-editmedia", "draknetcenter", "drakfirewall", "drakproxy", "dnfdragora"),
+    *TOOLS,
 )
 Play = Callable[..., list[str]]
 
@@ -43,10 +50,20 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
         command = commands / name
         command.write_text(f'#!/bin/sh\nexec {sys.executable} {FAKES} {name} "$@"\n')
         command.chmod(0o755)
+    # Every file that a tool needs is there. No service runs.
+    desktop.root.joinpath("usr").unlink()
+    for path in {path for entry in CATALOG.entries for tool in entry.alternatives for path in tool.needs}:
+        if not path.startswith("/sys/"):
+            file = desktop.root / path.removeprefix("/").replace("*", "64")
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.touch()
     os.mkfifo(folder / "arcana")
     keyboard = os.open(folder / "arcana", os.O_RDWR)
 
     def press(verb: str, argument: str) -> None:
+        if desktop.active() == "org.mageia.dnfdragora":
+            folder.joinpath("dnfdragora-keys").write_text(argument)
+            return
         for name in argument.split():
             if name == "AltF4":
                 desktop.close_active()
@@ -55,16 +72,16 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
                 # The probe reads one step at a time.
                 desktop.wait_until("the key", lambda: not key_is_waiting(keyboard))
 
-    def play(name: str, faults: str = "") -> list[str]:
+    def play(name: str, faults: str = "", locales: Path = locale_dir, path: str = "") -> list[str]:
         folder.joinpath("faults").write_text(faults)
         environment = desktop.environment | {
-            "ARCANA_VM_LOCALES": str(locale_dir),
+            "ARCANA_VM_LOCALES": str(locales),
             "ARCANA_VM_PATIENCE": "40",
             "ARCANA_VM_SETTLE": "0.6",
             "FAKE_FOLDER": str(folder),
-            "FAKE_LOCALES": str(locale_dir),
+            "FAKE_LOCALES": str(locales),
             "FAKE_QML": str(MAIN_QML),
-            "PATH": f"{commands}:{os.environ['PATH']}",
+            "PATH": path or f"{commands}:{os.environ['PATH']}",
             "PYTHONPATH": str(MAIN_QML.parents[3]),
         }
         log = folder / "scenario" / "errors.log"
@@ -127,36 +144,48 @@ def passed(said: list[str]) -> bool:
     return of(said, "RESULT")[-1].startswith("PASS")
 
 
-CATEGORIES = ["software", "network", "system", "hardware", "maintenance"]
+CATEGORIES = ["software", "network", "screen", "system", "hardware", "maintenance"]
 
 
 def test_start(play: Play) -> None:
     said = play("start-light")
     assert passed(said), said
     assert of(said, "SHOT") == CATEGORIES
-    assert of(said, "KEYS") == ["Down Left", *["Down"] * 4]
+    assert of(said, "KEYS") == ["Down Left", *["Down"] * 5]
     assert [line for line in of(said, "INFO") if "kguiaddons" in line and "non installé" in line]
 
 
-def test_tools(play: Play) -> None:
-    said = play("tools", "drakboot")
+def test_tools(play: Play, desktop: Desktop) -> None:
+    # The page of System Settings is missing: drakproxy, whose class is not known yet.
+    (page,) = desktop.root.rglob("kcm_proxy.so")
+    page.unlink()
+    said = play("tools", "drakboot drakfirewall")
     lines = [line.split(" | ") for line in of(said, "TOOL")]
-    assert len(lines) == 11
+    assert len(lines) == len(CATALOG.entries)
     assert all(len(line) == 8 for line in lines)
     results = {line[0]: (line[1], line[3], line[5], line[6], line[7].partition(" :")[0]) for line in lines}
     assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "-", "OK")
     assert results["Free up space"] == ("BleachBit", "org.bleachbit.BleachBit", "0", "-", "OK")
     # A window whose class is not known yet is shown, and is not an error.
-    assert results["Firewall"] == ("drakfirewall", "fake-drakfirewall", "0", "-", "à compléter")
-    # The password was typed for the two tools that asked for it.
-    assert of(said, "PASSWORD") == ["type", "type"]
-    assert of(said, "WINDOWS") == ["2-2"]
+    assert results["Proxy"] == ("drakproxy", "fake-drakproxy", "0", "-", "à compléter")
+    # NetworkManager does not run: the network center of Mageia.
+    assert results["Network connections"] == ("draknetcenter", "Draknetcenter", "0", "-", "OK")
+    assert [line for line in of(said, "INFO") if "NetworkManager : inactive" in line]
+    # A tool of the terminal: the command of Arcana ends at once, the terminal when the password is refused.
+    assert results["Old kernels"] == ("remove-old-kernels", "org.kde.konsole", "0", "-", "OK")
+    # The password was typed for the two other tools that asked for it.
+    assert of(said, "PASSWORD") == ["type", "type", "cancel"]
+    assert of(said, "WINDOWS") == ["3-3"]
     # A tool that stops with an error: its status, and the message of Arcana.
     name, window, status, message, verdict = results["Computer startup"]
     assert (name, window, status, verdict) == ("drakboot", "-", "3", "KO")
     assert message.startswith("drakboot stopped with an error (status 3)")
+    # The firewall without a window: the report names the defect of Mageia.
+    (firewall,) = [line for line in lines if line[0] == "Firewall"]
+    assert firewall[7].startswith("KO : aucune fenêtre (bogue de Mageia, ")
+    assert "/usr/libexec/drakfirewall6 au lieu de /usr/libexec/drakfirewall," in firewall[7]
     (result,) = of(said, "RESULT")
-    assert result.startswith("1 échec(s) sur ")
+    assert result.startswith("2 échec(s) sur ")
     assert "drakboot" in result
     assert "Arcana a affiché un message" in result
 
@@ -171,7 +200,7 @@ def test_cancelled_password(play: Play) -> None:
         in facts
     )
     assert "HardDrake : code de sortie [127]" in facts
-    assert "KDE Partition Manager après Échap : fenêtres « Title of fake-partitionmanager-empty »" in facts
+    assert "KDE Partition Manager après Échap : fenêtres « An empty window »" in facts
 
 
 def test_keyboard(play: Play, desktop: Desktop) -> None:
@@ -196,7 +225,14 @@ def test_left_open(play: Play) -> None:
 def test_other_starts(play: Play, name: str) -> None:
     said = play(name)
     assert passed(said), said
-    assert of(said, "SHOT")[:5] == CATEGORIES
+    assert of(said, "SHOT")[:6] == CATEGORIES
+
+
+def test_esperanto_not_installed(play: Play, tmp_path: Path) -> None:
+    """rpm skipped arcana.mo: the window is in English, and the report must say so."""
+    said = play("esperanto", locales=tmp_path / "no-locales")
+    assert not passed(said), said
+    assert "l'espéranto n'est pas installé" in of(said, "RESULT")[-1]
 
 
 def test_software(play: Play) -> None:
@@ -207,6 +243,47 @@ def test_software(play: Play) -> None:
         *("install-software", "software-sources"),
     ]
     assert [line.split(" | ")[1] for line in of(said, "TOOL")] == ["rpmdrake", "drakrpm-editmedia"]
+
+
+def test_install_button(play: Play, tmp_path: Path) -> None:
+    # Only the fake commands: BleachBit is really installed here.
+    commands = tmp_path / "fakes" / "bin"
+    commands.joinpath("partitionmanager").unlink()
+    commands.joinpath("busctl").symlink_to("/usr/bin/busctl")
+    said = play("install-button", path=str(commands))
+    assert passed(said), said
+    assert of(said, "SHOT") == [
+        *("button-disks", "emporium-page"),
+        *("button-free-space", "dnfdragora-cancelled-question"),
+        *("button-free-space", "dnfdragora-accepted-question", "dnfdragora-accepted-end"),
+    ]
+    assert of(said, "KEYS") == ["Escape", "Tab Tab Space"]
+    assert of(said, "PASSWORD") == ["type"]
+    assert [line for line in of(said, "INFO") if "accepted" in line and "[0], bleachbit-5.0.2" in line]
+
+
+def test_install_button_when_the_question_stays_open(play: Play, tmp_path: Path) -> None:
+    """The keys do nothing: a picture, then the rest, without waiting for a package that cannot come."""
+    commands = tmp_path / "fakes" / "bin"
+    commands.joinpath("partitionmanager").unlink()
+    commands.joinpath("busctl").symlink_to("/usr/bin/busctl")
+    start = time.monotonic()
+    said = play("install-button", "dnfdragora", path=str(commands))
+    # The installation alone may take six times ARCANA_VM_PATIENCE.
+    assert time.monotonic() - start < 6 * 40
+    assert of(said, "SHOT")[-2:] == ["dnfdragora-accepted-question", "dnfdragora-accepted-end"]
+    assert of(said, "PASSWORD") == []
+    (result,) = of(said, "RESULT")
+    assert result.startswith("4 échec(s) sur "), result
+    assert result.count("la question de dnfdragora reste ouverte") == 2
+    assert "BleachBit n'est pas installé" in result
+    assert "l'entrée d'Arcana n'est pas à jour" in result
+
+
+def test_install_button_when_the_tools_are_there(play: Play) -> None:
+    said = play("install-button")
+    assert not passed(said)
+    assert "KDE Partition Manager est encore installé" in of(said, "RESULT")[-1]
 
 
 def test_same_name_as_arcana() -> None:

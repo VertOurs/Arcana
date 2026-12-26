@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from arcana.core.catalog import Alternative, Catalog, Category, Entry
 from arcana.core.launcher import Launcher
 from arcana.core.search import matches
-from arcana.core.selection import choose, suggest
+from arcana.core.selection import choose, installation, is_shown, suggest
 
 # Exit statuses of pkexec, passed on by the tools that use it. Both can mean that the user closed
 # the password window: 126 by its manual page, 127 with the password window of Plasma (ADR 0009).
@@ -32,18 +32,21 @@ class Item:
 
 @dataclass(frozen=True)
 class Answer:
-    """What happened when the user opened an entry."""
+    """What happened when the user opened an entry, or asked to install its tool."""
 
     started: bool
     message: str
+    # Whether install() can open something for the missing tool.
+    can_install: bool = False
 
 
 @dataclass(frozen=True)
 class Ending:
-    """What to say about a tool that ended without doing its work."""
+    """What to say about a tool that ended."""
 
     # An error stays on the screen. The rest is only a reminder that goes away.
     error: bool
+    # Empty after a normal end.
     message: str
 
 
@@ -54,36 +57,60 @@ class ControlCenter:
         self._catalog = catalog
         self._translations = translations
         self._desktops = desktops
+        # An entry that has nothing to open on this desktop is not there at all.
+        self._shown = [entry for entry in catalog.entries if is_shown(entry, desktops)]
         self._launcher = Launcher()
 
     def categories(self) -> list[Category]:
-        """Every category, with its translated name."""
+        """Every category that has something to show, with its translated name."""
+        used = {entry.category for entry in self._shown}
         return [
             Category(category.id, self._translations.gettext(category.name), category.icon)
             for category in self._catalog.categories
+            if category.id in used
         ]
 
     def entries(self, category_id: str) -> list[Item]:
         """The entries of a category."""
-        return [self._item(entry) for entry in self._catalog.entries if entry.category == category_id]
+        return [self._item(entry) for entry in self._shown if entry.category == category_id]
 
     def search(self, query: str) -> list[Item]:
-        """The entries of every category whose translated name or description holds the words.
+        """The entries of every category whose translated texts hold the words.
 
-        A name says more than a description: the entries whose name holds the words come first.
+        First those whose name holds them, then those that also need their keywords, then those that
+        also need their description. Among equals, the order of the catalog.
         """
-        items = map(self._item, self._catalog.entries)
-        found = [item for item in items if matches(query, item.name, item.description)]
-        # sorted() keeps the order of the catalog among equals.
-        return sorted(found, key=lambda item: not matches(query, item.name))
+        ranks: tuple[list[Item], ...] = ([], [], [])
+        for entry in self._shown:
+            item = self._item(entry)
+            texts = (item.name, self._translate(entry.keywords), item.description)
+            rank = next((rank for rank in range(3) if matches(query, *texts[: rank + 1])), None)
+            if rank is not None:
+                ranks[rank].append(item)
+        return [item for found in ranks for item in found]
 
     def open(self, entry_id: str) -> Answer:
         """Start the tool of an entry."""
-        entry = next(entry for entry in self._catalog.entries if entry.id == entry_id)
+        entry = self._entry(entry_id)
         # Looked up again: the user may have installed the tool since the entry was displayed.
         tool = choose(entry, self._desktops)
         if tool is None:
-            return Answer(False, self._missing(suggest(entry, self._desktops)))
+            missing = suggest(entry, self._desktops)
+            can_install = installation(self._catalog.installers, missing) is not None
+            return Answer(False, self._missing(missing), can_install)
+        return self._start(tool)
+
+    def install(self, entry_id: str) -> Answer:
+        """Start what installs the missing tool of an entry. The user decides there."""
+        missing = suggest(self._entry(entry_id), self._desktops)
+        installer = installation(self._catalog.installers, missing)
+        # The installer may have been removed since the button was displayed.
+        return self._start(installer) if installer else Answer(False, self._missing(missing))
+
+    def _entry(self, entry_id: str) -> Entry:
+        return next(entry for entry in self._shown if entry.id == entry_id)
+
+    def _start(self, tool: Alternative) -> Answer:
         try:
             self._launcher.start(tool)
         except OSError as error:
@@ -99,8 +126,12 @@ class ControlCenter:
         return self._launcher.is_waiting
 
     def endings(self) -> list[Ending]:
-        """What to say about the tools that ended since the last call. Nothing after a normal end."""
-        return [self._ending(tool, status) for tool, status in self._launcher.ended() if status != 0]
+        """What to say about each tool that ended since the last call."""
+        return [self._ending(tool, status) for tool, status in self._launcher.ended()]
+
+    def _translate(self, text: str) -> str:
+        """Translate an optional text: gettext answers an empty one with the header of its file."""
+        return self._translations.gettext(text) if text else ""
 
     def _item(self, entry: Entry) -> Item:
         return Item(
@@ -128,6 +159,8 @@ class ControlCenter:
         return message.format(tool=tool.tool, package=tool.package)
 
     def _ending(self, tool: Alternative, status: int) -> Ending:
+        if status == 0:
+            return Ending(False, "")
         if status in NOT_OPENED:
             message = self._translations.gettext("{tool} was not opened.")
             return Ending(False, message.format(tool=tool.tool))

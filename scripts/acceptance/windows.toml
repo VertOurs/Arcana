@@ -4,54 +4,198 @@
 # (resourceClass). Read by scenarios.py. tests/acceptance/test_windows_table.py refuses a tool of
 # the catalog without a line here.
 #
-# "?": not known yet. The report then shows the class that was seen, and the entry is "à
-# compléter" instead of KO. After the first run, write here what the report shows.
+# A list: the same window has one class or another, any of them is right. System Settings is
+# "systemsettings" in a full session and "kdesystemsettings" in the KWin without a screen of the CI.
 #
+# "?": not known yet. The report then shows the class that was seen, and the entry is "à
+# compléter" instead of KO. After a run, write here what the report shows.
 
-# Seen in the KWin without a screen of tests/ui/test_real_tools.py, Mageia 10, 2026-12-25
+# Seen in the virtual machine, commit 34b89ee, 2026-12-25
+
+[[tool]]
+entry = "install-software"
+command = "emporium"
+class = "io.github.vertours.Emporium"
+
+[[tool]]
+entry = "install-software"
+command = "drakrpm"
+class = "Drakrpm"
+
+[[tool]]
+entry = "software-sources"
+command = "emporium"
+class = "io.github.vertours.Emporium"
+
+[[tool]]
+entry = "software-sources"
+command = "drakrpm-editmedia"
+class = "Drakrpm-editmedia"
 
 [[tool]]
 entry = "network-connections"
 command = "systemsettings"
-class = "kdesystemsettings"
+class = ["systemsettings", "kdesystemsettings"]
 
 [[tool]]
 entry = "date-time"
 command = "systemsettings"
-class = "kdesystemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "services"
+command = "systemdgenie"
+class = "org.kde.systemdgenie"
+
+[[tool]]
+entry = "startup"
+command = "drakboot"
+class = "Drakboot"
+
+[[tool]]
+entry = "hardware"
+command = "drakhardware"
+class = "Drakhardware"
+
+[[tool]]
+entry = "disks"
+command = "partitionmanager"
+class = "org.kde.partitionmanager"
+
+[[tool]]
+entry = "system-backups"
+command = "timeshift-launcher"
+class = "timeshift-gtk"
 
 [[tool]]
 entry = "free-space"
 command = "bleachbit"
 class = "org.bleachbit.BleachBit"
 
-# Not known
+# Seen in the virtual machine, commit dd20f79, 2026-12-26
 
 [[tool]]
-entry = "install-software"
-command = "emporium"
-class = "?"
+entry = "network-connections"
+command = "draknetcenter"
+class = "Draknetcenter"
 
 [[tool]]
-entry = "install-software"
-command = "drakrpm"
-class = "?"
+entry = "backup-firewall"
+command = "drakinvictus"
+class = "Drakinvictus"
+
+# Seen in a KWin without a screen, in a Mageia 10 container, 2026-12-25. Not seen in the virtual
+# machine yet. System Settings has both classes, as above.
 
 [[tool]]
-entry = "software-sources"
-command = "emporium"
-class = "?"
+entry = "proxy"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
 
 [[tool]]
-entry = "software-sources"
-command = "drakrpm-editmedia"
-class = "?"
+entry = "display"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "night-light"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "keyboard"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "mouse"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "desktop-effects"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "users"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "language"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "fonts"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "login-screen"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "printers"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
+
+[[tool]]
+entry = "power"
+command = "systemsettings"
+class = ["systemsettings", "kdesystemsettings"]
 
 [[tool]]
 entry = "network-connections"
 command = "nm-connection-editor"
-class = "?"
+class = "nm-connection-editor"
 
+[[tool]]
+entry = "network-folders"
+command = "dolphin"
+class = "org.kde.dolphin"
+
+[[tool]]
+entry = "scanner"
+command = "skanpage"
+class = "org.kde.skanpage"
+
+[[tool]]
+entry = "scanner"
+command = "simple-scan"
+class = "org.gnome.SimpleScan"
+
+[[tool]]
+entry = "logs"
+command = "ksystemlog"
+class = "org.kde.ksystemlog"
+
+[[tool]]
+entry = "logs"
+command = "gnome-logs"
+class = "org.gnome.Logs"
+
+[[tool]]
+entry = "fonts"
+command = "gnome-font-viewer"
+class = "org.gnome.font-viewer"
+
+[[tool]]
+entry = "language"
+command = "draklocale"
+class = "Draklocale"
+
+# The window is the one of the terminal, Konsole on Plasma
+[[tool]]
+entry = "old-kernels"
+command = "gio"
+class = "org.kde.konsole"
+
+# Not known
+
+# No window in the virtual machine: a defect of Mageia (docs/INVENTORY.md)
 [[tool]]
 entry = "firewall"
 command = "drakfirewall"
@@ -63,31 +207,31 @@ command = "drakclock"
 class = "?"
 
 [[tool]]
-entry = "services"
-command = "systemdgenie"
-class = "?"
-
-[[tool]]
-entry = "startup"
-command = "drakboot"
-class = "?"
-
-[[tool]]
-entry = "hardware"
-command = "drakhardware"
-class = "?"
-
-[[tool]]
-entry = "disks"
-command = "partitionmanager"
-class = "?"
-
-[[tool]]
 entry = "disks"
 command = "gparted"
 class = "?"
 
 [[tool]]
-entry = "system-backups"
-command = "timeshift-launcher"
+entry = "firewall"
+command = "manafirewall"
+class = "?"
+
+[[tool]]
+entry = "firewall"
+command = "firewall-config"
+class = "?"
+
+[[tool]]
+entry = "proxy"
+command = "drakproxy"
+class = "?"
+
+[[tool]]
+entry = "users"
+command = "drakuser"
+class = "?"
+
+[[tool]]
+entry = "printers"
+command = "system-config-printer"
 class = "?"

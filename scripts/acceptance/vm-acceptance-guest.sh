@@ -25,7 +25,7 @@
 #   theme restore                the colour scheme of the start again
 #   show install.log             prints that file
 #
-# Everything it writes goes to <tree>/build/vm-acceptance/. Root (sudo -n) is used for: dnf,
+# Everything it writes goes to <tree>/build/vm-acceptance/. Root (sudo -n) is used for: dnf, rpm,
 # journalctl, the level of polkitd, the recorder of the password windows (busctl monitor of the
 # system bus) and the tools that a scenario could not close.
 
@@ -85,6 +85,20 @@ kguiaddons() {
     fi
 }
 
+# every_language PACKAGE: installs it again with its translations in every language. The installer of
+# Mageia writes in /etc/rpm/macros the languages chosen for the system (%_install_langs): rpm skips
+# the others without an error, "rpm -V" says nothing, and Arcana would speak English in Esperanto.
+# shellcheck disable=SC2024  # the log belongs to the user on purpose
+every_language() {
+    local languages
+    languages=$(rpm --eval '%{?_install_langs}')
+    say "%_install_langs de la VM : ${languages:-non défini, donc toutes les langues}"
+    sudo -n rpm --define '_install_langs all' -U --replacepkgs "$1" >> "$RUN/install.log" 2>&1 \
+        || fail "rpm could not install the translations in every language (see install.log)"
+    [ -f /usr/share/locale/eo/LC_MESSAGES/arcana.mo ] || fail "the Esperanto translation (arcana.mo) is not installed"
+    say "traductions d'Arcana : installées dans toutes les langues, pour le scénario esperanto"
+}
+
 cmd_install() {
     local version top package differences requires=()
     mkdir -p "$RUN"
@@ -114,6 +128,7 @@ cmd_install() {
     # As a user does, with the optional packages
     dnf_log install "$package" || fail "dnf install of the RPM failed (see install.log)"
     say "installé : $(rpm -q arcana), construit depuis $(git rev-parse HEAD)"
+    every_language "$package"
     differences=$(rpm -V arcana 2>&1) || fail "rpm -V arcana: $differences"
     say "rpm -V arcana : aucune différence"
     kguiaddons "après l'installation"
@@ -133,6 +148,27 @@ install_tools() {
     dnf_tools install "${packages[@]}" || fail "dnf install ${packages[*]} failed: $(tail -n 3 "$RUN/install.log" | tr '\n' ' ')"
 }
 
+# For the button "Install": no tool for the disks nor for the cleaning, whoever installed it, and
+# dnfdragora with its Qt window. The RPM of Arcana only recommends it.
+prepare_missing() {
+    local package wanted=() found=()
+    mapfile -t wanted < <(/usr/bin/python3 "$SCENARIOS_PY" packages disks free-space)
+    [ "${#wanted[@]}" -gt 0 ] || fail "scenarios.py gave no package for the disks and the cleaning"
+    for package in "${wanted[@]}"; do
+        if rpm -q "$package" > /dev/null 2>&1; then found+=("$package"); fi
+    done
+    say "tools removed for this scenario: ${found[*]:-none was there}"
+    if [ "${#found[@]}" -gt 0 ]; then
+        dnf_log remove "${found[@]}" || fail "dnf remove ${found[*]} failed (see install.log)"
+    fi
+    if rpm -q dnfdragora > /dev/null 2>&1; then
+        say "dnfdragora: installed with Arcana, or before: $(rpm -q dnfdragora)"
+    else
+        say "dnfdragora: MISSING, installed for this scenario"
+    fi
+    dnf_tools install dnfdragora dnfdragora-qt || fail "dnf install dnfdragora failed (see install.log)"
+}
+
 cmd_prepare() {
     local name
     name=$(scenario_name "${1:-}")
@@ -141,6 +177,7 @@ cmd_prepare() {
         start-light) theme_save; apply_scheme BreezeLight ;;
         start-dark) theme_save; apply_scheme BreezeDark ;;
         cancelled | tools | left-open | software | keyboard) install_tools ;;
+        install-button) prepare_missing ;;
         *) say "nothing to prepare" ;;
     esac
     say "prepared: $name"
@@ -229,7 +266,7 @@ cmd_status() {
     say "environment: $(systemctl --user show-environment 2> /dev/null | cut -d= -f1 | tr '\n' ' ')"
     systemctl --user show-environment 2> /dev/null | grep -E '^(WAYLAND_DISPLAY|DISPLAY|XDG_CURRENT_DESKTOP|XDG_SESSION_TYPE|QT_QPA_PLATFORMTHEME|LANG)=' | sed 's/^/environment: /' || true
     say "versions: $(rpm -q polkit polkit-kde-agent-1 plasma-workspace kwin-wayland systemd emporium timeshift partitionmanager systemdgenie bleachbit 2>&1 | tr '\n' ' ')"
-    # The page "Network connections" of Plasma is empty when another service has the network
+    # Arcana opens the page of Plasma only when NetworkManager runs, otherwise draknetcenter
     say "NetworkManager: $(systemctl is-active NetworkManager 2> /dev/null || true); network: $(systemctl is-active network 2> /dev/null || true)"
 }
 

@@ -7,7 +7,7 @@
 %global __requires_exclude ^python3(\\.[0-9]+)?dist\\(pyside6
 
 Name:           arcana
-Version:        0.2.0
+Version:        0.3.0
 Release:        %mkrel 1
 Summary:        Unofficial control center for Mageia
 Group:          System/Configuration/Other
@@ -40,6 +40,8 @@ Requires:       python3-pyside6-opengl
 # QtQuick.Controls and the other QML modules of Qt.
 Requires:       qtdeclarative6
 Requires:       qqc2-desktop-style >= 6.22
+# The button "Install" opens it. Its Qt interface follows by itself (docs/DEPENDENCIES.md).
+Recommends:     dnfdragora
 
 %description
 Arcana gathers the system settings of Mageia in one window. It does not

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from arcana.core.catalog import Alternative, Catalog, Category, Entry
+from arcana.core.catalog import Alternative, Catalog, Category, Entry, Installer
 from arcana.core.control_center import Answer, ControlCenter, Ending, Item
 
 CATALOG = Catalog(
@@ -101,6 +101,27 @@ def test_searches_the_translated_texts(install: Callable[..., Path], query: str,
     assert [item.id for item in center.search(query)] == expected
 
 
+def test_the_name_then_the_keywords_then_the_description() -> None:
+    texts = {
+        "described": ("Third", "", "Words."),
+        "both": ("Second", "word", "x"),
+        "named": ("Word", "", "x"),
+    }
+    tool = Alternative("Tool", ("tool",))
+    entries = [
+        Entry(identifier, "system", name, description, "icon", (tool,), keywords)
+        for identifier, (name, keywords, description) in texts.items()
+    ]
+    # A real translation answers an empty text with the header of its file.
+    header = French()
+    header.gettext = lambda message: message or "Project-Id-Version: words"  # type: ignore[method-assign]
+    center = ControlCenter(Catalog((Category("system", "System", "x"),), tuple(entries)), header, ())
+    assert [item.id for item in center.search("word")] == ["named", "both", "described"]
+    # Words found in different texts: the keywords are enough for the second one.
+    assert [item.id for item in center.search("second word")] == ["both"]
+    assert center.search("project") == []
+
+
 def test_opens_the_tool_of_the_desktop(
     install: Callable[..., Path], center: ControlCenter, tmp_path: Path
 ) -> None:
@@ -108,7 +129,7 @@ def test_opens_the_tool_of_the_desktop(
     install("neutral-clock", f"echo neutral > '{result}'")
     install("desk-settings", f"echo \"$1\" > '{result}'")
     assert center.open("clock") == Answer(True, "Opening Desk Settings...")
-    assert endings(center) == []
+    assert endings(center) == [Ending(False, "")]
     assert result.read_text(encoding="utf-8") == "the clock\n"
 
 
@@ -121,6 +142,64 @@ def test_opening_a_missing_tool_names_its_package(
     assert not center.is_waiting
 
 
+STORE = Installer("Store", ("store", "--open", "id:{appstream}"), "appstream")
+PACKAGES = Installer("Package Tool", ("package-tool", "--install", "{package}"), "package")
+
+
+@pytest.mark.parametrize(
+    ("appstream", "installed", "expected"),
+    [
+        ("org.desk", ("store", "package-tool"), "store --open id:org.desk"),
+        # No name for the store, or no store: the next one.
+        (None, ("store", "package-tool"), "package-tool --install desk"),
+        ("org.desk", ("package-tool",), "package-tool --install desk"),
+        (None, ("store",), None),
+        ("org.desk", (), None),
+    ],
+)
+def test_installs_with_the_first_installer_that_knows_the_tool(
+    install: Callable[..., Path],
+    tmp_path: Path,
+    appstream: str | None,
+    installed: tuple[str, ...],
+    expected: str | None,
+) -> None:
+    result = tmp_path / "result"
+    for name in installed:
+        install(name, f"echo {name} \"$@\" > '{result}'")
+    tool = Alternative("Desk", ("desk",), "desk", appstream=appstream)
+    entry = Entry("desk", "system", "Desk", "Settings.", "icon", (tool,))
+    catalog = Catalog((Category("system", "System", "x"),), (entry,), (STORE, PACKAGES))
+    center = ControlCenter(catalog, gettext.NullTranslations(), ())
+    message = "Desk is not installed. The Mageia package to install is: desk"
+    assert center.open("desk") == Answer(False, message, can_install=expected is not None)
+    if expected is None:
+        assert center.install("desk") == Answer(False, message)
+        return
+    answer = center.install("desk")
+    assert answer.started
+    assert answer.message == f"Opening {'Store' if expected.startswith('store') else 'Package Tool'}..."
+    # Closed without installing anything: a normal end.
+    assert endings(center) == [Ending(False, "")]
+    assert result.read_text(encoding="utf-8") == f"{expected}\n"
+
+
+@pytest.mark.parametrize(
+    "tool",
+    [
+        Alternative("Store", ("store-front",), None, appstream="org.store"),
+        # A package does not start a service.
+        Alternative("Page", ("page",), "page", needs=("/run/service",)),
+    ],
+)
+def test_offers_nothing_that_a_package_cannot_bring(install: Callable[..., Path], tool: Alternative) -> None:
+    install("store")
+    install("package-tool")
+    entry = Entry("page", "system", "Page", "Settings.", "icon", (tool,))
+    catalog = Catalog((Category("system", "System", "x"),), (entry,), (STORE, PACKAGES))
+    assert not ControlCenter(catalog, gettext.NullTranslations(), ()).open("page").can_install
+
+
 def test_explains_a_refusal_of_the_system(install: Callable[..., Path], center: ControlCenter) -> None:
     install("disk-tool", first_line="not a program")
     answer = center.open("disks")
@@ -131,7 +210,7 @@ def test_explains_a_refusal_of_the_system(install: Callable[..., Path], center: 
 @pytest.mark.parametrize(
     ("status", "expected"),
     [
-        (0, []),
+        (0, [Ending(False, "")]),
         # The password window was closed: 126 by the manual page of pkexec, 127 on Plasma.
         (126, [Ending(False, "Desk Settings was not opened.")]),
         (127, [Ending(False, "Desk Settings was not opened.")]),

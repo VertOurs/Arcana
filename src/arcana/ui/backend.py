@@ -7,7 +7,7 @@ from dataclasses import asdict
 
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
-from arcana.core.control_center import ControlCenter
+from arcana.core.control_center import Answer, ControlCenter
 
 # Time between two looks at the open tools, in milliseconds (ADR 0009).
 INTERVAL = 1000
@@ -20,6 +20,8 @@ class Backend(QObject):
     toolFailed = Signal(str)
     # A tool did not open, most often because the user closed the password window: the text to display.
     toolNotOpened = Signal(str)
+    # A tool ended, whatever its end: what is installed may have changed.
+    toolEnded = Signal()
 
     def __init__(self, control_center: ControlCenter, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -42,14 +44,24 @@ class Backend(QObject):
 
     @Slot(str, result=dict)
     def open(self, entry_id: str) -> dict[str, object]:
-        answer = asdict(self._control_center.open(entry_id))
+        return self._started(self._control_center.open(entry_id))
+
+    @Slot(str, result=dict)
+    def install(self, entry_id: str) -> dict[str, object]:
+        return self._started(self._control_center.install(entry_id))
+
+    def _started(self, answer: Answer) -> dict[str, object]:
         if self._control_center.is_waiting:
             self._timer.start()
-        return answer
+        return asdict(answer)
 
     def _look_at_tools(self) -> None:
-        for ending in self._control_center.endings():
-            signal = self.toolFailed if ending.error else self.toolNotOpened
-            signal.emit(ending.message)
+        endings = self._control_center.endings()
+        for ending in endings:
+            if ending.message:
+                signal = self.toolFailed if ending.error else self.toolNotOpened
+                signal.emit(ending.message)
+        if endings:
+            self.toolEnded.emit()
         if not self._control_center.is_waiting:
             self._timer.stop()

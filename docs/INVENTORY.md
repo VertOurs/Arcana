@@ -1,6 +1,6 @@
 # Inventory of the current control center
 
-Status: VertOurs's decisions, December 2026. Commands and Mageia package names were checked on 2026-12-12 in a clean, up-to-date Mageia 10 virtual machine (see "Packages" below). Milestone M2 adds the entries this file does not cover (marked "proposed") and builds the catalog from it.
+Status: VertOurs's decisions, December 2026. Commands and Mageia package names were checked on 2026-12-12 in a clean, up-to-date Mageia 10 virtual machine (see "Packages" below). Milestone M2 built the catalog from it, and marked "proposed" what VertOurs has not decided.
 
 ## Rules
 
@@ -13,19 +13,19 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 | Current tool | In Arcana |
 |---|---|
 | draksnapshot | Timeshift (rsync on ext4) |
-| Network center, drakconnect | The desktop's network settings, or nm-connection-editor |
+| Network center, drakconnect | With NetworkManager running: the desktop's network settings, or nm-connection-editor. Without it: `draknetcenter` stays (VertOurs, 2026-12-25), because the pages above are empty when the service `network` has the connections |
 | VPN | NetworkManager VPN plugins, installed by default |
 | draknetprofile | NetworkManager |
 | drakgw | NetworkManager connection sharing |
 | drakups | UPower and the desktop's power settings |
-| drakauth | SSSD and realmd |
-| drakedm, drakautologin | SDDM as the only login screen for every desktop; automatic login through the desktop's settings |
-| drakguard | Timekpr-nExT (time limits) and a family DNS (web filtering) |
+| drakauth | SSSD and realmd. No entry: realmd is not in Mageia 10 |
+| drakedm, drakautologin | SDDM as the only login screen for every desktop; automatic login through the desktop's settings. The entry "Login screen" exists on Plasma only: no tool sets SDDM elsewhere |
+| drakguard | Timekpr-nExT (time limits) and a family DNS (web filtering). No entry: Timekpr-nExT is not in Mageia 10 |
 | drakxservices | SystemdGenie |
-| drakfont | The desktop's font manager, or Font Manager; option to get the Windows fonts (from a Windows partition, or by downloading the Microsoft core fonts) |
+| drakfont | The desktop's font manager, otherwise GNOME Fonts (VertOurs, 2026-12-25: Font Manager is not in Mageia 10); option to get the Windows fonts (from a Windows partition, or by downloading the Microsoft core fonts) |
 | logdrake | KSystemLog on Plasma, GNOME Logs elsewhere |
-| Printers | A CUPS printer tool (exact tool to choose and verify in M2; no web interface) |
-| Samba shares (draksambashare) | The file manager of each desktop |
+| Printers | The desktop's page on Plasma and GNOME, system-config-printer elsewhere (VertOurs, 2026-12-25). No web interface |
+| Samba shares (draksambashare) | The file manager of each desktop. Proposed: the entry "Network folders" opens it on the network (see "Proposed in M2") |
 | diskdrake (partitions) | KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere (VertOurs, 2026-12-25; see "Disks and scanners") |
 | scannerdrake | Skanpage on Plasma, Simple Scan ("Document Scanner") elsewhere, with sane-airscan (see "Disks and scanners") |
 | Network shares in diskdrake (Samba, NFS, WebDAV) | The file manager and its bookmarks, or `fstab` by hand |
@@ -44,26 +44,27 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 | XFdrake | The desktop's display settings |
 | The 7 drakwizard assistants | Nothing |
 | Administrator console | Nothing |
-| CD/DVD burner setup | K3b, Brasero, or Xfburn for desktops without burning software |
+| CD/DVD burner setup | K3b, Brasero, or Xfburn for desktops without burning software. No entry: these are applications, found in the menu, and not settings of the system |
 | Partition sharing | Nothing |
 | lspcidrake, lsnetdrake | Nothing |
 
 ## Kept
 
-- msecgui, in an advanced section.
+- msecgui, in an advanced section. Not in the catalog yet: it refuses an ordinary user (solutions in `docs/internal/STATE.md`).
 - drakfirewall and drakinvictus (Shorewall), decided on 2026-12-15: in version 1, the firewall entry opens the tool of the firewall that Mageia ships. Arcana never switches firewalls.
-  - Proposed: if firewalld is active, the entry opens manafirewall (Mageia's tool for firewalld, source package manafirewall 0.99.2 in Mageia 10 core), with firewall-config as the second candidate.
+  - Proposed, and done this way in M2: while firewalld runs, the entry opens manafirewall (Mageia's tool for firewalld, 0.99.2 in Mageia 10 core), otherwise firewall-config when only this one is installed. Reason: drakfirewall sets Shorewall, so it would change nothing for a firewall that firewalld runs.
 - harddrake2 and drakboot, as they are in version 1 (rewrite planned later, see below).
 - Kept only on desktops without a matching setting: drakproxy, userdrake (for example on Xfce), drakclock, localedrake.
 - Any other Mageia-specific tool without an equivalent.
 
 ## Added
 
-- Gear Lever (AppImage management).
+- Gear Lever (AppImage management). No entry: it is not in Mageia 10.
 - A "Maintenance" category (VertOurs, 2026-12-15):
   - Timeshift (see "Replaced").
   - BleachBit, for cleaning (source package bleachbit 5.0.2 in Mageia 10 core).
-  - remove-old-kernels, for old kernels (Mageia's tool, source package 1.0.6 in core). It is a command-line tool with a menu entry. In the 1.0.6 source, read on 2026-12-23, that entry opens a terminal and asks for authentication through pkexec; real behaviour on Mageia 10: to verify.
+  - remove-old-kernels, for old kernels (Mageia's tool, source package 1.0.6 in core). It is a command-line tool with a menu entry. In the 1.0.6 source, read on 2026-12-23, that entry opens a terminal and asks for authentication through pkexec. Seen in a container on 2026-12-25: `gio launch` on its desktop file opens Konsole with it (see "Proposed in M2").
+- Night light (VertOurs, 2026-12-25): the entry opens the setting of the desktop on Plasma, GNOME and Cinnamon. Xfce, MATE and LXQt have none: the entry is not shown there.
 
 ## Not decided
 
@@ -175,11 +176,12 @@ Read on 2026-12-24 in the packages of the official Mageia 10 repositories (core/
 |---|---|---|---|
 | Install and remove software | `emporium`, otherwise `drakrpm` | none; rpmdrake 6.36 | drakrpm: at start |
 | Software sources | `emporium --mode sources`, otherwise `drakrpm-editmedia` | none; rpmdrake 6.36 | drakrpm-editmedia: at start |
-| Network connections | `systemsettings kcm_networkmanagement` on Plasma | systemsettings 6.5.5 (module in plasma-applet-nm) | asked by the tool when needed |
+| Network connections | `draknetcenter` when NetworkManager does not run | drakx-net 2.65 (2026-12-25) | **never** for the user of the active session |
+| | `systemsettings kcm_networkmanagement` on Plasma | plasma-applet-nm 6.5.5 (module) | asked by the tool when needed |
 | | `gnome-control-center network` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
 | | `nm-connection-editor` elsewhere | networkmanager-applet 1.36.0 | asked by the tool when needed |
 | Firewall | `drakfirewall` | drakx-net-text 2.65 | at start |
-| Date and time | `systemsettings kcm_clock` on Plasma | systemsettings 6.5.5 (module in plasma-desktop) | when applying |
+| Date and time | `systemsettings kcm_clock` on Plasma | plasma-desktop 6.5.5 (module) | when applying |
 | | `gnome-control-center system datetime` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
 | | `drakclock` elsewhere | drakxtools 18.87 | **never** for the user of the active session |
 | System services | `systemdgenie` | systemdgenie 0.100.0 | when acting on a service |
@@ -198,16 +200,77 @@ Facts to keep in mind:
 - `drakhardware` takes its pictures from the package harddrake-ui, which requires drakxtools. So the entry names harddrake-ui as the package to install.
 - The polkit rule of `drakclock` says `yes` for the active session: no password. The other drak* tools above ask for the password of the administrator and keep it for a few minutes (`auth_admin_keep`).
 - BleachBit has a polkit rule, used only when it is started with `pkexec bleachbit`. Arcana never does it: it cleans the files of the user only, never the system (VertOurs, 2026-12-25).
+- The firewall does not open for an ordinary user on Mageia 10, whatever starts it (seen in the virtual machine and proven in a container, 2026-12-25). In drakx-net-text 2.65, `org.mageia.drakfirewall6.policy` uses again the action name `org.mageia.drakfirewall.pkexec.run` of `org.mageia.drakfirewall.policy`. polkitd keeps one of the two, the one of `/usr/libexec/drakfirewall6`; pkexec then uses the generic action for `/usr/libexec/drakfirewall` and removes `DISPLAY`: no window after the password. To check: `pkaction --verbose --action-id org.mageia.drakfirewall.pkexec.run`. Arcana does not work around it. To report to Mageia: VertOurs decides.
 - `gnome-control-center` refuses to run outside GNOME and Unity (message read in the program). It is the last alternative of its entries.
 
 ### Desktop names
 
 Values of `XDG_CURRENT_DESKTOP`, from `DesktopNames` in the session files of the packages: `KDE` (Plasma, X11 and Wayland), `GNOME`, `XFCE` (X11 and Wayland), `MATE`, `LXQt` (X11 and Wayland). Cinnamon has no `DesktopNames`: its session files (`/usr/share/cinnamon-session/sessions`) say `DesktopName=X-Cinnamon`, and cinnamon-session sets the variable itself. Real value in a Cinnamon session: to verify.
 
-### For M2
+### Entries added in M2
+
+Read on 2026-12-25 in the file lists of the official repositories (core/release and core/updates, x86_64), then opened one by one in a KWin without a screen, in a Mageia 10 container. "x" in the last column: a window came, and closing it gave status 0; the numbers are explained below. Not run on a VM yet, and never on the real GNOME, Xfce, MATE, LXQt or Cinnamon.
+
+| Entry | Command | Package | Opened |
+|---|---|---|---|
+| Printers | `systemsettings kcm_printer_manager` on Plasma | print-manager 6.5.5 (module) | x |
+| | `gnome-control-center printers` on GNOME | gnome-control-center 49.3 | x |
+| | `system-config-printer` elsewhere | system-config-printer 1.5.18 | (4) |
+| Scanner | `skanpage` on Plasma | skanpage 25.12.1 | x |
+| | `simple-scan` elsewhere | simple-scan 49.1 | x |
+| Power | `systemsettings kcm_powerdevilprofilesconfig` on Plasma | powerdevil 6.5.5 (module) | x |
+| | `gnome-control-center power`; `xfce4-power-manager-settings`; `mate-power-preferences`; `lxqt-config-powermanagement`; `cinnamon-settings power` | gnome-control-center; xfce4-power-manager 4.21.1; mate-power-manager 1.28.1; lxqt-powermanagement 2.3.0; cinnamon 6.6.7 | x, except MATE (1) and Cinnamon (2) |
+| Screen | `systemsettings kcm_kscreen` on Plasma | kscreen 6.5.5 (module) | x |
+| | `gnome-control-center display`; `xfce4-display-settings`; `mate-display-properties`; `lxqt-config-monitor`; `cinnamon-settings display` | gnome-control-center; xfce4-settings 4.21.2; mate-control-center 1.28.0; lxqt-config 2.3.2; cinnamon | x, except Xfce (3) and MATE (1) |
+| Night light | `systemsettings kcm_nightlight` on Plasma | plasma-workspace 6.5.5 (module) | x |
+| | `gnome-control-center display night-light`; `cinnamon-settings nightlight` | gnome-control-center; cinnamon | x |
+| Keyboard | `systemsettings kcm_keyboard` on Plasma | plasma-desktop 6.5.5 (module) | x |
+| | `gnome-control-center keyboard`; `xfce4-keyboard-settings`; `mate-keyboard-properties`; `lxqt-config-input`; `cinnamon-settings keyboard` | as for the screen | x, except MATE (1) |
+| Mouse and touchpad | `systemsettings kcm_mouse` on Plasma | plasma-desktop (module) | x |
+| | `gnome-control-center mouse`; `xfce4-mouse-settings`; `mate-mouse-properties`; `lxqt-config-input`; `cinnamon-settings mouse` | as for the screen | x, except GNOME (2), Xfce (3) and MATE (1) |
+| Desktop effects | `systemsettings kcm_kwin_effects` on Plasma | kwin-common 6.5.5 (module) | x |
+| | `xfwm4-tweaks-settings`; `mate-window-properties`; `cinnamon-settings effects` | xfwm4 4.20.0; mate-control-center; cinnamon | x, except MATE (2) |
+| Users | `systemsettings kcm_users` on Plasma | plasma-workspace (module) | x |
+| | `gnome-control-center system users` on GNOME | gnome-control-center | x |
+| | `drakuser` elsewhere | userdrake 2.23 | asks for the password at start |
+| Language and region | `systemsettings kcm_regionandlang` on Plasma | plasma-workspace (module) | x |
+| | `gnome-control-center system region` on GNOME | gnome-control-center | x |
+| | `draklocale` elsewhere | drakxtools-curses 18.87 | x, without a password |
+| Fonts | `systemsettings kcm_fontinst` on Plasma | plasma-workspace (module) | x |
+| | `gnome-font-viewer` elsewhere | gnome-font-viewer 49.0 | x |
+| Login screen | `systemsettings kcm_sddm`, Plasma only | sddm-kcm 6.5.5 (module) | x |
+| Proxy | `systemsettings kcm_proxy` on Plasma (the page exists in Qt 6) | kio-extras 25.12.1 (module) | x |
+| | `gnome-control-center network` on GNOME, while NetworkManager runs | gnome-control-center | x |
+| | `drakproxy` elsewhere | drakx-net-text 2.65 | asks for the password at start |
+| Backup firewall | `drakinvictus` | drakx-net-text 2.65 | asks for the password at start |
+| Network folders | `dolphin remote:/`; `nautilus network:///`; `thunar network:///`; `caja network:///`; `pcmanfm-qt network:///`; `nemo network:///` | the package of each file manager | x (5) |
+| System logs | `ksystemlog` on Plasma | ksystemlog 25.12.1 | x |
+| | `gnome-logs` elsewhere | gnome-logs 49.0 | x |
+| Old kernels | `gio launch` on the desktop file of remove-old-kernels | remove-old-kernels 1.0.6 | x (Konsole) |
+| | `qterminal -e /usr/sbin/remove-old-kernels-pkexec` on LXQt | remove-old-kernels | the window came; it did not close by itself |
+| Firewall | `manafirewall`, otherwise `firewall-config`, while firewalld runs | manafirewall 0.99.2; firewall-config 2.4.0 | not opened |
+| Network connections, Date and time | `cinnamon-settings network`, `cinnamon-settings calendar` on Cinnamon | cinnamon 6.6.7 | x |
+
+1. The settings of MATE need X11: they crashed on Wayland. On X11, the keyboard, the mouse and the power settings opened and closed with status 0; the screen settings did not open, because they want the real session.
+2. Needs a part of its own session or a package that the container did not have: the power daemon of Cinnamon, the window manager of MATE (status 1), a GStreamer module for the mouse page of GNOME. To check on the real desktops.
+3. On Wayland, the screen settings of Xfce ended with status 1 in KWin (a protocol that KWin does not offer), and the mouse settings say that they only work on X11. The mouse settings opened on X11.
+4. At its first start, it asks to install task-printing-server with gurpmi, the tool of Mageia for urpmi. This is the choice of system-config-printer in Mageia, not of Arcana.
+5. The window of Caja and Nautilus came, but the program stayed after it closed: they also run the desktop. In their real session they are already running, and the command ends at once.
+
+### Proposed in M2
+
+Choices that VertOurs has not made yet, with their reason:
+
+- **"Network folders"** opens the file manager of the desktop on its page of the network. Reason: `draksambashare` and the network shares of diskdrake are replaced by the file manager, and a retired tool keeps its entry.
+- **"Desktop effects"** opens the effects of the window manager. Reason: it is what `drak3d` set. GNOME and LXQt have no such setting: no entry there.
+- **"Old kernels"** goes through `gio launch`, which opens the desktop file of the tool in the terminal that it finds. gio comes with glib2.0-common, which every desktop has. It does not know QTerminal: LXQt has its own command. When it finds no terminal, it stops with an error, and Arcana shows it.
+- **"Firewall"** with firewalld: see "Kept".
+- **"Backup firewall"** is the everyday name of drakinvictus (high availability of the firewall).
+- **A sixth category**, "Screen, keyboard and mouse": the current control center has no page for them on Plasma, and the category "Hardware and disks" would have nine entries.
+
+### For later
 
 - msecgui stops at once for an ordinary user ("you must be root"), and has neither a pkexec script nor a polkit rule. Arcana cannot open it as it is.
-- Cinnamon has its own settings (`cinnamon-settings`): alternatives to add for the network and the clock.
 
 ## Later (after version 1)
 
@@ -223,5 +286,6 @@ Values of `XDG_CURRENT_DESKTOP`, from `DesktopNames` in the session files of the
 
 ## Ideas (not decided)
 
+- redshift-gtk (redshift 1.12 in Mageia 10 core), as the night light of Xfce, MATE and LXQt, which have no setting for it. To check first: Redshift does not work on every Wayland session.
 - A desktop layout switcher (Windows, macOS, Ubuntu style, Zorin-like) for Cinnamon, MATE, Xfce and Plasma.
 - To review once the first base is in place: blueman (Bluetooth), pavucontrol (sound), gsmartcontrol (disk health), virt-manager (virtual machines). All four are source packages in Mageia 10 core (seen on 2026-12-23); how well they work there: to verify.

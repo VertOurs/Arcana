@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from arcana.core.catalog import Alternative, Catalog, CatalogError, Category, Entry, load_catalog
+from arcana.core.catalog import Alternative, Catalog, CatalogError, Category, Entry, Installer, load_catalog
 
 VALID = """
 [[category]]
@@ -18,17 +18,28 @@ id = "partitions"
 category = "disks"
 name = "Partitions"
 description = "Create and resize partitions."
+keywords = "hard drive;format"
 icon = "drive-harddisk"
 
 [[entry.alternative]]
 tool = "Any Tool"
 command = ["any-tool", "--option", "with space"]
 package = "any-package"
+appstream = "org.any.Tool"
 
 [[entry.alternative]]
 tool = "Desk Tool"
 command = ["desk-tool"]
+needs = ["/usr/lib*/page.so", "/run/service"]
 desktops = ["DESK", "OTHER"]
+
+[[installer]]
+tool = "Store"
+command = ["store", "--open", "id:{appstream}"]
+
+[[installer]]
+tool = "Package Tool"
+command = ["package-tool", "{package}"]
 """
 
 
@@ -40,18 +51,44 @@ def load(tmp_path: Path, text: str) -> Catalog:
 
 def test_reads_every_field(tmp_path: Path) -> None:
     alternatives = (
-        Alternative("Any Tool", ("any-tool", "--option", "with space"), "any-package", ()),
-        Alternative("Desk Tool", ("desk-tool",), None, ("DESK", "OTHER")),
+        Alternative(
+            "Any Tool", ("any-tool", "--option", "with space"), "any-package", (), (), "org.any.Tool"
+        ),
+        Alternative(
+            "Desk Tool", ("desk-tool",), None, ("DESK", "OTHER"), ("/usr/lib*/page.so", "/run/service")
+        ),
     )
     entry = Entry(
-        "partitions", "disks", "Partitions", "Create and resize partitions.", "drive-harddisk", alternatives
+        "partitions",
+        "disks",
+        "Partitions",
+        "Create and resize partitions.",
+        "drive-harddisk",
+        alternatives,
+        "hard drive;format",
     )
-    assert load(tmp_path, VALID) == Catalog((Category("disks", "Disks", "drive-harddisk"),), (entry,))
+    installers = (
+        Installer("Store", ("store", "--open", "id:{appstream}"), "appstream"),
+        Installer("Package Tool", ("package-tool", "{package}"), "package"),
+    )
+    categories = (Category("disks", "Disks", "drive-harddisk"),)
+    assert load(tmp_path, VALID) == Catalog(categories, (entry,), installers)
+
+
+def test_the_installers_are_optional(tmp_path: Path) -> None:
+    without = VALID[: VALID.index("[[installer]]")]
+    assert load(tmp_path, without).installers == ()
 
 
 @pytest.mark.parametrize(
     ("old", "new", "expected"),
     [
+        # Installers
+        ('tool = "Store"\n', "", 'test.toml, installer number 1, field "tool": missing'),
+        ('"store", "--open"', '"/usr/bin/store", "--open"', "the first item must be a command name"),
+        ('"{package}"', '"--all"', 'installer number 2, field "command": its arguments must hold'),
+        ('"{package}"', '"{tool}"', 'its arguments must hold "{package}" or "{appstream}", once'),
+        ('"{package}"', '"{package}", "{package}"', "its arguments must hold"),
         # Categories
         ('id = "disks"\n', "", 'test.toml, category number 1, field "id": missing'),
         ('id = "disks"', 'id = "My disks"', 'category "My disks", field "id": only small letters'),
@@ -70,6 +107,7 @@ def test_reads_every_field(tmp_path: Path) -> None:
         ('name = "Partitions"', 'name = ""', 'entry "partitions", field "name": must be a text'),
         ('name = "Partitions"', 'name = " Partitions"', "without spaces around it"),
         ('name = "Partitions"', 'nane = "Partitions"', 'entry "partitions", field "nane": unknown field'),
+        ('"hard drive;format"', '["hard drive"]', 'entry "partitions", field "keywords": must be a text'),
         # Alternatives
         ('tool = "Desk Tool"\n', "", 'entry "partitions", alternative 2, field "tool": missing'),
         ('["desk-tool"]', '"desk-tool --option"', 'field "command": must be a list of texts, not empty'),
@@ -77,6 +115,11 @@ def test_reads_every_field(tmp_path: Path) -> None:
         ('["desk-tool"]', '["desk-tool", 3]', 'field "command": every item must be a text'),
         ('["desk-tool"]', '["desk-tool --option"]', "the first item must be a command name"),
         ('["desk-tool"]', '["/usr/bin/desk-tool"]', "the first item must be a command name"),
+        (
+            '["/usr/lib*/page.so",',
+            '["page.so",',
+            'alternative 2, field "needs": every item must be a full path',
+        ),
         ('"any-package"', "false", 'alternative 1, field "package": must be a text'),
         ('["DESK", "OTHER"]', '"DESK"', 'alternative 2, field "desktops": must be a list of texts'),
         ("[[entry.alternative]]", "[[entry.alternatives]]", 'field "alternatives": unknown field'),

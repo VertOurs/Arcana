@@ -4,9 +4,11 @@
 
 Usage: scenarios.py run SCENARIO FOLDER ACK_FOLDER
        scenarios.py missing-packages
+       scenarios.py packages ENTRY...
 
 Started by vm-acceptance-guest.sh, next to the installed RPM: it imports the installed ``arcana``.
-It only opens tools and closes them: it changes nothing in them.
+It only opens tools and closes them: it changes nothing in them, except that "install-button"
+installs a package with dnfdragora.
 
 What it needs from the computer that hosts the VM (a picture, the password, real keys) is asked with
 a line "vm: VERB: ..." on the standard output, and the answer comes as a file in ACK_FOLDER. The
@@ -16,6 +18,7 @@ in the report, which is in French.
 
 from __future__ import annotations
 
+import gettext
 import json
 import os
 import re
@@ -29,11 +32,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any
 
+from arcana.core import selection
 from arcana.core.catalog import Alternative, Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations, locale_directory
 from arcana.core.search import simplify
-from arcana.core.selection import choose, current_desktops, is_installed, suggest
+from arcana.core.selection import choose, current_desktops, is_installed, is_shown, suggest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tests" / "ui" / "window_probe.py"
@@ -45,14 +49,33 @@ ARCANA = "io.github.vertours.Arcana"
 ARCANA_UNIT = "arcana-vm-acceptance-app"
 COMMAND = "/usr/bin/arcana"
 BUS_INTERFACE = f"{ARCANA}.Acceptance"
+# drakx-net-text 2.65 gives the same name to two actions, and polkitd keeps the wrong one
+# (docs/INVENTORY.md, "Facts to keep in mind").
+FIREWALL_ACTION = "org.mageia.drakfirewall.pkexec.run"
+FIREWALL_PROGRAM = "/usr/libexec/drakfirewall"
+
+DNFDRAGORA = "org.mageia.dnfdragora"
+# What dnfdragora asks before it installs: the title of the window, translated by dnfdragora itself.
+QUESTION = "Transaction result"
+# The keys that press its button "Ok": the list has the keyboard first, then come "Offline", "Ok" and
+# "Cancel" (dnfdragora 2.99.7 with Qt, tried with real keys in a container on 2026-12-25). One "Tab"
+# more is "Cancel": a mistake would install nothing.
+ACCEPT = "Tab Tab Space"
 
 # Where the translations of the installed package are. Another place in the tests.
 LOCALES = Path(os.environ.get("ARCANA_VM_LOCALES") or locale_directory())
+
+# Where Arcana looks for the files that a tool needs. Another place in the tests.
+selection.ROOT = Path(os.environ.get("ARCANA_TEST_ROOT", "/"))
 
 # How long a tool may take to open or to close, in seconds.
 PATIENCE = float(os.environ.get("ARCANA_VM_PATIENCE", "90"))
 # A window is there for good when nothing changed for this time: some tools show another one first.
 SETTLE = float(os.environ.get("ARCANA_VM_SETTLE", "3"))
+# How long dnfdragora may take to read the repositories, or to download and install, in seconds.
+DOWNLOAD = PATIENCE * 6
+# How long Emporium may take to show a page: nothing tells from outside that it is there.
+PAGE = SETTLE * 10
 # The host answers after a picture or a password: it reads the requests once a second.
 HOST_PATIENCE = 600.0
 
@@ -376,12 +399,28 @@ class Opened:
     ended_before: int
 
 
-def expected_class(entry_id: str, command: str) -> str:
-    """The class of window that windows.toml gives for a tool."""
+def expected_classes(entry_id: str, command: str) -> list[str]:
+    """The classes of window that windows.toml gives for a tool. Empty when it is not known yet."""
     with TABLE.open("rb") as file:
         rows = tomllib.load(file)["tool"]
-    return next(
-        (str(row["class"]) for row in rows if (row["entry"], row["command"]) == (entry_id, command)), UNKNOWN
+    for row in rows:
+        if (row["entry"], row["command"]) == (entry_id, command):
+            classes = row["class"] if isinstance(row["class"], list) else [row["class"]]
+            return [name for name in classes if name != UNKNOWN]
+    return []
+
+
+def known_cause(command: str) -> str:
+    """Why a tool has no window, when the cause is a known defect of Mageia. Empty otherwise."""
+    if command != "drakfirewall":
+        return ""
+    action = output("pkaction", "--verbose", "--action-id", FIREWALL_ACTION)
+    path = re.search(r"org\.freedesktop\.policykit\.exec\.path -> (\S+)", action)
+    if path is None or path[1] == FIREWALL_PROGRAM:
+        return ""
+    return (
+        f"bogue de Mageia, l'action polkit {FIREWALL_ACTION} désigne {path[1]} au lieu de "
+        f"{FIREWALL_PROGRAM}, et pkexec retire DISPLAY"
     )
 
 
@@ -396,10 +435,16 @@ def missing_packages(entries: Sequence[Entry], desktops: Sequence[str]) -> list[
     return sorted(
         {
             tool.package
-            for tool in (suggest(entry, desktops) for entry in entries)
+            for tool in (suggest(entry, desktops) for entry in entries if is_shown(entry, desktops))
             if tool.package and not is_installed(tool)
         }
     )
+
+
+def packages_of(entries: Iterable[Entry], names: Sequence[str]) -> list[str]:
+    """The Mageia packages of every tool of these entries, for any desktop."""
+    tools = (tool for entry in entries if entry.id in names for tool in entry.alternatives)
+    return sorted({tool.package for tool in tools if tool.package})
 
 
 class Scenarios:
@@ -449,6 +494,20 @@ class Scenarios:
         ended = len(probe.look()["ended"])
         self.click(probe, entry_id)
         return Opened(known, self.settle(known, answer, lambda: len(probe.look()["ended"]) > ended), ended)
+
+    def open_in_terminal(self, probe: Probe, entry_id: str) -> Opened:
+        """The same for a tool of the terminal: its window comes before the one of the password.
+
+        The password is then refused: the tool ends, and its terminal closes. With the password, it
+        would wait for a key, and the terminal would ask before it closes.
+        """
+        known = self.desktop.windows()
+        ended = len(probe.look()["ended"])
+        self.click(probe, entry_id)
+        asked = wait_until(lambda: self.passwords.opened() > self.passwords.handled)
+        self.report.check(asked is not None, f"{entry_id} : aucune fenêtre de mot de passe")
+        wait_until(lambda: self.desktop.new(known), 15)
+        return Opened(known, self.desktop.new(known), ended)
 
     def settle(self, known: list[Window], answer: str, is_over: Callable[[], bool]) -> list[Window]:
         """The windows of a tool, once they no longer change. Empty when the tool ended without one."""
@@ -509,32 +568,36 @@ class Scenarios:
             self.report.check(False, f"{item.name} : aucun outil installé dans la VM")
             say("TOOL", f"{item.name} | {item.notice} | - | - | - | - | - | KO : pas installé")
             return
-        opened = self.open_tool(probe, entry_id)
+        # In a terminal, the command of Arcana ends at once, and the window follows.
+        in_terminal = tool.command[0] == "gio"
+        answer = "cancel" if in_terminal else "type"
+        opened = self.open_in_terminal(probe, entry_id) if in_terminal else self.open_tool(probe, entry_id)
         self.host.shot(entry_id)
 
         def ended() -> list[int]:
             return [status for _, status in probe.look()["ended"][opened.ended_before :]]
 
-        closed = self.close_tool(opened.known, lambda: bool(ended()))
+        closed = self.close_tool(opened.known, lambda: bool(ended()), answer)
         # Arcana speaks when it sees the end of a tool, which "ended" shows too: no long wait here.
         message = wait_until(lambda: self.said(probe), 0.5) or ""
         statuses = ended()
         problems = []
         if not opened.windows:
-            problems.append("aucune fenêtre")
+            cause = known_cause(tool.command[0])
+            problems.append(f"aucune fenêtre ({cause})" if cause else "aucune fenêtre")
         if not closed:
             problems.append("ne se ferme pas")
         if message:
             problems.append("Arcana a affiché un message")
         elif any(statuses):
             problems.append("code de sortie sans message")
-        expected = expected_class(entry_id, tool.command[0])
+        expected = expected_classes(entry_id, tool.command[0])
         names = sorted({window.name for window in opened.windows})
-        if expected == UNKNOWN:
+        if not expected:
             verdict = "à compléter : classe à écrire dans windows.toml"
         else:
             verdict = "OK"
-            if opened.windows and expected not in names:
+            if opened.windows and not set(expected) & set(names):
                 problems.append("autre fenêtre que prévu")
         self.report.check(not problems, f"{item.name} ({tool.tool}) : {', '.join(problems)}")
         if problems:
@@ -543,7 +606,7 @@ class Scenarios:
         cells = [
             item.name,
             tool.tool,
-            "pas encore connue" if expected == UNKNOWN else expected,
+            " ou ".join(expected) or "pas encore connue",
             ", ".join(names),
             captions,
             ", ".join(map(str, statuses)) or "encore ouvert",
@@ -592,7 +655,7 @@ class Scenarios:
     def browse(self, window: Window) -> None:
         """A picture of each category, reached with real keys."""
         self.front(window)
-        categories = self.catalog.categories
+        categories = self.center.categories()
         for number, category in enumerate(categories):
             self.host.keys("Down" if number else "Down Left")
             self.host.shot(category.id)
@@ -634,13 +697,19 @@ class Scenarios:
     def tools(self) -> None:
         """Every entry of the catalog."""
         probe = self.open_probe()
+        self.check_network()
+        for item in self.center.search(""):
+            self.try_tool(probe, item.id)
+
+    def check_network(self) -> None:
+        """What systemd says of NetworkManager, and the tool that Arcana chooses, must agree."""
         state = output("systemctl", "is-active", "NetworkManager")
-        for entry in self.catalog.entries:
-            self.try_tool(probe, entry.id)
-        say(
-            "JUDGE",
-            f"« Connexions réseau » : NetworkManager est « {state} » dans cette VM ; "
-            "quand il est arrêté, la page de Plasma peut être vide sans que ce soit un défaut d'Arcana",
+        expected = "systemsettings" if state == "active" else "draknetcenter"
+        tool = self.tool("network-connections")
+        chosen = tool.command[0] if tool else "aucun outil"
+        say("INFO", f"NetworkManager : {state} ; « Connexions réseau » ouvre {chosen}")
+        self.report.check(
+            chosen == expected, f"« Connexions réseau » ouvre {chosen} au lieu de {expected} ({state})"
         )
 
     def cancelled(self) -> None:
@@ -696,7 +765,7 @@ class Scenarios:
         self.host.shot("arrows-entries")
         say("JUDGE", "la recherche « date », puis la ligne choisie avec les flèches, sont bien visibles")
         # Second category, first entry: what these keys must have chosen.
-        category = self.catalog.categories[1]
+        category = self.center.categories()[1]
         self.open_with_keys(window, self.center.entries(category.id)[0].id)
         self.front(window)
         self.host.keys("AltF4")
@@ -714,12 +783,13 @@ class Scenarios:
         windows = self.settle(known, "type", lambda: False)
         self.host.shot(f"keys-{entry_id}")
         names = {found.name for found in windows}
-        expected = expected_class(entry_id, tool.command[0])
+        expected = expected_classes(entry_id, tool.command[0])
         if not self.report.check(bool(windows), f"Entrée n'a pas ouvert {tool.tool}"):
             return
         say("INFO", f"Entrée a ouvert {', '.join(map(str, windows))}")
         self.report.check(
-            expected in (UNKNOWN, *names), f"{tool.tool} : fenêtre {names} au lieu de {expected}"
+            not expected or bool(names & set(expected)),
+            f"{tool.tool} : fenêtre {names} au lieu de {' ou '.join(expected)}",
         )
         self.front(windows[-1])
         self.host.keys("AltF4")
@@ -811,6 +881,119 @@ class Scenarios:
         message = wait_until(lambda: self.said(probe), 0.5)
         self.report.check(not message, f"Emporium : message dans Arcana « {message} »")
 
+    def install_button(self) -> None:
+        """A missing tool: its page in Emporium, then dnfdragora, cancelled and accepted."""
+        for entry_id in ("disks", "free-space"):
+            tool = self.tool(entry_id)
+            if tool:
+                raise ScenarioError(f"{tool.tool} est encore installé : le bouton ne peut pas être essayé")
+        probe = self.open_probe()
+        if shutil.which("emporium"):
+            self.install_with_emporium(probe)
+        else:
+            self.report.check(
+                False, "Emporium n'est pas installé dans l'instantané : sa fiche n'est pas essayée"
+            )
+        self.install_with_dnfdragora(probe, accept=False)
+        self.install_with_dnfdragora(probe, accept=True)
+
+    def press_install(self, probe: Probe, entry_id: str) -> tuple[list[Window], int]:
+        """Open a missing entry, then its button. The windows and the ended tools of before."""
+        known = self.desktop.windows()
+        ended = len(probe.look()["ended"])
+        self.click(probe, entry_id)
+        button = self.translations.gettext("Install")
+        if button not in [name for name, _ in probe.look()["buttons"]]:
+            raise ScenarioError(f"{entry_id} : pas de bouton « {button} » dans le message")
+        self.host.shot(f"button-{entry_id}")
+        probe.press(f"click:{button}")
+        return known, ended
+
+    def install_with_emporium(self, probe: Probe) -> None:
+        known, ended = self.press_install(probe, "disks")
+        windows = self.settle(known, "type", lambda: len(probe.look()["ended"]) > ended)
+        names = {window.name for window in windows}
+        expected = expected_classes("install-software", "emporium")
+        self.report.check(
+            bool(names & set(expected)), f"le bouton n'a pas ouvert Emporium : {names or 'rien'}"
+        )
+        # packagekit may be slow at its first start.
+        time.sleep(PAGE)
+        self.host.shot("emporium-page")
+        say("JUDGE", "Emporium montre la fiche de KDE Partition Manager, pas une page d'erreur")
+        self.end_emporium(probe, Opened(known, windows, ended))
+
+    def install_with_dnfdragora(self, probe: Probe, accept: bool) -> None:
+        name = "accepted" if accept else "cancelled"
+        known, ended = self.press_install(probe, "free-space")
+        title = gettext.translation(
+            "dnfdragora", "/usr/share/locale", [self.language], fallback=True
+        ).gettext(QUESTION)
+
+        def question() -> Window | None:
+            self.passwords.answer("type")
+            # Its main window has the same title as long as the question is open. The front one is the last.
+            titled = [window for window in self.desktop.new(known) if title in window.caption]
+            return titled[-1] if titled else None
+
+        def over() -> bool:
+            return len(probe.look()["ended"]) > ended
+
+        # It reads the repositories first.
+        wait_until(lambda: question() or over(), DOWNLOAD)
+        # The main window takes the title a little before the question opens.
+        time.sleep(SETTLE)
+        asked = question()
+        answered = False
+        self.host.shot(f"dnfdragora-{name}-question")
+        windows = ", ".join(map(str, self.desktop.new(known))) or "aucune"
+        if (
+            self.report.check(asked is not None, f"dnfdragora n'a rien demandé, fenêtres : {windows}")
+            and asked
+        ):
+            self.front(asked)
+            self.host.keys(ACCEPT if accept else "Escape")
+            answered = self.report.check(
+                wait_until(lambda: question() is None, 15) is not None,
+                "la question de dnfdragora reste ouverte",
+            )
+        if accept:
+            # Without an answer, nothing will be installed: no wait.
+            if answered:
+                wait_until(self.bleachbit_is_there, DOWNLOAD)
+                # The package is there, and dnfdragora still has to say it: closed now, it would cancel.
+                time.sleep(SETTLE * 3)
+            self.host.shot("dnfdragora-accepted-end")
+        self.report.check(
+            self.close_tool(known, over, "type" if accept else "cancel"), "dnfdragora ne se ferme pas"
+        )
+        message = wait_until(lambda: self.said(probe), 0.5)
+        self.report.check(not message, f"dnfdragora ({name}) : message dans Arcana « {message} »")
+        statuses = [status for _, status in probe.look()["ended"][ended:]]
+        say(
+            "INFO",
+            f"dnfdragora ({name}) : code de sortie {statuses or 'inconnu'}, {self.version('bleachbit')}",
+        )
+        self.report.check(
+            bool(self.bleachbit_is_there()) is accept,
+            "BleachBit n'est pas installé" if accept else "BleachBit a été installé malgré l'annulation",
+        )
+        # The entry says "Not installed" in a third text.
+        item = next(found for found in self.center.search("") if found.id == "free-space")
+        texts = next(line["texts"] for line in probe.look()["tools"] if line["texts"][0] == item.name)
+        self.report.check(
+            (len(texts) == 2) is accept, f"l'entrée d'Arcana n'est pas à jour : « {' / '.join(texts)} »"
+        )
+
+    def bleachbit_is_there(self) -> bool:
+        self.passwords.answer("type")
+        return self.tool("free-space") is not None and self.version("bleachbit").startswith("bleachbit-")
+
+    @staticmethod
+    def version(package: str) -> str:
+        """What rpm says of a package: its version, or that it is not installed."""
+        return output("rpm", "-q", package)
+
     def missing_tools(self) -> None:
         """No tool in the PATH: every entry says which package to install."""
         window = self.start_installed("/usr/bin/env", "PATH=/", COMMAND)
@@ -822,7 +1005,12 @@ class Scenarios:
 
     def esperanto(self) -> None:
         window = self.start_installed(language="eo")
-        title = load_translations(LOCALES, ["eo"]).gettext("Control Center")
+        english = "Control Center"
+        title = load_translations(LOCALES, ["eo"]).gettext(english)
+        # gettext gives the English text back when the translation is not installed.
+        self.report.check(
+            title != english, "l'espéranto n'est pas installé (arcana.mo absent) : la fenêtre est en anglais"
+        )
         found = self.desktop.arcana() or window
         self.report.check(title in found.caption, f"titre « {found.caption} » au lieu de « {title} »")
         self.browse(window)
@@ -839,6 +1027,7 @@ class Scenarios:
             "left-open": self.left_open,
             "missing-tools": self.missing_tools,
             "esperanto": self.esperanto,
+            "install-button": self.install_button,
             "software": self.software,
         }
         try:
@@ -867,6 +1056,10 @@ class Scenarios:
 def main(arguments: Sequence[str]) -> int:
     if list(arguments) == ["missing-packages"]:
         for package in missing_packages(load_catalog().entries, current_desktops(os.environ)):
+            print(package)
+        return 0
+    if arguments and arguments[0] == "packages":
+        for package in packages_of(load_catalog().entries, arguments[1:]):
             print(package)
         return 0
     if len(arguments) != 4 or arguments[0] != "run":

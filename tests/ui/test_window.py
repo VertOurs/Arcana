@@ -22,6 +22,9 @@ from arcana.core.catalog import load_catalog
 from arcana.ui.application import MAIN_QML
 
 CATALOG = load_catalog()
+# The entries of two categories, on Plasma
+NETWORK = ["network-connections", "firewall", "backup-firewall", "proxy", "network-folders"]
+SYSTEM = ["date-time", "services", "startup", "users", "language", "fonts", "login-screen"]
 PROBE = Path(__file__).with_name("window_probe.py")
 # Said by the system of the CI to every Qt program. Everything else is a warning about Arcana.
 HARMLESS = {
@@ -60,6 +63,13 @@ def add_tool(tools: Path, name: str, script: str) -> Path:
     (tools / name).write_text(f"#!/bin/sh\necho x >> '{started}'\n{script}\n", encoding="utf-8")
     (tools / name).chmod(0o755)
     return started
+
+
+def add_module(tools: Path, path: str) -> None:
+    """Add what a tool needs next to its command, by its path in the catalog."""
+    file = tools.parent / "root" / path.removeprefix("/").replace("*", "64")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.touch()
 
 
 def starts(started: Path) -> int:
@@ -101,6 +111,8 @@ def probe(
         "QT_QPA_PLATFORM": "offscreen",
         "QT_FORCE_STDERR_LOGGING": "1",
         "XDG_CURRENT_DESKTOP": "KDE",
+        # The files that a tool needs are looked for here (add_module).
+        "ARCANA_TEST_ROOT": str(tools.parent / "root"),
         **(variables or {}),
     }
     command = [sys.executable, str(PROBE), str(locale_dir), language, str(qml), *steps]
@@ -145,7 +157,7 @@ def test_opens_with_the_style_of_arcana_on_plasma(
     locale_dir: Path, tools: Path, plasma: dict[str, str]
 ) -> None:
     # The Breeze style, which Plasma prefers for some programs, needs a module that nothing installs.
-    found = states(locale_dir, tools, "en", "Down", "Up", "type:disk", variables=plasma)
+    found = states(locale_dir, tools, "en", "Down", "Up", "type:partition", variables=plasma)
     assert {state["style"] for state in found} == {"org.kde.desktop"}
     assert found[-1]["entries"] == ["disks"]
 
@@ -158,9 +170,9 @@ def test_moves_with_the_arrows(locale_dir: Path, tools: Path) -> None:
         ("entryList", ["install-software", "software-sources"], 0),
         ("entryList", ["install-software", "software-sources"], 1),
         ("categoryList", ["install-software", "software-sources"], 1),
-        ("categoryList", ["network-connections", "firewall"], 0),
-        ("entryList", ["network-connections", "firewall"], 0),
-        ("searchField", ["network-connections", "firewall"], 0),
+        ("categoryList", NETWORK, 0),
+        ("entryList", NETWORK, 0),
+        ("searchField", NETWORK, 0),
     ]
 
 
@@ -171,8 +183,8 @@ def test_searches_opens_and_clears_with_the_keyboard(locale_dir: Path, tools: Pa
     found = states(locale_dir, tools, "fr", "Return", "type:DEMARRAGE", "Return", "Escape", "type:xyz")
     assert [(state["search"], state["entries"]) for state in found[1:]] == [
         ("", ["install-software", "software-sources"]),
-        ("DEMARRAGE", ["startup"]),
-        ("DEMARRAGE", ["startup"]),
+        ("DEMARRAGE", ["startup", "old-kernels", "login-screen"]),
+        ("DEMARRAGE", ["startup", "old-kernels", "login-screen"]),
         ("", ["install-software", "software-sources"]),
         ("xyz", []),
     ]
@@ -196,6 +208,7 @@ def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Pa
 @pytest.mark.usefixtures("kirigami")
 def test_shows_the_error_of_a_tool(locale_dir: Path, tools: Path) -> None:
     add_tool(tools, "systemsettings", "exit 3")
+    add_module(tools, "/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_clock.so")
     found = states(locale_dir, tools, "en", "type:clock", "Return", "wait:stopped", "Escape")
     expected = "Plasma System Settings stopped with an error (status 3). "
     expected += "To see the details, run this command in a terminal: systemsettings kcm_clock"
@@ -260,8 +273,8 @@ def test_the_selected_lines_can_be_seen(locale_dir: Path, tools: Path) -> None:
 @pytest.mark.usefixtures("kirigami")
 def test_a_click_opens_a_category(locale_dir: Path, tools: Path) -> None:
     state = states(locale_dir, tools, "en", "click:System")[-1]
-    assert state["entries"] == ["date-time", "services", "startup"]
-    assert_selected(state, "categories", 2)
+    assert state["entries"] == SYSTEM
+    assert_selected(state, "categories", 3)
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -279,7 +292,7 @@ def test_both_enter_keys_open_a_tool(locale_dir: Path, tools: Path, key: str) ->
 @pytest.mark.parametrize("key", ["Return", "Enter"])
 def test_both_enter_keys_go_from_a_category_to_its_tools(locale_dir: Path, tools: Path, key: str) -> None:
     state = states(locale_dir, tools, "en", "Tab", "Down", key)[-1]
-    assert (state["focus"], state["entries"]) == ("entryList", ["network-connections", "firewall"])
+    assert (state["focus"], state["entries"]) == ("entryList", NETWORK)
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -293,17 +306,17 @@ def test_the_tab_key_goes_through_the_window(locale_dir: Path, tools: Path) -> N
 @pytest.mark.parametrize(
     ("steps", "entries"),
     [
-        (("click:System",), ["date-time", "services", "startup"]),
+        (("click:System",), SYSTEM),
         # The category that was already the current one.
         (("click:Software",), ["install-software", "software-sources"]),
-        (("Down", "Left", "Down"), ["network-connections", "firewall"]),
+        (("Down", "Left", "Down"), NETWORK),
     ],
 )
 def test_choosing_a_category_ends_the_search(
     locale_dir: Path, tools: Path, steps: tuple[str, ...], entries: list[str]
 ) -> None:
-    found = states(locale_dir, tools, "en", "type:disk", *steps)
-    assert (found[1]["search"], found[1]["entries"]) == ("disk", ["disks"])
+    found = states(locale_dir, tools, "en", "type:partition", *steps)
+    assert (found[1]["search"], found[1]["entries"]) == ("partition", ["disks"])
     assert (found[-1]["search"], found[-1]["entries"]) == ("", entries)
 
 
@@ -329,6 +342,68 @@ def test_the_message_has_a_close_button(locale_dir: Path, tools: Path) -> None:
     _, shown, closed = states(locale_dir, tools, "en", "click:Software sources", "click:Close")
     assert shown["message"]
     assert closed["message"] == ""
+
+
+def add_installer(tools: Path, name: str, *installs: str) -> Path:
+    """Add a fake dnfdragora or Emporium that installs tools, and return the file with its arguments."""
+    arguments = tools.parent / f"{name}.arguments"
+    adds = [f"echo '#!/bin/sh' > '{tools / tool}'; /bin/chmod +x '{tools / tool}'" for tool in installs]
+    add_tool(tools, name, "\n".join([f"echo \"$@\" > '{arguments}'", *adds]))
+    return arguments
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_no_install_button_without_an_installer(locale_dir: Path, tools: Path) -> None:
+    state = states(locale_dir, tools, "en", "click:Software sources")[-1]
+    assert [name for name, _ in cast(list[list[str]], state["buttons"])] == ["Close"]
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize(
+    ("installer", "arguments"),
+    [
+        ("dnfdragora", "--install partitionmanager"),
+        ("emporium", "--application appstream:org.kde.partitionmanager.desktop"),
+    ],
+)
+def test_installs_a_missing_tool_with_the_keyboard(
+    locale_dir: Path, tools: Path, installer: str, arguments: str
+) -> None:
+    said = add_installer(tools, installer, "partitionmanager")
+    steps = ("type:partition", "Return", "Tab", "Tab", "Space", "wait-end", "Return")
+    _, searched, missing, _, reached, started, installed, opened = states(locale_dir, tools, "fr", *steps)
+    assert "Pas installé" in str(lines(searched, "tools")[0]["texts"])
+    # The cursor stays in the search field. Tab goes to its button "Clear search", then to "Install".
+    assert (missing["focus"], missing["button"]) == ("searchField", "")
+    assert ["Installer", "Button"] in cast(list[list[str]], missing["buttons"])
+    assert reached["button"] == "Installer"
+    # The button goes away: the keyboard is on the entry.
+    assert (started["message"], started["focus"]) == ("", "entryList")
+    # The entry is up to date without a new start of Arcana, and nothing is said about it.
+    assert "Pas installé" not in str(lines(installed, "tools")[0]["texts"])
+    assert (installed["message"], installed["search"]) == ("", "partition")
+    assert "Ouverture de KDE Partition Manager…" in cast(list[str], opened["notifications"])
+    assert said.read_text(encoding="utf-8") == f"{arguments}\n"
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_an_installation_that_is_cancelled_is_not_an_error(locale_dir: Path, tools: Path) -> None:
+    add_installer(tools, "dnfdragora")
+    steps = ("click:Maintenance", "click:Free up space", "click:Install", "wait-end")
+    found = states(locale_dir, tools, "en", *steps)
+    assert found[2]["message"]
+    assert (found[-1]["message"], found[-1]["notifications"]) == ("", ["Opening dnfdragora..."])
+    assert found[-1]["ended"] == [["dnfdragora", 0]]
+    assert "Not installed" in str(lines(found[-1], "tools")[1]["texts"])
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_list_keeps_its_place_when_a_tool_is_installed(locale_dir: Path, tools: Path) -> None:
+    add_installer(tools, "dnfdragora", "drakboot")
+    steps = ("click:System", "click:Computer startup", "click:Install", "wait-end")
+    found = states(locale_dir, tools, "en", *steps)
+    assert [state["current"] for state in found[2:]] == [2, 2, 2]
+    assert found[-1]["place"] == found[2]["place"]
 
 
 @pytest.mark.usefixtures("kirigami")

@@ -29,6 +29,9 @@ for (const window of workspace.stackingOrder.filter(window => String(window.reso
     window.closeWindow();
 }
 """
+FOCUS = """
+workspace.activeWindow = workspace.stackingOrder.find(window => String(window.resourceClass) === "%s");
+"""
 
 
 @pytest.fixture
@@ -83,6 +86,14 @@ class Desktop:
             # What the scripts of KWin print.
             "QT_LOGGING_RULES": "js.debug=true",
         }
+        # The files of this system, and nothing else that runs than what a test adds.
+        self.root = folder / "root"
+        self.root.mkdir()
+        self.root.joinpath("usr").symlink_to("/usr")
+        self.environment["ARCANA_TEST_ROOT"] = str(self.root)
+        self.commands = folder / "commands"
+        self.commands.mkdir()
+        self.environment["PATH"] = f"{self.commands}:{os.environ['PATH']}"
         self.scripts = 0
         self.log = folder / "kwin.log"
         self.bus = subprocess.Popen(
@@ -119,6 +130,14 @@ class Desktop:
             assert time.monotonic() < deadline, f"after {PATIENCE} seconds, still waiting for: {what}"
             time.sleep(0.1)
         return answer
+
+    def run_network_manager(self) -> None:
+        """Let NetworkManager look as if it was running. The catalog looks for this folder."""
+        self.root.joinpath("sys/fs/cgroup/system.slice/NetworkManager.service").mkdir(parents=True)
+
+    def add_command(self, name: str) -> None:
+        """Install a command that does nothing."""
+        self.commands.joinpath(name).symlink_to("/usr/bin/true")
 
     def is_ready(self) -> bool:
         assert self.kwin.poll() is None, self.log.read_text(encoding="utf-8")
@@ -158,7 +177,9 @@ class Desktop:
             found = [line for line in log.splitlines(keepends=True) if mark in line and line.endswith("\n")]
             return found[0].partition(mark)[2] if found else None
 
-        return [Window(**values) for values in json.loads(self.wait_until("the answer of KWin", answer))]
+        windows = [Window(**values) for values in json.loads(self.wait_until("the answer of KWin", answer))]
+        # KWin sometimes lists one with neither name nor title: there is nothing to see in it.
+        return [window for window in windows if window.name or window.caption]
 
     def active(self) -> str:
         """The name of the active window."""
@@ -167,6 +188,10 @@ class Desktop:
     def close_active(self) -> None:
         """Close the front window, as Alt+F4 does."""
         self.run_script("workspace.activeWindow.closeWindow();")
+
+    def focus(self, name: str) -> None:
+        """Bring the window of a program to the front, as a click on it does."""
+        self.run_script(FOCUS % name)
 
     def close(self, name: str, is_over: Callable[[], bool]) -> None:
         """Close the windows of a program as their close button does, until the program is over.

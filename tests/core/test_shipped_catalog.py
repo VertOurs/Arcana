@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from gettext import NullTranslations
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,8 @@ import pytest
 from arcana.core.catalog import Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
-from arcana.core.selection import choose, suggest
+from arcana.core.search import simplify
+from arcana.core.selection import choose, installation, suggest
 
 CATALOG = load_catalog()
 # Values of XDG_CURRENT_DESKTOP on Mageia 10 (docs/INVENTORY.md, "Desktop names").
@@ -25,47 +27,222 @@ def entry(request: pytest.FixtureRequest) -> Entry:
     return found
 
 
-def test_a_neutral_tool_comes_first(entry: Entry) -> None:
-    assert entry.alternatives[0].desktops == ()
+def test_the_neutral_tools_come_first(entry: Entry) -> None:
+    tied = [bool(tool.desktops) for tool in entry.alternatives]
+    assert tied == sorted(tied)
 
 
 def test_desktop_names_are_known(entry: Entry) -> None:
     assert {name for tool in entry.alternatives for name in tool.desktops} <= DESKTOPS
 
 
-def test_a_missing_tool_always_names_a_package(entry: Entry) -> None:
-    assert all(suggest(entry, [desktop]).package for desktop in DESKTOPS)
+# What each entry opens on each desktop when everything is installed and NetworkManager runs. None: the
+# desktop has no such setting, the entry is not shown. "*": the same everywhere.
+OPENS: dict[str, dict[str, str | None]] = {
+    "install-software": {"*": "emporium"},
+    "software-sources": {"*": "emporium --mode sources"},
+    "network-connections": {
+        "*": "nm-connection-editor",
+        "KDE": "systemsettings kcm_networkmanagement",
+        "GNOME": "gnome-control-center network",
+        "X-Cinnamon": "cinnamon-settings network",
+    },
+    "firewall": {"*": "manafirewall"},
+    "backup-firewall": {"*": "drakinvictus"},
+    "proxy": {
+        "*": "drakproxy",
+        "KDE": "systemsettings kcm_proxy",
+        "GNOME": "gnome-control-center network",
+    },
+    "network-folders": {
+        "KDE": "dolphin remote:/",
+        "GNOME": "nautilus network:///",
+        "XFCE": "thunar network:///",
+        "MATE": "caja network:///",
+        "LXQt": "pcmanfm-qt network:///",
+        "X-Cinnamon": "nemo network:///",
+    },
+    "display": {
+        "KDE": "systemsettings kcm_kscreen",
+        "GNOME": "gnome-control-center display",
+        "XFCE": "xfce4-display-settings",
+        "MATE": "mate-display-properties",
+        "LXQt": "lxqt-config-monitor",
+        "X-Cinnamon": "cinnamon-settings display",
+    },
+    "night-light": {
+        "*": None,
+        "KDE": "systemsettings kcm_nightlight",
+        "GNOME": "gnome-control-center display night-light",
+        "X-Cinnamon": "cinnamon-settings nightlight",
+    },
+    "keyboard": {
+        "KDE": "systemsettings kcm_keyboard",
+        "GNOME": "gnome-control-center keyboard",
+        "XFCE": "xfce4-keyboard-settings",
+        "MATE": "mate-keyboard-properties",
+        "LXQt": "lxqt-config-input",
+        "X-Cinnamon": "cinnamon-settings keyboard",
+    },
+    "mouse": {
+        "KDE": "systemsettings kcm_mouse",
+        "GNOME": "gnome-control-center mouse",
+        "XFCE": "xfce4-mouse-settings",
+        "MATE": "mate-mouse-properties",
+        "LXQt": "lxqt-config-input",
+        "X-Cinnamon": "cinnamon-settings mouse",
+    },
+    "desktop-effects": {
+        "KDE": "systemsettings kcm_kwin_effects",
+        "GNOME": None,
+        "XFCE": "xfwm4-tweaks-settings",
+        "MATE": "mate-window-properties",
+        "LXQt": None,
+        "X-Cinnamon": "cinnamon-settings effects",
+    },
+    "date-time": {
+        "*": "drakclock",
+        "KDE": "systemsettings kcm_clock",
+        "GNOME": "gnome-control-center system datetime",
+        "X-Cinnamon": "cinnamon-settings calendar",
+    },
+    "services": {"*": "systemdgenie"},
+    "startup": {"*": "drakboot"},
+    "users": {
+        "*": "drakuser",
+        "KDE": "systemsettings kcm_users",
+        "GNOME": "gnome-control-center system users",
+    },
+    "language": {
+        "*": "draklocale",
+        "KDE": "systemsettings kcm_regionandlang",
+        "GNOME": "gnome-control-center system region",
+    },
+    "fonts": {"*": "gnome-font-viewer", "KDE": "systemsettings kcm_fontinst"},
+    "login-screen": {"*": None, "KDE": "systemsettings kcm_sddm"},
+    "hardware": {"*": "drakhardware"},
+    "disks": {"*": "gparted", "KDE": "partitionmanager", "GNOME": "gnome-disks"},
+    "printers": {
+        "*": "system-config-printer",
+        "KDE": "systemsettings kcm_printer_manager",
+        "GNOME": "gnome-control-center printers",
+    },
+    "scanner": {"*": "simple-scan", "KDE": "skanpage"},
+    "power": {
+        "KDE": "systemsettings kcm_powerdevilprofilesconfig",
+        "GNOME": "gnome-control-center power",
+        "XFCE": "xfce4-power-manager-settings",
+        "MATE": "mate-power-preferences",
+        "LXQt": "lxqt-config-powermanagement",
+        "X-Cinnamon": "cinnamon-settings power",
+    },
+    "system-backups": {"*": "timeshift-launcher"},
+    "free-space": {"*": "bleachbit"},
+    "logs": {"*": "gnome-logs", "KDE": "ksystemlog"},
+    "old-kernels": {
+        "*": "gio launch /usr/share/applications/remove-old-kernels.desktop",
+        "LXQt": "qterminal -e /usr/sbin/remove-old-kernels-pkexec",
+    },
+}
 
 
-@pytest.mark.parametrize(
-    ("desktop", "network", "clock"),
-    [
-        ("KDE", ("systemsettings", "kcm_networkmanagement"), ("systemsettings", "kcm_clock")),
-        (
-            "GNOME",
-            ("gnome-control-center", "network"),
-            ("gnome-control-center", "system", "datetime"),
-        ),
-        ("XFCE", ("nm-connection-editor",), ("drakclock",)),
-    ],
-)
-def test_every_desktop_opens_its_own_settings(
-    install: Callable[..., Path], desktop: str, network: tuple[str, ...], clock: tuple[str, ...]
+def test_the_table_has_every_entry() -> None:
+    assert list(OPENS) == [entry.id for entry in CATALOG.entries]
+    assert all("*" in row or set(row) == DESKTOPS for row in OPENS.values())
+
+
+@pytest.mark.parametrize("desktop", sorted(DESKTOPS))
+def test_what_each_entry_opens(
+    install: Callable[..., Path], add_file: Callable[[str], Path], entry: Entry, desktop: str
 ) -> None:
-    for name in {tool.command[0] for entry in CATALOG.entries for tool in entry.alternatives}:
-        install(name)
-    chosen = {entry.id: choose(entry, [desktop]) for entry in CATALOG.entries}
-    commands = {name: tool.command for name, tool in chosen.items() if tool}
-    assert len(commands) == len(CATALOG.entries)
-    assert commands["network-connections"] == network
-    assert commands["date-time"] == clock
-    assert commands["install-software"] == ("emporium",)
+    row = OPENS[entry.id]
+    expected = row[desktop] if desktop in row else row["*"]
+    center = ControlCenter(CATALOG, NullTranslations(), [desktop])
+    shown = {item.id: item for item in center.search("")}
+    assert (entry.id in shown) is (expected is not None)
+    if expected is None:
+        return
+    # Nothing is installed: the entry stays, and says what to install.
+    package = suggest(entry, [desktop]).package
+    assert package
+    assert shown[entry.id].notice == f"Not installed (Mageia package: {package})"
+    for tool in {tool for entry in CATALOG.entries for tool in entry.alternatives}:
+        install(tool.command[0])
+        for path in tool.needs:
+            add_file(path)
+    chosen = choose(entry, [desktop])
+    assert chosen
+    assert " ".join(chosen.command) == expected
+
+
+@pytest.mark.parametrize("desktops", [[], *([name] for name in sorted(DESKTOPS))], ids=str)
+def test_no_category_is_empty(desktops: list[str]) -> None:
+    center = ControlCenter(CATALOG, NullTranslations(), desktops)
+    assert all(center.entries(category.id) for category in center.categories())
+    # Without a known desktop, the category of its settings goes away.
+    assert len(center.categories()) == len(CATALOG.categories) - (not desktops)
+    assert len(CATALOG.categories) <= 7
 
 
 def commands(desktop: str, *entries: str) -> list[tuple[str, ...] | None]:
     """The command that each entry runs on a desktop, or None when no tool of the entry is installed."""
     found = {entry.id: choose(entry, [desktop]) for entry in CATALOG.entries}
     return [tool.command if (tool := found[name]) else None for name in entries]
+
+
+NETWORK_MANAGER = "/sys/fs/cgroup/system.slice/NetworkManager.service"
+NETWORK_PAGE = "/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_networkmanagement.so"
+
+
+@pytest.mark.parametrize(
+    ("desktop", "own_tool", "package"),
+    [
+        ("KDE", ("systemsettings", "kcm_networkmanagement"), "plasma-applet-nm"),
+        ("GNOME", ("gnome-control-center", "network"), "gnome-control-center"),
+        ("XFCE", ("nm-connection-editor",), "networkmanager-applet"),
+    ],
+)
+def test_the_network_without_network_manager(
+    install: Callable[..., Path],
+    add_file: Callable[[str], Path],
+    desktop: str,
+    own_tool: tuple[str, ...],
+    package: str,
+) -> None:
+    """The pages of the desktops and nm-connection-editor are empty when NetworkManager does not run."""
+    entry = next(entry for entry in CATALOG.entries if entry.id == "network-connections")
+    assert suggest(entry, [desktop]).package == "drakx-net"
+    for name in ("draknetcenter", "nm-connection-editor", "systemsettings", "gnome-control-center"):
+        install(name)
+    add_file(NETWORK_PAGE)
+    assert commands(desktop, "network-connections") == [("draknetcenter",)]
+    add_file(NETWORK_MANAGER)
+    assert commands(desktop, "network-connections") == [own_tool]
+    assert suggest(entry, [desktop]).package == package
+
+
+def test_a_page_of_plasma_whose_module_is_missing(
+    install: Callable[..., Path], add_file: Callable[[str], Path]
+) -> None:
+    """System Settings would open on its first page."""
+    install("systemsettings")
+    install("draknetcenter")
+    add_file(NETWORK_MANAGER)
+    assert commands("KDE", "network-connections", "date-time") == [("draknetcenter",), None]
+    packages = [suggest(entry, ["KDE"]).package for entry in CATALOG.entries]
+    assert "systemsettings" not in packages
+    assert {"plasma-applet-nm", "plasma-desktop"} <= set(packages)
+
+
+def test_every_page_of_plasma_names_its_module() -> None:
+    pages = [
+        (tool.command[1], Path(tool.needs[0]).stem)
+        for entry in CATALOG.entries
+        for tool in entry.alternatives
+        if tool.command[0] == "systemsettings"
+    ]
+    assert pages
+    assert all(page == module for page, module in pages)
 
 
 @pytest.mark.parametrize("desktop", ["KDE", "GNOME", "XFCE"])
@@ -106,6 +283,35 @@ def test_names_the_package_of_a_missing_tool(desktop: str, disks: str) -> None:
     assert packages["install-software"] == packages["software-sources"] == "rpmdrake"
 
 
+def test_only_these_tools_go_through_emporium() -> None:
+    """Emporium prefers Flatpak: a tool that is on Flathub must not be here (ADR 0009, "Missing tool")."""
+    names = {tool.package: tool.appstream for entry in CATALOG.entries for tool in entry.alternatives}
+    # As written in the AppStream data of Mageia 10 (core), read on 2026-12-25.
+    assert {package: name for package, name in names.items() if name} == {
+        "timeshift": "com.linuxmint.timeshift",
+        "gparted": "gparted.desktop",
+        "partitionmanager": "org.kde.partitionmanager.desktop",
+        "system-config-printer": "system-config-printer.desktop",
+        "gnome-disk-utility": "org.gnome.DiskUtility.desktop",
+    }
+
+
+def test_emporium_then_dnfdragora_install_a_missing_tool(install: Callable[..., Path]) -> None:
+    def installers(entry_id: str) -> tuple[str, ...] | None:
+        entry = next(entry for entry in CATALOG.entries if entry.id == entry_id)
+        tool = installation(CATALOG.installers, suggest(entry, ["KDE"]))
+        return tool.command if tool else None
+
+    assert installers("disks") is None
+    install("dnfdragora")
+    assert installers("disks") == ("dnfdragora", "--install", "partitionmanager")
+    install("emporium")
+    # One colon, no "//": the name would become a host name, in small letters.
+    page = "appstream:org.kde.partitionmanager.desktop"
+    assert installers("disks") == ("emporium", "--application", page)
+    assert installers("free-space") == ("dnfdragora", "--install", "bleachbit")
+
+
 @pytest.mark.parametrize(
     ("language", "query", "expected"),
     [
@@ -117,8 +323,8 @@ def test_names_the_package_of_a_missing_tool(desktop: str, disks: str) -> None:
         # Both words are needed in the name: "disks" alone is not enough.
         ("en", "disks delete", ["disks"]),
         # Only descriptions match: the order of the catalog.
-        ("en", "choose", ["software-sources", "firewall", "startup"]),
-        ("fr", "choisir", ["software-sources", "firewall", "startup"]),
+        ("en", "choose", ["software-sources", "firewall", "startup", "language"]),
+        ("fr", "choisir", ["software-sources", "firewall", "startup", "language"]),
     ],
 )
 def test_a_name_comes_before_a_description(
@@ -128,9 +334,46 @@ def test_a_name_comes_before_a_description(
     assert [item.id for item in center.search(query)] == expected
 
 
+@pytest.mark.parametrize(
+    ("language", "query", "expected"),
+    [
+        ("en", "wifi", "network-connections"),
+        ("fr", "wifi", "network-connections"),
+        ("en", "clean", "free-space"),
+        ("fr", "nettoyer", "free-space"),
+        ("fr", "clé usb", "disks"),
+        ("fr", "imprimante", "printers"),
+        ("fr", "imprimer", "printers"),
+        ("en", "print", "printers"),
+        ("fr", "écran", "display"),
+        ("fr", "mode nuit", "night-light"),
+        ("fr", "lumière bleue", "night-light"),
+        ("en", "redshift", "night-light"),
+        ("fr", "mot de passe", "users"),
+        ("eo", "purigi", "free-space"),
+        # The tools of the current control center.
+        *((language, "diskdrake", "disks") for language in ("en", "fr", "eo")),
+        *((language, "drakfont", "fonts") for language in ("en", "fr", "eo")),
+        *((language, "drakxservices", "services") for language in ("en", "fr", "eo")),
+    ],
+)
+def test_finds_with_everyday_words(locale_dir: Path, language: str, query: str, expected: str) -> None:
+    center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ("KDE",))
+    assert center.search(query)[0].id == expected
+
+
+@pytest.mark.parametrize("language", ["en", "fr", "eo"])
+def test_the_keywords_are_a_clean_list(locale_dir: Path, language: str) -> None:
+    translate = load_translations(locale_dir, [language]).gettext
+    for entry in CATALOG.entries:
+        words = translate(entry.keywords).split(";")
+        assert all(word and word == word.strip() for word in words), entry.id
+        assert len({simplify(word) for word in words}) == len(words), entry.id
+
+
 def test_every_text_is_translated(locale_dir: Path) -> None:
     # In Esperanto no text is the same as in English, so a text left out of po/arcana.pot shows here.
     translate = load_translations(locale_dir, ["eo"]).gettext
     texts = [category.name for category in CATALOG.categories]
-    texts += [text for entry in CATALOG.entries for text in (entry.name, entry.description)]
+    texts += [text for entry in CATALOG.entries for text in (entry.name, entry.description, entry.keywords)]
     assert [text for text in texts if translate(text) == text] == []

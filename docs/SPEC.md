@@ -45,10 +45,11 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 - A window with categories on the left and entries on the right. The model for the two columns is Plasma's System Settings.
 - Each entry has its icon, a name in everyday language and a one-sentence description ("Disks and partitions", not "diskdrake").
 - Search is the way in: the cursor is in the search field when the window opens.
-- A missing tool is never hidden: its entry offers to install the Mageia package that provides it, as the current control center does (its `progs.conf` mechanism; check it on the official sources). The installation goes through Mageia's own tools, which ask for privileges themselves.
+- A missing tool is never hidden: its entry offers to install the Mageia package that provides it, as the current control center does (its `progs.conf` mechanism; check it on the official sources). The installation goes through graphical tools that ask for privileges themselves (VertOurs, 2026-12-25): Emporium when it is installed and knows the application, otherwise dnfdragora, Mageia's graphical tool for dnf. Never urpmi (ADR 0009, "Missing tool").
 - Every desktop is supported from version 1 (VertOurs, 2026-12-18):
   - In the TOML catalog, each entry lists its alternatives: one per desktop when needed (Plasma, GNOME) and a generic tool.
   - Arcana takes the alternative of the current desktop, read from `XDG_CURRENT_DESKTOP`, if it is installed. Otherwise it takes the first installed alternative, in catalog order.
+  - An entry that has nothing to open on the current desktop, installed or not, is not shown there (VertOurs, 2026-12-25; ADR 0009).
   - The code knows no desktop: it compares strings that come from the catalog.
   - `XDG_CURRENT_DESKTOP` is a colon-separated list, read in order ([Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest-single/), checked on 2026-12-23). The registered names are `KDE` (not "Plasma"), `GNOME` and `XFCE` ([registry](https://specifications.freedesktop.org/menu/1.0/onlyshowin-registry.html)). Values of each desktop on Mageia 10: `docs/INVENTORY.md`, "Desktop names".
   - The exact TOML schema is proposed in ADR 0009. "Desktop-neutral tools first" (principle 3) does not change.
@@ -84,9 +85,8 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 ## Open questions
 
-- Commands and Mageia package names of every entry in `docs/INVENTORY.md` (verified in milestone M2).
-- Entries of the current control center that `docs/INVENTORY.md` does not decide yet (milestone M2 proposes a conservative choice, marked "proposed").
-- Missing tool: which candidate should be offered for installation when an entry has several alternatives, and with which graphical tool? VertOurs wants dnf, not urpmi (gurpmi goes through urpmi).
-- Do the drak* tools launch correctly from Arcana on Wayland? Read on 2026-12-24 in the Mageia 10 packages: they do not use consolehelper any more, each one is a small script that starts the real tool with `pkexec` (details in `docs/INVENTORY.md`). The real test on Wayland remains to be done by VertOurs ("M1 review" in `docs/internal/STATE.md`).
+- The choices marked "proposed" in `docs/INVENTORY.md`, "Proposed in M2": VertOurs decides.
+- msecgui refuses an ordinary user: how to open it? Solutions in `docs/internal/STATE.md`.
+- Do the drak* tools launch correctly from Arcana on Wayland? Yes for those of the first run of the acceptance test (2026-12-25, Plasma): drakrpm, drakboot and drakhardware. drakfirewall does not, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Those added in M2 (draknetcenter, drakuser, drakproxy, drakinvictus, draklocale) were not run on a VM yet.
 - What replaces the contextual help of the current control center?
 - How does Arcana live next to an installed drakconf (two menu entries)?

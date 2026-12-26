@@ -185,7 +185,7 @@ def test_each_point_of_the_report_has_its_scenarios(computer: Computer) -> None:
     run = computer.run("tools", "cancelled")
     assert run.status == 0
     points = re.findall(r'<tr><td>(\d)\. [^<]*</td><td class="(\w+)">', run.report)
-    assert points == [("1", "none"), ("2", "ok"), ("3", "ok"), *[(number, "none") for number in "4567"]]
+    assert points == [("1", "none"), ("2", "ok"), ("3", "ok"), *[(number, "none") for number in "45678"]]
 
 
 @pytest.mark.parametrize(("layout", "letters"), [("fr", "20 10 14 12"), ("us", "20 1e 14 12")])
@@ -212,6 +212,15 @@ def test_requests_that_are_not_allowed(computer: Computer) -> None:
     assert len(run.written("*/*.png")) == 2
     assert not list(computer.folder.glob("*.png"))
     assert run.keyboard[-1] == "scancode 12 92"
+
+
+def test_the_keys_of_the_scenarios_are_known() -> None:
+    """A key that the host does not know makes the scenario fail, and only a real run would tell."""
+    scenarios = SCRIPT.with_name("scenarios.py").read_text(encoding="utf-8")
+    asked = " ".join(re.findall(r'(?:host\.keys\(|ACCEPT = )"([^"]+)"', scenarios)).split()
+    known = re.findall(r'\[(\w+)\]="(?:[0-9a-f]{2} ?)+"', SCRIPT.read_text(encoding="utf-8"))
+    assert "Space" in asked
+    assert set(asked) <= set(known)
 
 
 def test_unknown_key(computer: Computer) -> None:
