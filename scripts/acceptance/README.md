@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -106,6 +106,10 @@ Trap: without systemd (no `/run/systemd/system`, as in a container), dnfdragora 
 ## After the third run
 
 The scenario `install-button` alone, in the VM, on 2026-12-26 (commit 4861c42): sixteen checks, all good. dnfdragora installed BleachBit, with its button "Ok" and the password window.
+
+## After the fourth run
+
+The six scenarios `start-light`, `start-dark`, `missing-tools`, `esperanto`, `keyboard` and `install-button`, in the VM, on 2026-12-28 (branch `milestone/m3a-look`, Plasma): all good, no crash. VertOurs read the 38 pictures of the report, then merged pull request 4.
 
 After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 

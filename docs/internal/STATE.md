@@ -1,21 +1,18 @@
 # State (internal, remove before publication)
 
-Updated: 2026-12-26
+Updated: 2026-12-28
 
 ## Now
 
-Milestone M3a, the look of the window, branch `milestone/m3a-look`. M2 is merged (pull request 3, `5173f59`, 2026-12-26).
+Milestone M3b, the setting "choose another tool", branch `milestone/m3b-other-tool`, version 0.5.0. M3a is merged (pull request 4, `3bbea81`, 2026-12-28).
 
-The acceptance test ran twice on every scenario (2026-12-25 on 34b89ee, 2026-12-26 on dd20f79), and once more on 2026-12-26 on `install-button` alone, commit 4861c42: sixteen checks, all good. What each run confirmed and found: `scripts/acceptance/README.md`. One defect is left, the firewall: it comes from Mageia.
+The acceptance test ran twice on every scenario (2026-12-25 on 34b89ee, 2026-12-26 on dd20f79), once on 2026-12-26 on `install-button` alone (commit 4861c42), and once on 2026-12-28 on the six scenarios of M3a: all good, no crash, 38 pictures read by VertOurs, who then merged. What each run confirmed and found: `scripts/acceptance/README.md`. One defect is left, the firewall: it comes from Mageia, and it was reported to Mageia on 2026-12-28.
 
 On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
-## M3a review
+## M3b review
 
-For VertOurs. Only what no automatic test checks. The tests already measure, in a container, the contrast of every text in Breeze light and dark, the texts at 540 x 360 (French and Esperanto, scales 1 and 2) and the names of the icons in Breeze.
-
-- [ ] Look at the two pictures of the window, `docs/screenshots/arcana.png` and `docs/screenshots/arcana-dark.png`: is it clearer, do the icons say the right thing?
-- [ ] See the new look on a real Plasma (**not run on a VM yet**), with the pictures of the report: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/m3a-look start-light start-dark missing-tools esperanto keyboard install-button`.
+For VertOurs. Only what no automatic test checks. The review of M3a is done: its six scenarios were played in the virtual machine on 2026-12-28, the pictures were read, and pull request 4 is merged.
 
 From M2, not done yet:
 
@@ -177,17 +174,21 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 - M1 (merged, pull request 10 of `ccm`): catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
 - Defects of M1, tests with real tools and acceptance test in the virtual machine (merged, pull request 2, 2026-12-25).
 - M2 (merged, pull request 3, 2026-12-26): twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0.
+- M3a (merged, pull request 4, `3bbea81`, 2026-12-28): readable label "Not installed", no banner, spacing of the KDE guidelines, one style of icon in each column, version 0.4.0. Its six scenarios passed in the virtual machine the same day.
 - New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-26 for M3a, with `arcana-dark.png`).
 
 ## Current task plan
 
-Branch `milestone/m3a-look` (VertOurs, 2026-12-26). Goal: the same window, clearer: same entries, same way with the keyboard. Version 0.4.0. One commit for each task; each one brings its test.
+Branch `milestone/m3b-other-tool` (VertOurs, 2026-12-28). Goal: point 5 of M3, a small button on each line to prefer another installed tool, and to go back to the default choice. Without a choice of the user, every entry opens the same tool as before. Version 0.5.0. One commit for each task; each one brings its test.
 
-- [x] A. Bring the documents up to date after the merge of M2 (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
-- [x] B. "Not installed" becomes a readable label (`EntryDelegate.qml`; contrast of every text in Breeze light and dark, `tests/ui/`).
-- [x] C. Layout: no banner, spacing of the KDE guidelines, nothing cut at the smallest size (`Main.qml`, `EntryDelegate.qml`; texts inside their line at 540 x 360, scale 1 and 2, `tests/ui/`).
-- [x] D. Icons: symbolic for the categories, in colour for the entries (`catalog.toml`; every icon exists in Breeze, `tests/ui/`).
-- [x] E. Look at the window in every state, correct it, take the pictures of `docs/screenshots/` again.
+- [x] A. Bring the documents up to date after the merge of M3a (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
+- [ ] B. Which tools are offered (`core/selection.py`, field `elsewhere` in `core/catalog.py` and `catalog.toml`; the offered tools of every entry on the six desktops, `tests/core/test_shipped_catalog.py`).
+- [ ] C. Keep the choice (`core/settings.py`, `core/control_center.py`; file `settings.json`, damaged file, refused writing, `tests/core/`).
+- [ ] D. The button and the menu (`Main.qml`, `EntryDelegate.qml`, `ui/backend.py`; mouse, keyboard, smallest window, `tests/ui/test_window.py`).
+- [ ] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
+- [ ] F. The word "nvidia" finds "Hardware" (`catalog.toml`, `po/`, `tests/core/test_shipped_catalog.py`).
+- [ ] G. Scenario `other-tool` of the acceptance test (`scripts/acceptance/`, `tests/ui/test_scenarios.py`, `tests/acceptance/`).
+- [ ] H. Look at the window in every state, take the pictures of `docs/screenshots/` again, ADR 0009, `SPEC.md`, `ARCHITECTURE.md`.
 
 ## Blockers
 
@@ -200,7 +201,6 @@ None.
   1. **Recommended**: ask Mageia to add a small script and a polkit rule to the package msec-gui, as drakxtools does for its tools. Every user of Mageia gains from it, and Arcana then only adds one entry. It needs a contact with Mageia: VertOurs decides.
   2. The package of Arcana ships that polkit rule itself. Quick, but Arcana would then own a security rule about the tool of someone else, and it would clash with the one of Mageia the day it exists.
   3. Leave msecgui out for good. The current control center still opens it.
-- The firewall does not open on Mageia 10: a defect of drakx-net-text 2.65 (`docs/INVENTORY.md`, "Facts to keep in mind"). Report it to Mageia?
 - ADR 0006 (translations), ADR 0008 (the two CI jobs) and ADR 0009 (catalog schema, missing tools, launch errors): accept or change.
 - "Control Center" in Esperanto: "Stircentro" or a word in "-Regejo".
 - `docs/internal/PROPOSALS.md`, number 2: start the RPM alone with the theme of Plasma too (locked file).
