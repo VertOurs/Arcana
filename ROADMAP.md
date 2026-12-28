@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-28)
 
-- Current work: M3b, the setting "choose another tool": branch `milestone/m3b-other-tool`, version 0.5.0. M3a is merged (pull request 4, `3bbea81`, 2026-12-28), after its six scenarios passed in the virtual machine.
-- Next action (Claude): the tasks B to H of `docs/internal/STATE.md`, "Current task plan", then the pull request.
+- Current work: M3b, the setting "choose another tool", is finished: branch `milestone/m3b-other-tool`, pull request to review, version 0.5.0. A small button on each entry that two installed tools can open, a menu with "Back to the default choice", the choice kept in `~/.config/arcana/settings.json`.
+- Next action (VertOurs): look at the two pictures of `docs/screenshots/`, play the scenarios `start-light start-dark keyboard other-tool` in the virtual machine (`docs/internal/STATE.md`, "M3b review"), then merge. After that: M3c, the rest of the keyboard, the screen reader, GNOME and Xfce, the other pictures of the README.
 - Blockers: none.
 <!-- RESUME:END -->
 

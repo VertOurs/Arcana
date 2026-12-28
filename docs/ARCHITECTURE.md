@@ -21,11 +21,18 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 ## From a click to a tool
 
 1. The window asks `ui/backend.py`, which only passes the questions and the answers between QML and `core/control_center.py`.
-2. `core/selection.py` chooses the tool: the one of the current desktop if it is installed, otherwise the first installed one of the entry. Installed means: the command is in the `PATH`, and the files that the tool needs exist (field `needs`, for example the module of a page of System Settings). The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools. An entry that has no tool for the current desktop is not shown (ADR 0009).
+2. `core/selection.py` chooses the tool: the one that the user prefers when it is offered (next section), otherwise the one of the current desktop if it is installed, otherwise the first installed one of the entry. Installed means: the command is in the `PATH`, and the files that the tool needs exist (field `needs`, for example the module of a page of System Settings). The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools. An entry that has no tool for the current desktop is not shown (ADR 0009).
 3. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
 4. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification; the rules are in ADR 0009.
 
 When no tool of the entry is installed, the message has a button "Install" if one of the installers of the catalog can bring it. The installer starts like any other tool. The window reads its list again when a tool ends and when it becomes active again.
+
+## From the button of a line to another tool
+
+1. `core/selection.py`, `offered()`: the installed tools that the user may prefer for an entry on this desktop, the default one first. The rule is in ADR 0009, "Another tool". `core/control_center.py` gives them to the window with each entry, only when there are two or more.
+2. A line with a choice has a button (`ui/qml/EntryDelegate.qml`). The button, the right button of the mouse, the Menu key and Shift+F10 open one menu, which belongs to the window and not to the line (`ui/qml/Main.qml`): the list destroys its lines each time it is read again.
+3. A line of the menu calls `prefer()` of `ui/backend.py`, then of `core/control_center.py`. `core/settings.py` writes the choice in `settings.json`, in the folder of the settings of the user (`$XDG_CONFIG_HOME/arcana`, or `~/.config/arcana`), and the window reads its list again.
+4. The file is read once for each list displayed, and once when an entry opens. Missing or damaged, it means no choice. When it cannot be written, `prefer()` gives the window a message with the reason of the system.
 
 The search (`core/search.py`) compares the translated names, keywords and descriptions, in this order of importance (`core/control_center.py`, ADR 0009).
 
@@ -35,13 +42,14 @@ The search (`core/search.py`) compares the translated names, keywords and descri
 - A category has a symbolic icon (22 pixels), an entry an icon in colour (32 pixels): the names are in the catalog. Breeze does not have a symbolic version of every icon.
 - Every visible text goes through `qsTr()` (ADR 0006).
 - Python objects are given to QML as `required property var`, not as context properties: qmllint can then check the files.
-- `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets. Its steps `smallest` and `measure` look for texts that are cut and give the colours really drawn, for the contrast.
+- `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets. Its steps `smallest` and `measure` look for texts that are cut and give the colours really drawn, for the contrast. It also says what the open menu shows, and whether the menu is whole and leaves its line in sight.
 
 ## Files
 
 | Path | Content |
 |---|---|
 | `src/arcana/data/catalog.toml` | The tools: names, commands, packages, desktops (ADR 0009) |
+| `~/.config/arcana/settings.json` | Not in the repository: the tools that the user prefers (ADR 0009, "Another tool") |
 | `po/` | Translations |
 | `packaging/` | RPM spec file, desktop file, AppStream file |
 | `packaging/ci/` | Package lists, container image and mirrors used by CI. A new page of System Settings in the catalog needs its package there |

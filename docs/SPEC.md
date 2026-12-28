@@ -53,6 +53,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
   - The code knows no desktop: it compares strings that come from the catalog.
   - `XDG_CURRENT_DESKTOP` is a colon-separated list, read in order ([Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest-single/), checked on 2026-12-23). The registered names are `KDE` (not "Plasma"), `GNOME` and `XFCE` ([registry](https://specifications.freedesktop.org/menu/1.0/onlyshowin-registry.html)). Values of each desktop on Mageia 10: `docs/INVENTORY.md`, "Desktop names".
   - The exact TOML schema is proposed in ADR 0009. "Desktop-neutral tools first" (principle 3) does not change.
+- Another tool: when two installed tools or more can open an entry, a small button on its line lets the user prefer another one, GParted instead of KDE Partition Manager for example, and go back to the default choice. The choice is kept in a file of the user (`~/.config/arcana/settings.json`); the shared catalog does not change (VertOurs, 2026-12-25 and 2026-12-28; ADR 0009, "Another tool").
 - Launching a tool starts it as a separate process; launch errors are shown clearly.
 - Full keyboard navigation, screen reader labels, light and dark themes, HiDPI.
 - Translations:

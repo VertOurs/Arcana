@@ -4,7 +4,7 @@ Updated: 2026-12-28
 
 ## Now
 
-Milestone M3b, the setting "choose another tool", branch `milestone/m3b-other-tool`, version 0.5.0. M3a is merged (pull request 4, `3bbea81`, 2026-12-28).
+Milestone M3b, the setting "choose another tool", is finished: branch `milestone/m3b-other-tool`, version 0.5.0, pull request to review. M3a is merged (pull request 4, `3bbea81`, 2026-12-28). Next, after the merge: M3c (the rest of the keyboard, the screen reader, GNOME and Xfce, the other pictures of the README).
 
 The acceptance test ran twice on every scenario (2026-12-25 on 34b89ee, 2026-12-26 on dd20f79), once on 2026-12-26 on `install-button` alone (commit 4861c42), and once on 2026-12-28 on the six scenarios of M3a: all good, no crash, 38 pictures read by VertOurs, who then merged. What each run confirmed and found: `scripts/acceptance/README.md`. One defect is left, the firewall: it comes from Mageia, and it was reported to Mageia on 2026-12-28.
 
@@ -12,7 +12,19 @@ On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`.
 
 ## M3b review
 
-For VertOurs. Only what no automatic test checks. The review of M3a is done: its six scenarios were played in the virtual machine on 2026-12-28, the pictures were read, and pull request 4 is merged.
+For VertOurs. Only what no automatic test checks. The tests already choose a tool with the mouse and with the keyboard in the real window, open it, start Arcana again, go back to the default choice, and try a removed tool, a damaged file and a folder that cannot be written; at 540 x 360, in French and in Esperanto, no line and no menu is cut. The new scenario `other-tool` was played in a KWin without a screen, with fake tools.
+
+- [ ] Look at the two pictures of the window, `docs/screenshots/arcana.png` and `docs/screenshots/arcana-dark.png`: four lines now end with a small button.
+- [ ] Play the scenarios in the virtual machine (**not run on a VM yet**), then read the report:
+
+  ```bash
+  cd ~/outil-recette-arcana
+  git fetch origin && git switch --detach origin/milestone/m3b-other-tool
+  bash scripts/acceptance/vm-acceptance.sh --branch milestone/m3b-other-tool start-light start-dark keyboard other-tool
+  ```
+
+- [ ] In the report of `other-tool`: the window of drakclock is not the one of System Settings; on the two last pictures the menu is open (Shift+F10, then the Menu key: their scancodes were never sent to the VM). Copy the class of the window of drakclock into `scripts/acceptance/windows.toml`, where it is still `?`.
+- [ ] On the real Plasma, with the mouse: the bubble "Choose another tool" under the pointer, the menu, and "Disks and partitions" with GParted instead of KDE Partition Manager.
 
 From M2, not done yet:
 
@@ -24,6 +36,14 @@ Later, in M3c: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance tes
 ### Texts to read again
 
 Files: `po/fr.po` and `po/eo.po`. The Esperanto needs the most attention. The program replaces the words between braces.
+
+Added in M3b (button of a line, menu, message):
+
+| English | French | Esperanto |
+|---|---|---|
+| Choose another tool | Choisir un autre outil | Elekti alian ilon |
+| Back to the default choice | Revenir au choix par défaut | Reveni al la defaŭlta elekto |
+| Your choice could not be saved. Reason given by the system: {reason} | Votre choix n’a pas pu être enregistré. Raison donnée par le système : {reason} | Via elekto ne povis esti konservita. Kialo donita de la sistemo: {reason} |
 
 Added in M2 (button, category, entries):
 
@@ -66,7 +86,7 @@ Added in M2 (button, category, entries):
 | Old kernels | Anciens noyaux | Malnovaj kernoj |
 | Remove the old versions of the heart of the system, which updates leave behind. | Supprimer les anciennes versions du cœur du système, que les mises à jour laissent. | Forigi la malnovajn versiojn de la koro de la sistemo, kiujn la ĝisdatigoj postlasas. |
 
-Keywords, added in M2. Nobody sees them, the search uses them. Each language has its own list:
+Keywords, added in M2 ("nvidia", for "Hardware", in M3b). Nobody sees them, the search uses them. Each language has its own list:
 
 | Entry | English | French | Esperanto |
 |---|---|---|---|
@@ -188,7 +208,7 @@ Branch `milestone/m3b-other-tool` (VertOurs, 2026-12-28). Goal: point 5 of M3, a
 - [x] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
 - [x] F. The word "nvidia" finds "Hardware" (`catalog.toml`, `po/`, `tests/core/test_shipped_catalog.py`).
 - [x] G. Scenario `other-tool` of the acceptance test (`scripts/acceptance/`, `tests/ui/test_scenarios.py`, `tests/acceptance/`).
-- [ ] H. Look at the window in every state, take the pictures of `docs/screenshots/` again, ADR 0009, `SPEC.md`, `ARCHITECTURE.md`.
+- [x] H. Look at the window in every state, take the pictures of `docs/screenshots/` again, ADR 0009, `SPEC.md`, `ARCHITECTURE.md`.
 
 ## Blockers
 
@@ -211,6 +231,8 @@ None.
 - Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then. Five of the six symbolic names of the categories are not in Mint-Y itself: it inherits them from Adwaita, or shows its own icon in colour.
 - Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).
 - M3c, icons: in a container, with the icon themes of the other desktops but without their settings, the symbolic icons keep the grey of their files. They are pale in MATE and Mint-Y, and dark on the blue of a selected line. To look at on the real desktops.
+- The menu "Choose another tool" only offers installed tools. Installing another tool from this menu is not decided.
+- The tools offered to the user were tried with fake commands on the six desktops (`tests/core/test_shipped_catalog.py`), never on a real GNOME, Xfce, MATE, LXQt or Cinnamon: that KDE Partition Manager, GNOME Disks, Skanpage and KSystemLog work well on every desktop is the word of VertOurs (2026-12-28), to see in M3c.
 - M3c, keyboard: the button "Choose another tool" is not reached by Tab, on purpose: Tab still goes from one list to the other, and the Menu key or Shift+F10 opens the menu of the current line. A screen reader does not announce that key yet: the line says nothing about its menu.
 - M3c, keyboard: in the menu, the arrow down stops once on the separator, where Enter does nothing: one more press reaches "Back to the default choice" (the arrow up from the top reaches it at once). This is how the menus of qqc2-desktop-style 6.22 behave, seen in a container. To try on a real Plasma.
 - Tests of the window: PySide6 6.10 can give back an item of Kirigami as an enumeration named "Icon" when the probe looks at the window several times. `tests/ui/window_probe.py` keeps every item it has seen (`SEEN`), which avoids it.

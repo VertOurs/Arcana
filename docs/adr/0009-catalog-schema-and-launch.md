@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: proposed (Claude, 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25)
+Status: proposed (Claude, 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28)
 
 ## Context
 
@@ -10,7 +10,7 @@ ADR 0004 decides that a TOML catalog drives Arcana, and `docs/SPEC.md` decides h
 
 ### Schema
 
-One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `keywords`, `needs`, `package`, `appstream` and `desktops`.
+One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `keywords`, `needs`, `package`, `appstream`, `desktops` and `elsewhere`.
 
 ```toml
 [[installer]]                        # optional, in order of preference: what installs a missing tool
@@ -37,10 +37,12 @@ needs = ["/usr/lib*/page.so"]        # optional: files or folders that must exis
 package = "gparted"                  # optional: Mageia package to install to get the tool
 appstream = "gparted.desktop"        # optional: its name for Emporium, see "Missing tool"
 desktops = ["KDE"]                   # optional: values of XDG_CURRENT_DESKTOP
+elsewhere = true                     # optional, only with "desktops": see "Another tool"
 ```
 
 - Loading stops at the first mistake, with the file, the entry and the field. An unknown field is a mistake, so that a typing error does not go unseen.
 - The names of desktops live only in this file. The code compares texts.
+- In one entry, no two alternatives start with the same command (the first item of `command`): the settings of the user name a tool by it ("Another tool").
 - The alternatives without `desktops` go first in their entry. The rule of `docs/SPEC.md` ("the first installed one, in catalog order") then never opens the settings of another desktop when the neutral tool is there.
 
 ### Keywords and search
@@ -76,6 +78,34 @@ Never urpmi, gurpmi nor rpmdrake. Both commands are in the catalog, not in the c
 
 The entry follows without a new start of Arcana: the list is read again when a tool started by Arcana ends, and when the window becomes active again. If Emporium is already open, the second command hands over and ends at once: only the return to the window tells that something was installed. Cancelling shows nothing.
 
+### Another tool
+
+The user may prefer another tool than the default one for an entry, and go back to the default choice (VertOurs, 2026-12-25 and 2026-12-28). Without a choice of the user, nothing changes: every entry opens the same tool as before.
+
+**Which tools are offered.** The default tool is always offered, and is the first. The choice exists only when two tools or more are offered:
+
+1. Only installed tools ("Installed or not"), in the order of the default choice: the tools of the current desktop, then the others in catalog order.
+2. A tool with `desktops` is offered on its desktops only: the keyboard settings of Xfce change nothing on Plasma, and gnome-control-center refuses to open elsewhere. Four applications work everywhere, and say so with `elsewhere = true`: KDE Partition Manager, GNOME Disks, Skanpage and KSystemLog. The field changes what is offered, never the default tool.
+3. When an installed tool needs a running service (a path of `needs` under `/run/` or `/sys/`), only the tools in that case are offered. So drakfirewall is never offered while firewalld runs (Arcana never switches firewalls), nor draknetcenter while NetworkManager runs.
+4. One line for each tool name: on LXQt, "remove-old-kernels" is twice in its entry, and the one of the desktop stays.
+
+With everything installed and neither service running, 11 entries have a choice on Plasma, 9 on GNOME, 6 on Cinnamon, 5 on Xfce, MATE and LXQt; with both services, 13, 11, 8, 6, 6 and 6 (`tests/core/test_shipped_catalog.py` names the tools). A tool that is not installed is not offered: installing it from this menu is not decided.
+
+**Where the choice is kept.** In `$XDG_CONFIG_HOME/arcana/settings.json`, or `~/.config/arcana/settings.json` when the variable is not set or holds a relative path ([XDG Base Directory Specification](https://specifications.freedesktop.org/basedir/latest/)). The shared catalog never changes.
+
+```json
+{"tools": {"disks": "gparted"}}
+```
+
+The id of the entry, then the first item of `command` of the tool. JSON, because the standard library of Python writes it; it reads TOML but does not write it.
+
+- Reading: once for each list displayed, and once when an entry opens. A file that is missing, unreadable or damaged means no choice, without a message.
+- Writing: the file is read again just before (two windows of Arcana may be open), what Arcana does not know in it is kept, and the new content is written next to the file and then put in its place. When the system refuses, the window shows an error with its reason.
+- A preferred tool that is removed, or not offered any more: the default tool opens, and the choice stays written. It serves again when the tool comes back.
+- "Back to the default choice" removes the line of the entry.
+
+**In the window.** A small button without text at the end of the line, always visible, only when there is a choice. Its menu lists the offered tools with a round mark on the one that opens now, then "Back to the default choice", which is disabled as long as nothing is chosen. Choosing opens nothing, and counts at once. The right button of the mouse on a line, and the Menu key or Shift+F10 on the current line, open the same menu. No settings page.
+
 ### Launch
 
 - The tool starts without a shell, in a session of its own (`start_new_session`), without any link to the input and output of Arcana. It goes on when Arcana closes.
@@ -95,6 +125,8 @@ On Plasma, closing the password window gives 127, not 126. Seen by VertOurs on 2
 
 ## Alternatives
 
+- Offer every installed tool of an entry, whatever its desktop: simpler, but most of the settings of another desktop do nothing here, and the user would choose a tool that seems broken.
+- A settings page with every entry: one more page to build, translate and keep up to date, for a choice that is made once, where the entry is.
 - Show other errors only when the tool ends within a few seconds: fewer false alarms, but the time spent typing a password counts too, so a real failure would often stay silent.
 - Let the tools write in the terminal or in the journal of Arcana: useful to find a fault, but a tool can then stop with Arcana when its output disappears.
 
