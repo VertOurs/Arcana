@@ -37,7 +37,7 @@ from arcana.core.catalog import Alternative, Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations, locale_directory
 from arcana.core.search import simplify
-from arcana.core.selection import choose, current_desktops, is_installed, is_shown, suggest
+from arcana.core.selection import choose, current_desktops, is_installed, is_shown, offered, suggest
 from arcana.core.settings import preferred_tools, settings_file
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,6 +54,11 @@ BUS_INTERFACE = f"{ARCANA}.Acceptance"
 # (docs/INVENTORY.md, "Facts to keep in mind").
 FIREWALL_ACTION = "org.mageia.drakfirewall.pkexec.run"
 FIREWALL_PROGRAM = "/usr/libexec/drakfirewall"
+
+# The scenario "other-tool": an entry that has two tools on a new Mageia with Plasma, and the one
+# that is not the default tool. drakclock asks for no password.
+OTHER_ENTRY = "date-time"
+OTHER_TOOL = "drakclock"
 
 DNFDRAGORA = "org.mageia.dnfdragora"
 # What dnfdragora asks before it installs: the title of the window, translated by dnfdragora itself.
@@ -801,6 +806,111 @@ class Scenarios:
             self.close_tool(known, lambda: True)
         self.report.check(not self.is_gone(window), "Arcana s'est fermé avec l'outil")
 
+    def other_tool(self) -> None:
+        """Prefer another tool for an entry, find the choice again, then go back to the default tool."""
+        entry = self.entry(OTHER_ENTRY)
+        tools = offered(entry, self.desktops)
+        other = next((tool for tool in tools[1:] if tool.command[0] == OTHER_TOOL), None)
+        if other is None:
+            names = ", ".join(tool.tool for tool in tools) or "aucun"
+            raise ScenarioError(f"{OTHER_TOOL} n'est pas proposé pour « {entry.name} » (outils : {names})")
+        try:
+            self.prefer_with_the_menu(tools[0], other)
+            self.menu_with_keys()
+        finally:
+            # Even after a failure, the entry opens its default tool again.
+            said = self.center.prefer(OTHER_ENTRY, "")
+            left = preferred_tools(self.settings).get(OTHER_ENTRY)
+            self.report.check(
+                not said and left is None, f"le choix par défaut n'est pas revenu : {said or left}"
+            )
+
+    def prefer_with_the_menu(self, default: Alternative, other: Alternative) -> None:
+        probe = self.open_probe()
+        self.check_menu(self.open_menu(probe), default, "avant le choix")
+        self.host.shot("menu")
+        state = probe.press(f"click:{other.tool}")
+        self.report.check(not state["menu"], "le menu reste ouvert après le choix")
+        self.report.check(not state["message"], f"après le choix : message « {state['message']} »")
+        self.report.check(not state["watching"], "choisir un outil l'a ouvert")
+        self.open_preferred(probe, other, default, "chosen")
+        # Arcana closed, then open again: the choice is in the settings of the user.
+        self.close_probe()
+        probe = self.open_probe()
+        self.check_menu(self.open_menu(probe), other, "après un nouveau démarrage")
+        self.host.shot("menu-after-restart")
+        back = self.translations.gettext("Back to the default choice")
+        state = probe.press(f"click:{back}")
+        self.report.check(
+            not state["message"], f"retour au choix par défaut : message « {state['message']} »"
+        )
+        self.open_preferred(probe, default, other, "default")
+        self.close_probe()
+
+    def open_menu(self, probe: Probe) -> list[list[Any]]:
+        """Click on the button of the entry, and give the lines of its menu."""
+        entry = self.entry(OTHER_ENTRY)
+        category = next(found for found in self.center.categories() if found.id == entry.category)
+        item = next(found for found in self.center.entries(entry.category) if found.id == entry.id)
+        probe.press(f"click:{category.name}")
+        button = self.translations.gettext("Choose another tool")
+        menu: list[list[Any]] = probe.press(f"click:{item.name}>{button}")["menu"]
+        return menu
+
+    def check_menu(self, menu: list[list[Any]], expected: Alternative, when: str) -> None:
+        """The mark of the menu must be on this tool."""
+        marked = [name for name, checked, _ in menu if checked]
+        self.report.check(
+            marked == [expected.tool], f"{when}, le menu coche {marked} au lieu de {expected.tool}"
+        )
+
+    def open_preferred(self, probe: Probe, expected: Alternative, other: Alternative, name: str) -> None:
+        """Open the entry, and tell which of its two tools came: by its window, and by what Arcana started."""
+        # This scenario reads the settings of the user as the window does.
+        read = self.tool(OTHER_ENTRY)
+        self.report.check(
+            read == expected, f"le scénario lit {read.tool if read else 'aucun outil'} dans les réglages"
+        )
+        opened = self.open_tool(probe, OTHER_ENTRY)
+        self.host.shot(f"other-tool-{name}")
+        names = {window.name for window in opened.windows}
+        self.report.check(bool(opened.windows), f"{expected.tool} : aucune fenêtre")
+        unwanted = set(expected_classes(OTHER_ENTRY, other.command[0]))
+        self.report.check(not names & unwanted, f"la fenêtre est celle de {other.tool} : {names}")
+        wanted = set(expected_classes(OTHER_ENTRY, expected.command[0]))
+        if wanted:
+            self.report.check(bool(names & wanted), f"{expected.tool} : fenêtre {names} au lieu de {wanted}")
+        else:
+            say("INFO", f"{expected.tool} : fenêtre {names or 'aucune'}, classe à écrire dans windows.toml")
+
+        def ended() -> list[list[Any]]:
+            found: list[list[Any]] = probe.look()["ended"][opened.ended_before :]
+            return found
+
+        self.report.check(
+            self.close_tool(opened.known, lambda: bool(ended())), f"{expected.tool} ne se ferme pas"
+        )
+        commands = [command for command, _ in ended()]
+        self.report.check(
+            commands == [expected.command[0]], f"Arcana a lancé {commands} au lieu de {expected.command[0]}"
+        )
+        say("INFO", f"« {self.entry(OTHER_ENTRY).name} » a ouvert {expected.tool} : {ended()}")
+
+    def menu_with_keys(self) -> None:
+        """The same menu with real keys, in the window of the installed command."""
+        window = self.start_installed()
+        self.front(window)
+        self.host.type("date")
+        first = self.center.search("date")[0]
+        self.report.check(first.id == OTHER_ENTRY, f"« date » trouve d'abord {first.name}")
+        self.host.keys("Down ShiftF10")
+        self.host.shot("menu-shift-f10")
+        self.host.keys("Escape Menu")
+        self.host.shot("menu-key")
+        self.host.keys("Escape")
+        say("JUDGE", "sur les deux dernières images, le menu des outils est ouvert sous la ligne choisie")
+        self.close_arcana(window)
+
     def left_open(self) -> None:
         """Arcana closes at once, its tool stays."""
         window = self.start_installed()
@@ -1026,6 +1136,7 @@ class Scenarios:
             "start-dark": self.start,
             "cancelled": self.cancelled,
             "keyboard": self.keyboard,
+            "other-tool": self.other_tool,
             "tools": self.tools,
             "left-open": self.left_open,
             "missing-tools": self.missing_tools,

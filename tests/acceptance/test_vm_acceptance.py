@@ -185,7 +185,7 @@ def test_each_point_of_the_report_has_its_scenarios(computer: Computer) -> None:
     run = computer.run("tools", "cancelled")
     assert run.status == 0
     points = re.findall(r'<tr><td>(\d)\. [^<]*</td><td class="(\w+)">', run.report)
-    assert points == [("1", "none"), ("2", "ok"), ("3", "ok"), *[(number, "none") for number in "45678"]]
+    assert points == [("1", "none"), ("2", "ok"), ("3", "ok"), *[(number, "none") for number in "456789"]]
 
 
 @pytest.mark.parametrize(("layout", "letters"), [("fr", "20 10 14 12"), ("us", "20 1e 14 12")])

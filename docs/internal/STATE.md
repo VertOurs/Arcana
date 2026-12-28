@@ -187,7 +187,7 @@ Branch `milestone/m3b-other-tool` (VertOurs, 2026-12-28). Goal: point 5 of M3, a
 - [x] D. The button and the menu (`Main.qml`, `EntryDelegate.qml`, `ui/backend.py`; mouse, keyboard, smallest window, `tests/ui/test_window.py`).
 - [x] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
 - [x] F. The word "nvidia" finds "Hardware" (`catalog.toml`, `po/`, `tests/core/test_shipped_catalog.py`).
-- [ ] G. Scenario `other-tool` of the acceptance test (`scripts/acceptance/`, `tests/ui/test_scenarios.py`, `tests/acceptance/`).
+- [x] G. Scenario `other-tool` of the acceptance test (`scripts/acceptance/`, `tests/ui/test_scenarios.py`, `tests/acceptance/`).
 - [ ] H. Look at the window in every state, take the pictures of `docs/screenshots/` again, ADR 0009, `SPEC.md`, `ARCHITECTURE.md`.
 
 ## Blockers
