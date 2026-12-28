@@ -165,6 +165,22 @@ def menu_is_cut(window: QQuickWindow) -> list[str]:
     ]
 
 
+def hidden_by_menu(window: QQuickWindow, view: QQuickItem) -> list[str]:
+    """The selected lines of a list that the open menu covers, even in part."""
+
+    def place(item: QQuickItem) -> QRectF:
+        return item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
+
+    covered = [place(item) for item in menu_items(window)]
+    return [
+        str(line.property("text"))
+        for line in descendants(view)
+        if line.inherits("QQuickItemDelegate")
+        and line.property("highlighted")
+        and any(place(line).intersects(area) for area in covered)
+    ]
+
+
 def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
     """What each line of a list shows, from top to bottom. With a picture, also the colours drawn."""
     delegates = [child for child in descendants(view) if child.inherits("QQuickItemDelegate")]
@@ -344,6 +360,8 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
                 for item in menu_items(window)
             ],
             "menu_cut": menu_is_cut(window),
+            # The menu must leave the line that it speaks about in sight.
+            "menu_hides": hidden_by_menu(window, child("entryList")),
             "categories": lines(child("categoryList"), picture),
             "tools": tools,
             # What the list of the tools shows outside its lines.

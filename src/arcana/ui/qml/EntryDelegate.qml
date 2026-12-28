@@ -16,13 +16,13 @@ QQC2.ItemDelegate {
     // Two installed tools or more can open the entry.
     readonly property bool hasChoice: modelData.choices.length > 1
 
-    // The user asks for the menu of the tools, at this place of an item of the line.
-    signal menuRequested(from: Item, x: real, y: real)
+    // The user asks for the menu of the tools, at this distance from the left of the line.
+    signal menuRequested(x: real)
 
     // The menu, as the button opens it: for the keyboard.
     function openMenu(): void {
         if (hasChoice) {
-            menuRequested(menuButton, 0, menuButton.height);
+            menuRequested(menuButton.mapToItem(delegate, 0, 0).x);
         }
     }
 
@@ -33,11 +33,11 @@ QQC2.ItemDelegate {
     focusPolicy: Qt.ClickFocus
     Accessible.description: [modelData.description, modelData.notice].join(" ")
 
-    // The right button of the mouse opens the menu where it is.
+    // The right button of the mouse opens the menu too.
     TapHandler {
         acceptedButtons: Qt.RightButton
         enabled: delegate.hasChoice
-        onTapped: point => delegate.menuRequested(delegate, point.position.x, point.position.y)
+        onTapped: point => delegate.menuRequested(point.position.x)
     }
 
     contentItem: RowLayout {

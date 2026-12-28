@@ -655,6 +655,7 @@ def test_the_right_button_of_the_mouse_opens_the_menu(locale_dir: Path, tools: P
     _, _, opened, _, without = states(locale_dir, tools, "en", *steps)
     assert menu(opened) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
     assert_selected(opened, "tools", 1)
+    assert opened["menu_hides"] == []
     # An entry without a choice has no menu. Neither click opened a tool.
     assert menu(without) == []
     assert without["notifications"] == []
@@ -805,6 +806,9 @@ def test_no_button_and_no_menu_is_cut_in_the_smallest_window(
     menus = [state for state in found if state["menu"]]
     assert len(menus) == len(with_choice) == 11
     assert [state["menu_cut"] for state in menus] == [[]] * len(menus)
+    # Under its line, or over it at the bottom of the window: the line of the menu stays in sight.
+    assert [state["menu_hides"] for state in menus] == [[]] * len(menus)
+    assert all(any(line["selected"] for line in lines(state, "tools")) for state in menus)
     assert {menu(state)[-1] for state in menus} == {f"- {translate(BACK)}"}
     assert [len(menu(state)) - 1 for state in menus] == [
         len(offered(entry, ["KDE"])) for entry in with_choice

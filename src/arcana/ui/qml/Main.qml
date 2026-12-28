@@ -67,8 +67,8 @@ Kirigami.ApplicationWindow {
         return category ? backend.entries(category.id) : [];
     }
 
-    // Open the menu of the tools of a line of the list, at a place of one of its items.
-    function showToolMenu(index: int, from: Item, x: real, y: real): void {
+    // Open the menu of the tools of a line of the list, at this distance from its left.
+    function showToolMenu(index: int, from: Item, x: real): void {
         const entry = entryList.model[index];
         // The line that the menu speaks about is the current one.
         entryList.currentIndex = index;
@@ -78,7 +78,7 @@ Kirigami.ApplicationWindow {
         toolMenu.entry = entry;
         // The arrows start from the top, not from the line of the last time.
         toolMenu.currentIndex = -1;
-        toolMenu.popup(from, x, y);
+        toolMenu.popup(from, x, from.height);
     }
 
     // Keep the tool that the user prefers for an entry. An empty command: the default one.
@@ -143,6 +143,15 @@ Kirigami.ApplicationWindow {
         property var entry: null
         property int line: 0
 
+        // Under its line, or over it without room under it: pushed back into the window, the menu
+        // would hide the line that it speaks about. Its height is only known once it is open.
+        function place(): void {
+            if (parent) {
+                const room = root.contentItem.height - parent.mapToItem(root.contentItem, 0, parent.height).y;
+                y = height > room ? -height : parent.height;
+            }
+        }
+
         objectName: "toolMenu"
 
         Instantiator {
@@ -171,6 +180,7 @@ Kirigami.ApplicationWindow {
             onTriggered: root.preferTool(toolMenu.entry.id, "")
         }
 
+        onHeightChanged: place()
         // The keyboard goes back to the list, on the line of the menu.
         onClosed: {
             entryList.currentIndex = line;
@@ -335,7 +345,7 @@ Kirigami.ApplicationWindow {
                             entryList.currentIndex = index;
                             root.openEntry(modelData);
                         }
-                        onMenuRequested: (from, x, y) => root.showToolMenu(index, from, x, y)
+                        onMenuRequested: x => root.showToolMenu(index, this, x)
                     }
 
                     Kirigami.PlaceholderMessage {
