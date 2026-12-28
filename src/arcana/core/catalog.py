@@ -195,6 +195,11 @@ def _entry(table: _Table, known: Iterable[str], categories: Iterable[str]) -> En
         _alternative(_Table(f"{table.place}, alternative {number}", values, ALTERNATIVE_FIELDS))
         for number, values in enumerate(table.tables("alternative"), start=1)
     ]
+    commands = [tool.command[0] for tool in alternatives]
+    twice = sorted({command for command in commands if commands.count(command) > 1})
+    if twice:
+        # The settings of the user name a tool of an entry by this word.
+        raise table.error("alternative", f'two tools start with the command "{twice[0]}"')
     return Entry(
         id=identifier,
         category=category,

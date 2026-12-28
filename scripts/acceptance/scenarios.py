@@ -38,6 +38,7 @@ from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations, locale_directory
 from arcana.core.search import simplify
 from arcana.core.selection import choose, current_desktops, is_installed, is_shown, suggest
+from arcana.core.settings import preferred_tools, settings_file
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tests" / "ui" / "window_probe.py"
@@ -458,7 +459,9 @@ class Scenarios:
         self.desktops = current_desktops(os.environ)
         self.language = user_language()
         self.translations = load_translations(LOCALES, [self.language])
-        self.center = ControlCenter(self.catalog, self.translations, self.desktops)
+        # The same file as the window of Arcana: both see the tool that the user prefers.
+        self.settings = settings_file(os.environ)
+        self.center = ControlCenter(self.catalog, self.translations, self.desktops, self.settings)
         self.probe: Probe | None = None
 
     # What the scenarios share
@@ -467,7 +470,7 @@ class Scenarios:
         return next(entry for entry in self.catalog.entries if entry.id == entry_id)
 
     def tool(self, entry_id: str) -> Alternative | None:
-        return choose(self.entry(entry_id), self.desktops)
+        return choose(self.entry(entry_id), self.desktops, preferred_tools(self.settings).get(entry_id))
 
     def open_probe(self) -> Probe:
         self.probe = Probe(self.folder, self.language)

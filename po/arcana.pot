@@ -23,6 +23,11 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "Your choice could not be saved. Reason given by the system: {reason}"
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} could not start. Reason given by the system: {reason}"
 msgstr ""
 

@@ -10,6 +10,7 @@ from arcana.core import i18n, privileges
 from arcana.core.catalog import CatalogError, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.selection import current_desktops
+from arcana.core.settings import settings_file
 
 
 def main() -> int:
@@ -27,7 +28,8 @@ def main() -> int:
     except CatalogError as error:
         print(translations.gettext("Arcana could not read its list of tools:"), error, file=sys.stderr)
         return 1
-    control_center = ControlCenter(catalog, translations, current_desktops(os.environ))
+    desktops = current_desktops(os.environ)
+    control_center = ControlCenter(catalog, translations, desktops, settings_file(os.environ))
     # Imported here so that no Qt code ever runs as root.
     from arcana.ui import application
 

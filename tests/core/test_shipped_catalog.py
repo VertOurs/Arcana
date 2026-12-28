@@ -158,11 +158,11 @@ def test_the_table_has_every_entry() -> None:
 
 @pytest.mark.parametrize("desktop", sorted(DESKTOPS))
 def test_what_each_entry_opens(
-    install: Callable[..., Path], add_file: Callable[[str], Path], entry: Entry, desktop: str
+    install: Callable[..., Path], add_file: Callable[[str], Path], settings: Path, entry: Entry, desktop: str
 ) -> None:
     row = OPENS[entry.id]
     expected = row[desktop] if desktop in row else row["*"]
-    center = ControlCenter(CATALOG, NullTranslations(), [desktop])
+    center = ControlCenter(CATALOG, NullTranslations(), [desktop], settings)
     shown = {item.id: item for item in center.search("")}
     assert (entry.id in shown) is (expected is not None)
     if expected is None:
@@ -181,8 +181,8 @@ def test_what_each_entry_opens(
 
 
 @pytest.mark.parametrize("desktops", [[], *([name] for name in sorted(DESKTOPS))], ids=str)
-def test_no_category_is_empty(desktops: list[str]) -> None:
-    center = ControlCenter(CATALOG, NullTranslations(), desktops)
+def test_no_category_is_empty(settings: Path, desktops: list[str]) -> None:
+    center = ControlCenter(CATALOG, NullTranslations(), desktops, settings)
     assert all(center.entries(category.id) for category in center.categories())
     # Without a known desktop, the category of its settings goes away.
     assert len(center.categories()) == len(CATALOG.categories) - (not desktops)
@@ -420,9 +420,9 @@ def test_emporium_then_dnfdragora_install_a_missing_tool(install: Callable[..., 
     ],
 )
 def test_a_name_comes_before_a_description(
-    locale_dir: Path, language: str, query: str, expected: list[str]
+    locale_dir: Path, settings: Path, language: str, query: str, expected: list[str]
 ) -> None:
-    center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ())
+    center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), (), settings)
     assert [item.id for item in center.search(query)] == expected
 
 
@@ -449,8 +449,10 @@ def test_a_name_comes_before_a_description(
         *((language, "drakxservices", "services") for language in ("en", "fr", "eo")),
     ],
 )
-def test_finds_with_everyday_words(locale_dir: Path, language: str, query: str, expected: str) -> None:
-    center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ("KDE",))
+def test_finds_with_everyday_words(
+    locale_dir: Path, settings: Path, language: str, query: str, expected: str
+) -> None:
+    center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ("KDE",), settings)
     assert center.search(query)[0].id == expected
 
 

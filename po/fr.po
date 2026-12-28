@@ -30,6 +30,11 @@ msgstr "Arcana n’a pas pu lire sa liste d’outils :"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "Your choice could not be saved. Reason given by the system: {reason}"
+msgstr "Votre choix n’a pas pu être enregistré. Raison donnée par le système : {reason}"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} could not start. Reason given by the system: {reason}"
 msgstr "{tool} n’a pas pu démarrer. Raison donnée par le système : {reason}"
 

@@ -36,7 +36,8 @@ class Application(QApplication):
 
 application.QApplication = Application
 nothing = gettext.NullTranslations()
-sys.exit(application.run(["arcana"], nothing, ControlCenter(Catalog((), ()), nothing, ()), Path(sys.argv[1])))
+center = ControlCenter(Catalog((), ()), nothing, (), Path(sys.argv[2]))
+sys.exit(application.run(["arcana"], nothing, center, Path(sys.argv[1])))
 """
 
 
@@ -45,7 +46,7 @@ def test_the_application(tmp_path: Path, chosen: str, style: str) -> None:
     window = tmp_path / "Window.qml"
     window.write_text(WINDOW, encoding="utf-8")
     environment = os.environ | {"QT_QPA_PLATFORM": "offscreen", "QT_QUICK_CONTROLS_STYLE": chosen}
-    command = [sys.executable, "-c", RUN, str(window)]
+    command = [sys.executable, "-c", RUN, str(window), str(tmp_path / "settings.json")]
     result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=60, check=False)
     # The status of Qt is the one of the command.
     assert result.returncode == 7, result.stderr

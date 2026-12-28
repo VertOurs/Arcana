@@ -27,3 +27,9 @@ def locale_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     command = [sys.executable, str(ROOT / "scripts" / "translations.py"), "compile", str(target)]
     subprocess.run(command, check=True)
     return target
+
+
+@pytest.fixture(autouse=True)
+def own_settings(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test reads nor writes the settings of the person who runs the tests (~/.config/arcana)."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("config")))

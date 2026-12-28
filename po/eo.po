@@ -29,6 +29,11 @@ msgstr "Arcana ne povis legi sian liston de iloj:"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "Your choice could not be saved. Reason given by the system: {reason}"
+msgstr "Via elekto ne povis esti konservita. Kialo donita de la sistemo: {reason}"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} could not start. Reason given by the system: {reason}"
 msgstr "{tool} ne povis starti. Kialo donita de la sistemo: {reason}"
 

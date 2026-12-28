@@ -183,7 +183,7 @@ Branch `milestone/m3b-other-tool` (VertOurs, 2026-12-28). Goal: point 5 of M3, a
 
 - [x] A. Bring the documents up to date after the merge of M3a (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
 - [x] B. Which tools are offered (`core/selection.py`, field `elsewhere` in `core/catalog.py` and `catalog.toml`; the offered tools of every entry on the six desktops, `tests/core/test_shipped_catalog.py`).
-- [ ] C. Keep the choice (`core/settings.py`, `core/control_center.py`; file `settings.json`, damaged file, refused writing, `tests/core/`).
+- [x] C. Keep the choice (`core/settings.py`, `core/control_center.py`; file `settings.json`, damaged file, refused writing, `tests/core/`).
 - [ ] D. The button and the menu (`Main.qml`, `EntryDelegate.qml`, `ui/backend.py`; mouse, keyboard, smallest window, `tests/ui/test_window.py`).
 - [ ] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
 - [ ] F. The word "nvidia" finds "Hardware" (`catalog.toml`, `po/`, `tests/core/test_shipped_catalog.py`).

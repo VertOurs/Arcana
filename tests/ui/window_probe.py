@@ -41,6 +41,7 @@ from arcana.core.catalog import Alternative, load_catalog
 from arcana.core.i18n import load_translations
 from arcana.core.launcher import Launcher
 from arcana.core.selection import current_desktops
+from arcana.core.settings import settings_file
 from arcana.ui import application
 
 DELAY = 150
@@ -283,5 +284,6 @@ if __name__ == "__main__":
     selection.ROOT = Path(os.environ.get("ARCANA_TEST_ROOT", "/"))
     ProbeApplication.steps = sys.argv[4:]
     translations = load_translations(Path(sys.argv[1]), [sys.argv[2]])
-    center = control_center.ControlCenter(load_catalog(), translations, current_desktops(os.environ))
+    desktops, settings = current_desktops(os.environ), settings_file(os.environ)
+    center = control_center.ControlCenter(load_catalog(), translations, desktops, settings)
     sys.exit(application.run(["arcana"], translations, center, Path(sys.argv[3])))

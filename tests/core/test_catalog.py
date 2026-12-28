@@ -149,6 +149,12 @@ def test_the_installers_are_optional(tmp_path: Path) -> None:
             'alternative 1, field "elsewhere": only for a tool that has the field "desktops"',
         ),
         ("[[entry.alternative]]", "[[entry.alternatives]]", 'field "alternatives": unknown field'),
+        # The settings of the user name a tool by the first word of its command.
+        (
+            '["desk-tool"]',
+            '["any-tool", "--desk"]',
+            'entry "partitions", field "alternative": two tools start with the command "any-tool"',
+        ),
         # File
         ("[[category]]", "[[category]", "test.toml: not a valid TOML file: "),
     ],
