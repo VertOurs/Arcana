@@ -13,7 +13,7 @@ from arcana.core.catalog import Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
 from arcana.core.search import simplify
-from arcana.core.selection import choose, installation, suggest
+from arcana.core.selection import choose, installation, offered, suggest
 
 CATALOG = load_catalog()
 # Values of XDG_CURRENT_DESKTOP on Mageia 10 (docs/INVENTORY.md, "Desktop names").
@@ -187,6 +187,93 @@ def test_no_category_is_empty(desktops: list[str]) -> None:
     # Without a known desktop, the category of its settings goes away.
     assert len(center.categories()) == len(CATALOG.categories) - (not desktops)
     assert len(CATALOG.categories) <= 7
+
+
+FIREWALLD = "/sys/fs/cgroup/system.slice/firewalld.service"
+SOFTWARE = ["Emporium", "rpmdrake"]
+SOURCES = ["Emporium", "drakrpm-editmedia"]
+FIREWALLS = ["ManaFirewall", "firewall-config"]
+PLASMA, GNOME, CINNAMON = "Plasma System Settings", "GNOME Settings", "Cinnamon Settings"
+# The entries that have a choice on each desktop when everything is installed and neither
+# NetworkManager nor firewalld runs: the tools offered, the default one first. "*": the same on the
+# desktops that are not named. Every other entry has one tool, so no button.
+CHOICES: dict[str, dict[str, list[str]]] = {
+    "install-software": {"*": SOFTWARE},
+    "software-sources": {"*": SOURCES},
+    # On GNOME, the page of the proxy is the one of the network: empty without NetworkManager.
+    "proxy": {"KDE": [PLASMA, "drakproxy"]},
+    "date-time": {
+        "KDE": [PLASMA, "drakclock"],
+        "GNOME": [GNOME, "drakclock"],
+        "X-Cinnamon": [CINNAMON, "drakclock"],
+    },
+    "users": {"KDE": [PLASMA, "drakuser"], "GNOME": [GNOME, "drakuser"]},
+    "language": {"KDE": [PLASMA, "draklocale"], "GNOME": [GNOME, "draklocale"]},
+    "fonts": {"KDE": [PLASMA, "GNOME Fonts"]},
+    "disks": {
+        "*": ["GParted", "KDE Partition Manager", "GNOME Disks"],
+        "KDE": ["KDE Partition Manager", "GParted", "GNOME Disks"],
+        "GNOME": ["GNOME Disks", "GParted", "KDE Partition Manager"],
+    },
+    "printers": {"KDE": [PLASMA, "system-config-printer"], "GNOME": [GNOME, "system-config-printer"]},
+    "scanner": {"*": ["Simple Scan", "Skanpage"], "KDE": ["Skanpage", "Simple Scan"]},
+    "logs": {"*": ["GNOME Logs", "KSystemLog"], "KDE": ["KSystemLog", "GNOME Logs"]},
+}
+# What changes while both services run. drakfirewall and draknetcenter are never offered then, and
+# on GNOME the proxy keeps the page of the network alone.
+WITH_SERVICES: dict[str, dict[str, list[str]]] = {
+    "network-connections": {
+        "KDE": [PLASMA, "nm-connection-editor"],
+        "GNOME": [GNOME, "nm-connection-editor"],
+        "X-Cinnamon": [CINNAMON, "nm-connection-editor"],
+    },
+    "firewall": {"*": FIREWALLS},
+}
+NUMBER_OF_CHOICES = {
+    False: {"KDE": 11, "GNOME": 9, "X-Cinnamon": 6, "XFCE": 5, "MATE": 5, "LXQt": 5},
+    True: {"KDE": 13, "GNOME": 11, "X-Cinnamon": 8, "XFCE": 6, "MATE": 6, "LXQt": 6},
+}
+
+
+@pytest.mark.parametrize("services", [False, True], ids=["without services", "with services"])
+@pytest.mark.parametrize("desktop", sorted(DESKTOPS))
+def test_which_tools_are_offered(
+    install: Callable[..., Path], add_file: Callable[[str], Path], desktop: str, services: bool
+) -> None:
+    for tool in {tool for entry in CATALOG.entries for tool in entry.alternatives}:
+        install(tool.command[0])
+        for path in tool.needs:
+            if services or not path.startswith("/sys/"):
+                add_file(path)
+    table = CHOICES | WITH_SERVICES if services else CHOICES
+    expected = {
+        name: row[desktop] if desktop in row else row["*"]
+        for name, row in table.items()
+        if desktop in row or "*" in row
+    }
+    shown = [entry for entry in CATALOG.entries if choose(entry, [desktop])]
+    found = {entry.id: [tool.tool for tool in offered(entry, [desktop])] for entry in shown}
+    assert {name: tools for name, tools in found.items() if len(tools) > 1} == expected
+    assert len(expected) == NUMBER_OF_CHOICES[services][desktop]
+    # Without a choice of the user, nothing changes: the default tool is the first one offered.
+    assert all(offered(entry, [desktop])[0] == choose(entry, [desktop]) for entry in shown)
+    # A tool is on one line only.
+    assert all(len(set(tools)) == len(tools) for tools in found.values())
+
+
+def test_the_same_tool_is_offered_once(install: Callable[..., Path], add_file: Callable[[str], Path]) -> None:
+    """On LXQt, "Old kernels" has two commands for one tool: the one of the desktop stays."""
+    (entry,) = [entry for entry in CATALOG.entries if entry.id == "old-kernels"]
+    for tool in entry.alternatives:
+        install(tool.command[0])
+        add_file(tool.needs[0])
+    assert [tool.command[0] for tool in offered(entry, ["LXQt"])] == ["qterminal"]
+    assert [tool.command[0] for tool in offered(entry, ["KDE"])] == ["gio"]
+
+
+def test_only_these_tools_are_offered_on_every_desktop() -> None:
+    everywhere = {tool.tool for entry in CATALOG.entries for tool in entry.alternatives if tool.elsewhere}
+    assert everywhere == {"KDE Partition Manager", "GNOME Disks", "Skanpage", "KSystemLog"}
 
 
 def commands(desktop: str, *entries: str) -> list[tuple[str, ...] | None]:

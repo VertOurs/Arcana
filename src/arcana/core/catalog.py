@@ -22,7 +22,7 @@ ROOT_FIELDS = ("installer", "category", "entry")
 INSTALLER_FIELDS = ("tool", "command")
 CATEGORY_FIELDS = ("id", "name", "icon")
 ENTRY_FIELDS = ("id", "category", "name", "description", "keywords", "icon", "alternative")
-ALTERNATIVE_FIELDS = ("tool", "command", "needs", "package", "appstream", "desktops")
+ALTERNATIVE_FIELDS = ("tool", "command", "needs", "package", "appstream", "desktops", "elsewhere")
 # The fields that name a tool for an installer.
 NAMES = ("package", "appstream")
 
@@ -63,6 +63,8 @@ class Alternative:
     needs: tuple[str, ...] = ()
     # Its name in the AppStream data of Mageia, only when the installer cannot take another version for it.
     appstream: str | None = None
+    # A tool of one desktop that does the same work on the others: the user may prefer it there.
+    elsewhere: bool = False
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,11 @@ class _Table:
             raise self.error(field, "every item must be a text, not empty, without spaces around it")
         return texts
 
+    def flag(self, field: str) -> bool:
+        if self.value(field) is not True:
+            raise self.error(field, "must be true, or left out")
+        return True
+
     def tables(self, field: str) -> list[dict[str, object]]:
         value = self.value(field)
         if not isinstance(value, list) or not value or not all(isinstance(item, dict) for item in value):
@@ -164,13 +171,18 @@ def _alternative(table: _Table) -> Alternative:
     needs = table.texts("needs") if "needs" in table.values else ()
     if not all(path.startswith("/") for path in needs):
         raise table.error("needs", 'every item must be a full path, which starts with "/"')
+    desktops = table.texts("desktops") if "desktops" in table.values else ()
+    elsewhere = "elsewhere" in table.values and table.flag("elsewhere")
+    if elsewhere and not desktops:
+        raise table.error("elsewhere", 'only for a tool that has the field "desktops"')
     return Alternative(
         tool=table.text("tool"),
         command=command,
         package=table.text("package") if "package" in table.values else None,
-        desktops=table.texts("desktops") if "desktops" in table.values else (),
+        desktops=desktops,
         needs=needs,
         appstream=table.text("appstream") if "appstream" in table.values else None,
+        elsewhere=elsewhere,
     )
 
 

@@ -182,7 +182,7 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 Branch `milestone/m3b-other-tool` (VertOurs, 2026-12-28). Goal: point 5 of M3, a small button on each line to prefer another installed tool, and to go back to the default choice. Without a choice of the user, every entry opens the same tool as before. Version 0.5.0. One commit for each task; each one brings its test.
 
 - [x] A. Bring the documents up to date after the merge of M3a (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
-- [ ] B. Which tools are offered (`core/selection.py`, field `elsewhere` in `core/catalog.py` and `catalog.toml`; the offered tools of every entry on the six desktops, `tests/core/test_shipped_catalog.py`).
+- [x] B. Which tools are offered (`core/selection.py`, field `elsewhere` in `core/catalog.py` and `catalog.toml`; the offered tools of every entry on the six desktops, `tests/core/test_shipped_catalog.py`).
 - [ ] C. Keep the choice (`core/settings.py`, `core/control_center.py`; file `settings.json`, damaged file, refused writing, `tests/core/`).
 - [ ] D. The button and the menu (`Main.qml`, `EntryDelegate.qml`, `ui/backend.py`; mouse, keyboard, smallest window, `tests/ui/test_window.py`).
 - [ ] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
