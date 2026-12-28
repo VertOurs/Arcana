@@ -30,6 +30,12 @@ def locale_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def own_settings(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> None:
-    """No test reads nor writes the settings of the person who runs the tests (~/.config/arcana)."""
-    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("config")))
+def settings(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The file of the choices of the user, in a folder of the test.
+
+    For every test: none reads nor writes the settings of the person who runs them (~/.config/arcana).
+    The folder does not exist yet, as for a new user.
+    """
+    folder = tmp_path_factory.mktemp("settings") / "config"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(folder))
+    return folder / "arcana" / "settings.json"

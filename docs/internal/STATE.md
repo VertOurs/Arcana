@@ -184,8 +184,8 @@ Branch `milestone/m3b-other-tool` (VertOurs, 2026-12-28). Goal: point 5 of M3, a
 - [x] A. Bring the documents up to date after the merge of M3a (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
 - [x] B. Which tools are offered (`core/selection.py`, field `elsewhere` in `core/catalog.py` and `catalog.toml`; the offered tools of every entry on the six desktops, `tests/core/test_shipped_catalog.py`).
 - [x] C. Keep the choice (`core/settings.py`, `core/control_center.py`; file `settings.json`, damaged file, refused writing, `tests/core/`).
-- [ ] D. The button and the menu (`Main.qml`, `EntryDelegate.qml`, `ui/backend.py`; mouse, keyboard, smallest window, `tests/ui/test_window.py`).
-- [ ] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
+- [x] D. The button and the menu (`Main.qml`, `EntryDelegate.qml`, `ui/backend.py`; mouse, keyboard, smallest window, `tests/ui/test_window.py`).
+- [x] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
 - [ ] F. The word "nvidia" finds "Hardware" (`catalog.toml`, `po/`, `tests/core/test_shipped_catalog.py`).
 - [ ] G. Scenario `other-tool` of the acceptance test (`scripts/acceptance/`, `tests/ui/test_scenarios.py`, `tests/acceptance/`).
 - [ ] H. Look at the window in every state, take the pictures of `docs/screenshots/` again, ADR 0009, `SPEC.md`, `ARCHITECTURE.md`.
@@ -211,6 +211,9 @@ None.
 - Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then. Five of the six symbolic names of the categories are not in Mint-Y itself: it inherits them from Adwaita, or shows its own icon in colour.
 - Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).
 - M3c, icons: in a container, with the icon themes of the other desktops but without their settings, the symbolic icons keep the grey of their files. They are pale in MATE and Mint-Y, and dark on the blue of a selected line. To look at on the real desktops.
+- M3c, keyboard: the button "Choose another tool" is not reached by Tab, on purpose: Tab still goes from one list to the other, and the Menu key or Shift+F10 opens the menu of the current line. A screen reader does not announce that key yet: the line says nothing about its menu.
+- M3c, keyboard: in the menu, the arrow down stops once on the separator, where Enter does nothing: one more press reaches "Back to the default choice" (the arrow up from the top reaches it at once). This is how the menus of qqc2-desktop-style 6.22 behave, seen in a container. To try on a real Plasma.
+- Tests of the window: PySide6 6.10 can give back an item of Kirigami as an enumeration named "Icon" when the probe looks at the window several times. `tests/ui/window_probe.py` keeps every item it has seen (`SEEN`), which avoids it.
 - M3c, contrast: on a selected line, white on blue gives 2.5 with Breeze light and 2.4 with Breeze dark. Both colours come from the theme. The test of the contrast leaves them out.
 - `docs/SPEC.md`, "Open questions", still says that draknetcenter, drakuser, drakproxy, drakinvictus and draklocale were not run on a VM: the second run of the acceptance test opened every entry but the firewall. To check in its report, then correct.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.

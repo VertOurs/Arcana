@@ -39,9 +39,3 @@ def add_file(install: Callable[..., Path], tmp_path: Path) -> Callable[[str], Pa
         return file
 
     return add
-
-
-@pytest.fixture
-def settings(tmp_path: Path) -> Path:
-    """Where the choices of the user are kept in a test: never in the real home."""
-    return tmp_path / "config" / "arcana" / "settings.json"

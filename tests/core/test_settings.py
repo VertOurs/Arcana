@@ -23,9 +23,10 @@ def test_without_a_usable_folder_the_file_is_in_the_home(
     assert settings_file(environment) == tmp_path / ".config" / "arcana" / "settings.json"
 
 
-def test_the_tests_never_use_the_real_settings() -> None:
+def test_the_tests_never_use_the_real_settings(settings: Path) -> None:
     """tests/conftest.py gives every test a folder of its own."""
-    assert Path.home() not in settings_file(os.environ).parents
+    assert settings_file(os.environ) == settings
+    assert Path.home() not in settings.parents
 
 
 def test_keeps_and_forgets_a_choice(settings: Path) -> None:

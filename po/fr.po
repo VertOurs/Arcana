@@ -31,7 +31,9 @@ msgstr "Arcana n’a pas pu lire sa liste d’outils :"
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "Your choice could not be saved. Reason given by the system: {reason}"
-msgstr "Votre choix n’a pas pu être enregistré. Raison donnée par le système : {reason}"
+msgstr ""
+"Votre choix n’a pas pu être enregistré. Raison donnée par le système : "
+"{reason}"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
@@ -90,9 +92,17 @@ msgstr ""
 msgid "Cause given by Qt: {cause}"
 msgstr "Cause donnée par Qt : {cause}"
 
+#: src/arcana/ui/qml/EntryDelegate.qml
+msgid "Choose another tool"
+msgstr "Choisir un autre outil"
+
 #: src/arcana/ui/qml/Main.qml
 msgid "Control Center"
 msgstr "Centre de contrôle"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Back to the default choice"
+msgstr "Revenir au choix par défaut"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Search"

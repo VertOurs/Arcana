@@ -67,6 +67,30 @@ Kirigami.ApplicationWindow {
         return category ? backend.entries(category.id) : [];
     }
 
+    // Open the menu of the tools of a line of the list, at a place of one of its items.
+    function showToolMenu(index: int, from: Item, x: real, y: real): void {
+        const entry = entryList.model[index];
+        // The line that the menu speaks about is the current one.
+        entryList.currentIndex = index;
+        toolMenu.line = index;
+        // Emptied first: the menu is made again, even for the same entry.
+        toolMenu.entry = null;
+        toolMenu.entry = entry;
+        // The arrows start from the top, not from the line of the last time.
+        toolMenu.currentIndex = -1;
+        toolMenu.popup(from, x, y);
+    }
+
+    // Keep the tool that the user prefers for an entry. An empty command: the default one.
+    function preferTool(entry: string, command: string): void {
+        message.visible = false;
+        const problem = backend.prefer(entry, command);
+        if (problem) {
+            showMessage(problem, "");
+        }
+        refresh();
+    }
+
     function showMessage(text: string, entry: string): void {
         missingEntry = entry;
         message.text = text;
@@ -107,6 +131,50 @@ Kirigami.ApplicationWindow {
 
         function onToolEnded(): void {
             root.refresh();
+        }
+    }
+
+    // One menu for the whole list: the list destroys its lines when it is read again, and a menu
+    // kept in a line would go away with it.
+    QQC2.Menu {
+        id: toolMenu
+
+        // The entry whose tools the menu shows, and its line in the list.
+        property var entry: null
+        property int line: 0
+
+        objectName: "toolMenu"
+
+        Instantiator {
+            model: toolMenu.entry ? toolMenu.entry.choices : []
+
+            delegate: QQC2.MenuItem {
+                required property var modelData
+
+                text: modelData.name
+                checkable: true
+                // A round mark: one tool at a time.
+                autoExclusive: true
+                checked: modelData.current
+                onTriggered: root.preferTool(toolMenu.entry.id, modelData.command)
+            }
+
+            onObjectAdded: (index, object) => toolMenu.insertItem(index, object as QQC2.MenuItem)
+            onObjectRemoved: (index, object) => toolMenu.removeItem(object as QQC2.MenuItem)
+        }
+
+        QQC2.MenuSeparator {}
+
+        QQC2.MenuItem {
+            text: qsTr("Back to the default choice")
+            enabled: toolMenu.entry !== null && toolMenu.entry.has_choice
+            onTriggered: root.preferTool(toolMenu.entry.id, "")
+        }
+
+        // The keyboard goes back to the list, on the line of the menu.
+        onClosed: {
+            entryList.currentIndex = line;
+            entryList.forceActiveFocus();
         }
     }
 
@@ -248,16 +316,26 @@ Kirigami.ApplicationWindow {
                             searchField.forceActiveFocus();
                         }
                     }
+                    // The two usual ways to a context menu with the keyboard.
+                    Keys.onMenuPressed: (currentItem as EntryDelegate)?.openMenu()
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier) {
+                            (currentItem as EntryDelegate)?.openMenu();
+                            event.accepted = true;
+                        }
+                    }
 
                     delegate: EntryDelegate {
                         required property int index
 
                         width: ListView.view.width
-                        highlighted: ListView.isCurrentItem && (entryList.activeFocus || root.searching)
+                        // While the menu is open, the list has no keyboard: its line must still show.
+                        highlighted: ListView.isCurrentItem && (entryList.activeFocus || root.searching || toolMenu.visible)
                         onClicked: {
                             entryList.currentIndex = index;
                             root.openEntry(modelData);
                         }
+                        onMenuRequested: (from, x, y) => root.showToolMenu(index, from, x, y)
                     }
 
                     Kirigami.PlaceholderMessage {

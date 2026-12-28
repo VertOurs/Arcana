@@ -78,8 +78,16 @@ msgstr ""
 msgid "Cause given by Qt: {cause}"
 msgstr ""
 
+#: src/arcana/ui/qml/EntryDelegate.qml
+msgid "Choose another tool"
+msgstr ""
+
 #: src/arcana/ui/qml/Main.qml
 msgid "Control Center"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Back to the default choice"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
