@@ -492,8 +492,8 @@ msgstr "Voir les périphériques de cet ordinateur et les régler."
 #. The keywords of the entry "hardware": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "device;driver;graphics card;sound card;peripheral;harddrake"
-msgstr "pilote;carte graphique;carte son;composant;harddrake"
+msgid "device;driver;graphics card;sound card;peripheral;nvidia;harddrake"
+msgstr "pilote;carte graphique;carte son;composant;nvidia;harddrake"
 
 #. The name of the entry "disks"
 #: src/arcana/data/catalog.toml

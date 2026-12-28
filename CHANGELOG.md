@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The word "nvidia" finds "Hardware", which leads to the settings of the graphics card. Before, the search found nothing.
 - Search puts the entries whose name matches first: "services" then Enter opens the services, not the firewall.
 - A page of System Settings whose module is missing counts as not installed, with the package of the module. Before, System Settings opened on its first page.
 - On Plasma, closing the password window no longer shows an error message.

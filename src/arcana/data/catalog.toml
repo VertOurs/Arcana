@@ -604,7 +604,7 @@ id = "hardware"
 category = "hardware"
 name = "Hardware"
 description = "See the devices of this computer and set them up."
-keywords = "device;driver;graphics card;sound card;peripheral;harddrake"
+keywords = "device;driver;graphics card;sound card;peripheral;nvidia;harddrake"
 icon = "computer"
 
 # The command is in drakxtools, its pictures are in harddrake-ui, which brings drakxtools.

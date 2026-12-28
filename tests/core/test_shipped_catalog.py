@@ -447,6 +447,8 @@ def test_a_name_comes_before_a_description(
         *((language, "diskdrake", "disks") for language in ("en", "fr", "eo")),
         *((language, "drakfont", "fonts") for language in ("en", "fr", "eo")),
         *((language, "drakxservices", "services") for language in ("en", "fr", "eo")),
+        # HardDrake leads to the settings of the graphics card.
+        *((language, "nvidia", "hardware") for language in ("en", "fr", "eo")),
     ],
 )
 def test_finds_with_everyday_words(

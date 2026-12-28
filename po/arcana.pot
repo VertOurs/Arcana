@@ -466,7 +466,7 @@ msgstr ""
 #. The keywords of the entry "hardware": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "device;driver;graphics card;sound card;peripheral;harddrake"
+msgid "device;driver;graphics card;sound card;peripheral;nvidia;harddrake"
 msgstr ""
 
 #. The name of the entry "disks"

@@ -89,7 +89,7 @@ Keywords, added in M2. Nobody sees them, the search uses them. Each language has
 | Language and region | translation;country;locale;currency;localedrake;draklocale | traduction;pays;locale;monnaie;localedrake;draklocale | traduko;lando;lokaĵaro;valuto;localedrake;draklocale |
 | Fonts | typeface;lettering;ttf;otf;drakfont | typographie;écriture;fontes;ttf;otf;drakfont | litertipo;presliteroj;ttf;otf;drakfont |
 | Login screen | automatic login;autologin;display manager;sddm;drakedm;drakautologin | connexion automatique;autologin;gestionnaire de connexion;sddm;drakedm;drakautologin | aŭtomata ensaluto;ensalutilo;sddm;drakedm;drakautologin |
-| Hardware | device;driver;graphics card;sound card;peripheral;harddrake | pilote;carte graphique;carte son;composant;harddrake | pelilo;grafika karto;sonkarto;ekipaĵo;harddrake |
+| Hardware | device;driver;graphics card;sound card;peripheral;nvidia;harddrake | pilote;carte graphique;carte son;composant;nvidia;harddrake | pelilo;grafika karto;sonkarto;ekipaĵo;nvidia;harddrake |
 | Disks and partitions | hard drive;ssd;usb stick;format;mount;partitioning;diskdrake | disque dur;ssd;clé usb;formater;monter;partitionner;partitionnement;diskdrake | fiksita disko;ssd;usb-memoro;formati;surmeti;dispartigi;diskdrake |
 | Printers | print;printing;cups;ink;paper;printerdrake | imprimer;impression;cups;encre;papier;printerdrake | presi;presado;presilo;cups;inko;papero;printerdrake |
 | Scanner | scan;digitize;sane;airscan;scannerdrake | scanneur;scan;numérisation;photocopie;sane;airscan;scannerdrake | skanado;ciferecigi;sane;airscan;scannerdrake |
@@ -186,7 +186,7 @@ Branch `milestone/m3b-other-tool` (VertOurs, 2026-12-28). Goal: point 5 of M3, a
 - [x] C. Keep the choice (`core/settings.py`, `core/control_center.py`; file `settings.json`, damaged file, refused writing, `tests/core/`).
 - [x] D. The button and the menu (`Main.qml`, `EntryDelegate.qml`, `ui/backend.py`; mouse, keyboard, smallest window, `tests/ui/test_window.py`).
 - [x] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
-- [ ] F. The word "nvidia" finds "Hardware" (`catalog.toml`, `po/`, `tests/core/test_shipped_catalog.py`).
+- [x] F. The word "nvidia" finds "Hardware" (`catalog.toml`, `po/`, `tests/core/test_shipped_catalog.py`).
 - [ ] G. Scenario `other-tool` of the acceptance test (`scripts/acceptance/`, `tests/ui/test_scenarios.py`, `tests/acceptance/`).
 - [ ] H. Look at the window in every state, take the pictures of `docs/screenshots/` again, ADR 0009, `SPEC.md`, `ARCHITECTURE.md`.
 

@@ -482,8 +482,8 @@ msgstr "Vidi la aparatojn de ĉi tiu komputilo kaj agordi ilin."
 #. The keywords of the entry "hardware": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "device;driver;graphics card;sound card;peripheral;harddrake"
-msgstr "pelilo;grafika karto;sonkarto;ekipaĵo;harddrake"
+msgid "device;driver;graphics card;sound card;peripheral;nvidia;harddrake"
+msgstr "pelilo;grafika karto;sonkarto;ekipaĵo;nvidia;harddrake"
 
 #. The name of the entry "disks"
 #: src/arcana/data/catalog.toml
