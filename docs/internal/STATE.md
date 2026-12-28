@@ -4,21 +4,25 @@ Updated: 2026-12-26
 
 ## Now
 
-Milestone M2, branch `milestone/m2-catalog` (VertOurs, 2026-12-25). The acceptance test ran for the first time in the virtual machine on 2026-12-25, on commit 34b89ee: nine scenarios, ten minutes, the VM powered off at the end. What it confirmed and found: `scripts/acceptance/README.md`, "After the first run".
+Milestone M3a, the look of the window, branch `milestone/m3a-look`. M2 is merged (pull request 3, `5173f59`, 2026-12-26).
 
-The same day, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
+The acceptance test ran twice on every scenario (2026-12-25 on 34b89ee, 2026-12-26 on dd20f79), and once more on 2026-12-26 on `install-button` alone, commit 4861c42: sixteen checks, all good. What each run confirmed and found: `scripts/acceptance/README.md`. One defect is left, the firewall: it comes from Mageia.
 
-Second run on 2026-12-26, on commit dd20f79, the first one with M2: ten scenarios, twenty-four minutes. Two KO: the firewall (defect of Mageia, expected) and `install-button` (defect of the scenario, corrected since, to play again). Details: same file, "After the second run".
+On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
-## M2 review
+## M3a review
 
-For VertOurs. Only what no automatic test checks, with the reason. The rest is in the tests of the window, the tests with real tools and the acceptance test.
+For VertOurs. Only what no automatic test checks. The tests already measure, in a container, the contrast of every text in Breeze light and dark, the texts at 540 x 360 (French and Esperanto, scales 1 and 2) and the names of the icons in Breeze.
 
-- [ ] Play again the only scenario that was corrected: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/m2-catalog install-button`. What the run of 2026-12-26 confirmed: `scripts/acceptance/README.md`, "After the second run". Not seen in the VM yet: "Ok" in dnfdragora, the password, the installation, and the entry that is then up to date.
+- [ ] Look at the two pictures of the window, `docs/screenshots/arcana.png` and `docs/screenshots/arcana-dark.png`: is it clearer, do the icons say the right thing?
+- [ ] See the new look on a real Plasma (**not run on a VM yet**), with the pictures of the report: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/m3a-look start-light start-dark missing-tools esperanto keyboard install-button`.
+
+From M2, not done yet:
+
 - [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it applies nothing.
 - [ ] Read the texts below again: a test knows that a translation exists, not that it is right.
 
-Later, in M3: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance test runs on Plasma only; their tools were opened one by one in a container, `docs/INVENTORY.md`, "Entries added in M2"), and a real screen reader (the tests read what a screen reader receives, nobody has listened to it).
+Later, in M3c: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance test runs on Plasma only; their tools were opened one by one in a container, `docs/INVENTORY.md`, "Entries added in M2"), and a real screen reader (the tests read what a screen reader receives, nobody has listened to it).
 
 ### Texts to read again
 
@@ -172,19 +176,18 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 - M0 (merged, pull request 9 of `ccm`): verified dependencies, minimal window, root refused, translations, checks, git hook, two CI jobs, RPM built and proven alone on a bare Mageia 10, documentation.
 - M1 (merged, pull request 10 of `ccm`): catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
 - Defects of M1, tests with real tools and acceptance test in the virtual machine (merged, pull request 2, 2026-12-25).
-- New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-25 for M2).
+- M2 (merged, pull request 3, 2026-12-26): twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0.
+- New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-26 for M3a, with `arcana-dark.png`).
 
 ## Current task plan
 
-Branch `milestone/m2-catalog` (VertOurs, 2026-12-25). Goal: every entry decided in `docs/INVENTORY.md`, each with a tool that really opens, and a button that installs a missing tool. Version 0.3.0. One commit for each task, in this order; a part is delivered finished or not at all.
+Branch `milestone/m3a-look` (VertOurs, 2026-12-26). Goal: the same window, clearer: same entries, same way with the keyboard. Version 0.4.0. One commit for each task; each one brings its test.
 
-- [x] A. What the first run taught: classes of the windows, Esperanto really installed and really checked, cause of the firewall in the report (`scripts/acceptance/`, `tests/acceptance/`, `tests/ui/test_scenarios.py`).
-- [x] B. A tool that is there but cannot be used: field `needs` of the catalog, network without NetworkManager (`core/catalog.py`, `core/selection.py`; `tests/core/`, `tests/ui/`).
-- [x] C. Search with everyday words: translated keywords (`core/control_center.py`, `scripts/translations.py`, `po/`; `tests/core/`).
-- [x] D. Button "Install": Emporium, otherwise dnfdragora (`core/selection.py`, `core/control_center.py`, `ui/backend.py`, `Main.qml`, catalog; `tests/core/`, `tests/ui/`).
-- [x] E. The entries of `docs/INVENTORY.md`, checked on six desktops (`catalog.toml`, `core/selection.py`, `core/control_center.py`, `po/`, `windows.toml`; `tests/core/test_shipped_catalog.py`, `tests/ui/`).
-- [x] F. The acceptance test follows the catalog, with a scenario for the button "Install", and the CI opens the fourteen pages of System Settings (`scripts/acceptance/`, `packaging/ci/mageia-packages.txt`; `tests/ui/`, `tests/acceptance/`).
-- [x] G. What the second run taught: the question of dnfdragora, not its main window; a fake dnfdragora as the real one; two classes of windows (`scripts/acceptance/`; `tests/ui/`). The scenario is still to be played in the VM.
+- [x] A. Bring the documents up to date after the merge of M2 (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
+- [x] B. "Not installed" becomes a readable label (`EntryDelegate.qml`; contrast of every text in Breeze light and dark, `tests/ui/`).
+- [x] C. Layout: no banner, spacing of the KDE guidelines, nothing cut at the smallest size (`Main.qml`, `EntryDelegate.qml`; texts inside their line at 540 x 360, scale 1 and 2, `tests/ui/`).
+- [x] D. Icons: symbolic for the categories, in colour for the entries (`catalog.toml`; every icon exists in Breeze, `tests/ui/`).
+- [x] E. Look at the window in every state, correct it, take the pictures of `docs/screenshots/` again.
 
 ## Blockers
 
@@ -205,8 +208,11 @@ None.
 ## Notes for later
 
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
-- M3: every icon of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (file lists of the packages, 2026-12-25), except `weather-clear-night` in Mint-Y. The generic icon used otherwise is `preferences-system`.
-- M3: with the light theme, the orange text "Not installed" is hard to read. Measured contrast: 2.5; the accessibility threshold is 4.5.
+- Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then. Five of the six symbolic names of the categories are not in Mint-Y itself: it inherits them from Adwaita, or shows its own icon in colour.
+- Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).
+- M3c, icons: in a container, with the icon themes of the other desktops but without their settings, the symbolic icons keep the grey of their files. They are pale in MATE and Mint-Y, and dark on the blue of a selected line. To look at on the real desktops.
+- M3c, contrast: on a selected line, white on blue gives 2.5 with Breeze light and 2.4 with Breeze dark. Both colours come from the theme. The test of the contrast leaves them out.
+- `docs/SPEC.md`, "Open questions", still says that draknetcenter, drakuser, drakproxy, drakinvictus and draklocale were not run on a VM: the second run of the acceptance test opened every entry but the firewall. To check in its report, then correct.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 
 ## Proposals for protected or locked files

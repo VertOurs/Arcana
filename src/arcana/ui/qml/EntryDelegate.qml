@@ -14,6 +14,8 @@ QQC2.ItemDelegate {
     readonly property color textColor: selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
 
     text: modelData.name
+    // The same distances as in the list of the categories (Main.qml).
+    padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
     // The list takes the focus of the Tab key, not each of its entries.
     focusPolicy: Qt.ClickFocus
     Accessible.description: [modelData.description, modelData.notice].join(" ")
@@ -48,13 +50,23 @@ QQC2.ItemDelegate {
                 wrapMode: Text.Wrap
             }
 
+            // A label with its own background: readable on every theme, and on the selected line too.
             QQC2.Label {
                 Layout.fillWidth: true
+                // As wide as its text, and never wider than the line: then the text wraps.
+                Layout.maximumWidth: implicitWidth
+                Layout.topMargin: Kirigami.Units.smallSpacing
                 visible: text !== ""
                 text: delegate.modelData.notice
-                color: delegate.selected ? delegate.textColor : Kirigami.Theme.neutralTextColor
                 font: Kirigami.Theme.smallFont
                 wrapMode: Text.Wrap
+                leftPadding: Kirigami.Units.smallSpacing
+                rightPadding: Kirigami.Units.smallSpacing
+
+                background: Rectangle {
+                    color: Kirigami.Theme.neutralBackgroundColor
+                    radius: Kirigami.Units.cornerRadius
+                }
             }
         }
     }

@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - "Software sources" opens the page "Sources" of Emporium when it is installed.
 - "Network connections" opens the network center of Mageia when NetworkManager does not run. The other settings are empty in that case.
 - "Disks and partitions" opens KDE Partition Manager on Plasma and GNOME Disks on GNOME, GParted elsewhere.
+- The window no longer repeats its title above the search field. Two entries are easier to tell apart, and nothing is cut in the smallest window.
+- The categories have icons in one colour, the entries icons in colour when the theme has a good one. "Proxy" and "Network folders" no longer share the same picture.
 
 ### Fixed
 
@@ -31,3 +33,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On Plasma, closing the password window no longer shows an error message.
 - On Plasma, the window opens without the package `kguiaddons`, and the terminal no longer fills with "Binding loop" warnings.
 - When the window cannot open, the message gives the cause found by Qt.
+- "Not installed" is easy to read with every theme, also on the selected line. Before, it was pale orange on light grey.

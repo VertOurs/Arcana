@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -83,7 +83,7 @@ Added since the first run:
 
 - The scenario `tools` tries the twenty-eight entries of the catalog.
 - "Old kernels" opens a terminal, where the tool asks for the password. The scenario closes that password window: with the password, the tool would wait for an answer about the kernels.
-- The scenario `install-button` removes the tools for the disks and for the cleaning, then uses the button "Install". Disks: Emporium must show the page of KDE Partition Manager (a person looks at the picture, taken after thirty seconds, because packagekit may be slow at its first start). Cleaning: dnfdragora asks its question, Escape cancels it, and Arcana must say nothing; then the button again, `Tab Tab Space` presses "Ok", the password is typed, and `rpm -q bleachbit` must agree (this last part, from "Ok" on: **not run on a VM yet**).
+- The scenario `install-button` removes the tools for the disks and for the cleaning, then uses the button "Install". Disks: Emporium must show the page of KDE Partition Manager (a person looks at the picture, taken after thirty seconds, because packagekit may be slow at its first start). Cleaning: dnfdragora asks its question, Escape cancels it, and Arcana must say nothing; then the button again, `Tab Tab Space` presses "Ok", the password is typed, and `rpm -q bleachbit` must agree.
 - The keys of dnfdragora were tried with real keys on the real dnfdragora 2.99.7 with Qt, in a container (Xvfb, as root, in English and in French, 2026-12-25). Not seen there: the password window of an ordinary user, and Emporium.
 
 ## After the second run
@@ -96,14 +96,16 @@ Confirmed in the VM on 2026-12-26 (commit dd20f79, Plasma, NetworkManager not in
 - the button "Install" shows the page of KDE Partition Manager in Emporium, with "Installer à partir de Mageia" (install from Mageia). Flathub is off in this VM: nothing is proved with Flathub on;
 - dnfdragora shows its question to an ordinary user without a password, and closing it leaves no message in Arcana.
 
-Found by this run, and changed since (**not run on a VM yet**):
+Found by this run, and changed since (the keys were seen again in the third run, all good):
 
 - `install-button` was KO, a defect of the scenario. While dnfdragora asks its question, its two windows have the title "Transaction result": the main one, behind, and the question. The scenario gave the keyboard to the first one, and the keys did nothing. It now takes the last one, the front one (`Desktop.windows()`). Tried on the real dnfdragora 2.99.7 with Qt, as root, in a KWin without a screen, in a container: with the last window, Escape closes the question, and `Tab Tab Space` presses "Ok" and installs the package.
 - When the question stays open, the scenario takes the picture and goes on. It waited nine minutes for a package that could not come.
 
-Not seen in the VM yet: the button "Ok" of dnfdragora, the password window that follows, the installation, and the entry of Arcana that is then up to date.
-
 Trap: without systemd (no `/run/systemd/system`, as in a container), dnfdragora has no box "Offline", and `Tab Tab` stops on "Cancel" instead of "Ok".
+
+## After the third run
+
+The scenario `install-button` alone, in the VM, on 2026-12-26 (commit 4861c42): sixteen checks, all good. dnfdragora installed BleachBit, with its button "Ok" and the password window.
 
 After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 

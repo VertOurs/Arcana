@@ -36,6 +36,11 @@ def test_desktop_names_are_known(entry: Entry) -> None:
     assert {name for tool in entry.alternatives for name in tool.desktops} <= DESKTOPS
 
 
+def test_the_categories_have_one_colour_and_the_entries_several() -> None:
+    assert all(category.icon.endswith("-symbolic") for category in CATALOG.categories)
+    assert not any(entry.icon.endswith("-symbolic") for entry in CATALOG.entries)
+
+
 # What each entry opens on each desktop when everything is installed and NetworkManager runs. None: the
 # desktop has no such setting, the entry is not shown. "*": the same everywhere.
 OPENS: dict[str, dict[str, str | None]] = {

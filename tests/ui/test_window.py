@@ -19,6 +19,7 @@ import pytest
 from PySide6.QtCore import QLibraryInfo
 
 from arcana.core.catalog import load_catalog
+from arcana.core.i18n import load_translations
 from arcana.ui.application import MAIN_QML
 
 CATALOG = load_catalog()
@@ -33,6 +34,8 @@ HARMLESS = {
     # KColorScheme of KDE: a new account has chosen no colours yet.
     'Could not find color scheme "Breeze" falling back to BreezeLight',
 }
+# The least contrast of a small text with what is behind it (WCAG 2.2, 1.4.3).
+READABLE = 4.5
 
 
 @pytest.fixture
@@ -47,6 +50,17 @@ def plasma(
     if os.environ.get("ARCANA_REQUIRE_KIRIGAMI") and qml_module("org.kde.guiaddons"):
         pytest.fail("kguiaddons is installed: it hides the error that the Breeze style gives without it")
     return {"QT_QPA_PLATFORMTHEME": "kde", "XDG_CURRENT_DESKTOP": "KDE"}
+
+
+def with_theme(plasma: dict[str, str], home: Path, theme: str) -> dict[str, str]:
+    """What Plasma changes, for a user who chose the colours and the icons of Breeze, "Light" or "Dark"."""
+    colors = Path(f"/usr/share/color-schemes/Breeze{theme}.colors").read_text(encoding="utf-8")
+    icons = "breeze-dark" if theme == "Dark" else "breeze"
+    chosen = f"[General]\nColorScheme=Breeze{theme}\n[Icons]\nTheme={icons}\n"
+    settings = home / ".config"
+    settings.mkdir(parents=True)
+    settings.joinpath("kdeglobals").write_text(chosen + colors, encoding="utf-8")
+    return plasma | {"HOME": str(home), "XDG_CONFIG_HOME": str(settings), "QT_QUICK_BACKEND": "software"}
 
 
 @pytest.fixture
@@ -84,6 +98,21 @@ def starts(started: Path) -> int:
 def lines(state: dict[str, object], name: str) -> list[dict[str, object]]:
     """The lines of a list, "categories" or "tools"."""
     return cast(list[dict[str, object]], state[name])
+
+
+def luminance(color: str) -> float:
+    """How bright a colour is, from 0 to 1, by the formula of WCAG 2.2."""
+    parts = [int(color[place : place + 2], 16) / 255 for place in (1, 3, 5)]
+    red, green, blue = (
+        part / 12.92 if part <= 0.04045 else ((part + 0.055) / 1.055) ** 2.4 for part in parts
+    )
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(color: str, behind: str) -> float:
+    """The contrast of two colours, from 1 to 21, by the formula of WCAG 2.2."""
+    dark, light = sorted((luminance(color), luminance(behind)))
+    return (light + 0.05) / (dark + 0.05)
 
 
 def assert_selected(state: dict[str, object], name: str, *numbers: int) -> None:
@@ -141,6 +170,8 @@ def test_opens_with_the_cursor_in_the_search_field(
     (state,) = states(locale_dir, tools, language)
     expected = {
         "title": title,
+        # The window manager shows the title: the window itself does not repeat it.
+        "title_shown_again": False,
         "style": "org.kde.desktop",
         "focus": "searchField",
         "search": "",
@@ -236,6 +267,22 @@ def test_shows_every_category(locale_dir: Path, tools: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize("theme", ["breeze", "breeze-dark"])
+def test_every_icon_is_in_breeze(require: Callable[[bool, str], None], theme: str) -> None:
+    folder = Path("/usr/share/icons") / theme
+    require(folder.is_dir(), "test of the icons: breeze-icons is not installed")
+    files = {file.stem: file.resolve() for file in sorted(folder.glob("*/*/*.svg"))}
+    # The exact names: Breeze replaces a missing "-symbolic" by the icon in colour.
+    assert {item.icon for item in CATALOG.categories} | {item.icon for item in CATALOG.entries} <= set(files)
+    # Two names can be the same picture: no line may look like another one of its list.
+    files |= {file.stem: file.resolve() for file in folder.glob("*/32/*.svg")}
+    lists = [[item.icon for item in CATALOG.categories]]
+    lists += [
+        [item.icon for item in CATALOG.entries if item.category == name.id] for name in CATALOG.categories
+    ]
+    assert [icons for icons in lists if len({files[icon] for icon in icons}) < len(icons)] == []
+
+
 @pytest.mark.usefixtures("kirigami")
 def test_shows_what_an_entry_is(locale_dir: Path, tools: Path) -> None:
     add_tool(tools, "drakrpm-editmedia", "exit 0")
@@ -268,6 +315,52 @@ def test_the_selected_lines_can_be_seen(locale_dir: Path, tools: Path) -> None:
     for state, (categories, entries) in zip(found, expected, strict=True):
         assert_selected(state, "categories", *categories)
         assert_selected(state, "tools", *entries)
+
+
+@pytest.mark.parametrize("theme", ["Light", "Dark"])
+def test_every_text_can_be_read(
+    locale_dir: Path, tools: Path, tmp_path: Path, plasma: dict[str, str], theme: str
+) -> None:
+    # One tool is installed. "Not installed" shows in all the other entries.
+    add_tool(tools, "systemdgenie", "exit 0")
+    # In each category, the first entry is selected too: its notice must stay readable.
+    names = [category.name for category in CATALOG.categories]
+    steps = [step for name in names for step in (f"click:{name}", "measure", "Right", "measure")]
+    variables = with_theme(plasma, tmp_path / "home", theme)
+    found = states(locale_dir, tools, "en", *steps, variables=variables)[2::2]
+    unreadable = []
+    entries = set()
+    for state in found:
+        for line in lines(state, "categories") + lines(state, "tools"):
+            texts, drawn = cast(list[str], line["texts"]), cast(list[tuple[str, str]], line["drawn"])
+            entries.add(texts[0])
+            for number, (text, (color, behind)) in enumerate(zip(texts, drawn, strict=True)):
+                # White on blue, the two colours of a selected line, is a choice of the theme.
+                if line["selected"] and number < 2:
+                    continue
+                if not line["selected"]:
+                    assert (luminance(behind) < 0.2) is (theme == "Dark"), f"{text}: {behind}"
+                if contrast(color, behind) < READABLE:
+                    unreadable.append((text, color, behind, round(contrast(color, behind), 2)))
+    assert not unreadable
+    # All of them were looked at.
+    assert entries >= {entry.name for entry in CATALOG.entries}
+
+
+@pytest.mark.parametrize("scale", ["1", "2"])
+@pytest.mark.parametrize("language", ["fr", "eo"])
+def test_no_text_is_cut_in_the_smallest_window(
+    locale_dir: Path, tools: Path, plasma: dict[str, str], language: str, scale: str
+) -> None:
+    names = [load_translations(locale_dir, [language]).gettext(item.name) for item in CATALOG.categories]
+    steps = ["smallest", *(f"click:{name}" for name in names)]
+    # No tool is installed: every line has its longest form.
+    found = states(locale_dir, tools, language, *steps, variables=plasma | {"QT_SCALE_FACTOR": scale})[2:]
+    assert [state["size"] for state in found] == [[540, 360]] * len(names)
+    every_line = [line for state in found for line in lines(state, "categories") + lines(state, "tools")]
+    assert [text for line in every_line for text in cast(list[str], line["cut"])] == []
+    # All of them were looked at: each category once per state, and each entry once.
+    assert len(every_line) == len(names) ** 2 + len(CATALOG.entries)
 
 
 @pytest.mark.usefixtures("kirigami")

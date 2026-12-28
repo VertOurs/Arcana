@@ -32,9 +32,10 @@ The search (`core/search.py`) compares the translated names, keywords and descri
 ## Rules for QML files
 
 - Colours, spacing and icons come from the theme: `Kirigami.Theme`, `Kirigami.Units`, icon names. No fixed colour, no image.
+- A category has a symbolic icon (22 pixels), an entry an icon in colour (32 pixels): the names are in the catalog. Breeze does not have a symbolic version of every icon.
 - Every visible text goes through `qsTr()` (ADR 0006).
 - Python objects are given to QML as `required property var`, not as context properties: qmllint can then check the files.
-- `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets.
+- `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets. Its steps `smallest` and `measure` look for texts that are cut and give the colours really drawn, for the contrast.
 
 ## Files
 

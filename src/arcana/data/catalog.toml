@@ -13,6 +13,10 @@
 # "appstream": the name of the tool for Emporium. Only for a tool that is not on Flathub: Emporium
 # could install that version, which adds no command (ADR 0009, "Missing tool").
 
+# "icon": a name that exists in the icon themes of every desktop, Breeze first. One colour and
+# "-symbolic" for a category (22 pixels), in colour for an entry (32 pixels), as KDE asks:
+# https://develop.kde.org/hig/icons
+
 # What installs a missing tool: the first one that is installed and knows the tool.
 
 [[installer]]
@@ -26,32 +30,32 @@ command = ["dnfdragora", "--install", "{package}"]
 [[category]]
 id = "software"
 name = "Software"
-icon = "package-x-generic"
+icon = "folder-download-symbolic"
 
 [[category]]
 id = "network"
 name = "Network and security"
-icon = "network-wired"
+icon = "network-wired-symbolic"
 
 [[category]]
 id = "screen"
 name = "Screen, keyboard and mouse"
-icon = "video-display"
+icon = "input-keyboard-symbolic"
 
 [[category]]
 id = "system"
 name = "System"
-icon = "preferences-system"
+icon = "preferences-system-symbolic"
 
 [[category]]
 id = "hardware"
 name = "Hardware and disks"
-icon = "preferences-desktop-peripherals"
+icon = "drive-harddisk-symbolic"
 
 [[category]]
 id = "maintenance"
 name = "Maintenance"
-icon = "applications-utilities"
+icon = "applications-utilities-symbolic"
 
 # Software
 
@@ -209,7 +213,7 @@ category = "network"
 name = "Network folders"
 description = "Open the files that other computers share."
 keywords = "share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare"
-icon = "network-workgroup"
+icon = "system-file-manager"
 
 [[entry.alternative]]
 tool = "Dolphin"
@@ -582,7 +586,7 @@ category = "system"
 name = "Login screen"
 description = "Choose its look, or open the session without a password when the computer starts."
 keywords = "automatic login;autologin;display manager;sddm;drakedm;drakautologin"
-icon = "system-lock-screen"
+icon = "preferences-desktop-screensaver"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -761,7 +765,7 @@ category = "maintenance"
 name = "System logs"
 description = "Read what the system noted, to understand a problem."
 keywords = "journal;log;error;crash;syslog;logdrake"
-icon = "text-x-generic"
+icon = "x-office-document"
 
 [[entry.alternative]]
 tool = "GNOME Logs"
