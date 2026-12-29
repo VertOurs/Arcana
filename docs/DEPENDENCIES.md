@@ -30,6 +30,28 @@ Recommended (`Recommends`), so that dnf installs it when it can, and Arcana work
 
 dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file names neither: dnfdragora-qt supplements dnfdragora as soon as Qt 6 is installed, and Arcana needs Qt 6. On a bare Mageia 10, `dnf --assumeno install` of our RPM chooses dnfdragora-qt (checked on 2026-12-25). Emporium is not in the Mageia repositories, so the spec file does not name it.
 
+### What dnf adds, and what it leaves
+
+Measured on 2026-12-29 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the RPM 0.8.0 and the command of the README (`dnf install ./arcana-*.noarch.rpm`). Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. Arcana itself counts for one package and 227 KiB.
+
+| System before | Its packages | Added by default, with the recommended packages | Added without them (`--setopt=install_weak_deps=False`) |
+|---|---|---|---|
+| Plasma alone (`task-plasma-minimal`) | 1290 | 36 packages, 11 MiB to download, 57 MiB on the disk | 10 packages, 6 MiB, 32 MiB |
+| GNOME alone (`task-gnome-minimal`) | 959 | 150 packages, 108 MiB, 342 MiB | 135 packages, 64 MiB, 278 MiB |
+| Xfce alone (`task-xfce-minimal`) | 712 | 163 packages, 112 MiB, 351 MiB | 138 packages, 61 MiB, 257 MiB |
+| The bare container image | 246 | 442 packages, 1 GiB on the disk | not measured |
+
+Outside Plasma, most of it is Qt 6, PySide6, Kirigami and the Breeze icons, which qqc2-desktop-style requires (27 MiB). The recommended packages are dnfdragora with what it needs, and breeze-common (38 MiB).
+
+The same script proves, at each run:
+
+- the update: with Arcana 0.5.0 installed (built from `main`) and another tool preferred for an entry, `dnf install` of the new RPM replaces the old package, `rpm -V` finds no difference, the new version reads the choice, and the window opens;
+- the removal: after `dnf remove arcana`, none of the files and folders of the package is left, and dnf removes with it the packages that only Arcana needed. Two folders of the user stay: `~/.config/arcana`, with the choices, and `~/.cache/arcana`, where Qt keeps a compiled copy of the window.
+
+After each of these installations, `rpm -V arcana` prints nothing. What rpmlint says of the package: `docs/ARCHITECTURE.md`, "Package".
+
+The CI does not run this script: its workflow is locked, and only VertOurs changes it.
+
 ### Traps
 
 - The Mageia packages of PySide6 do not ask for what they import: `python3-pyside6-qml` works only with `-network`, `python3-pyside6-quick` only with `-opengl`, and nothing pulls `qtdeclarative6`. Without them Arcana does not start, so our spec file asks for them.
@@ -41,6 +63,7 @@ dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file na
 - Qt gives the name of the desktop file to the portal when the application starts, and only once: `setDesktopFileName()` comes before `QApplication`. After it, Qt prints "Could not register app ID".
 - The translations are marked with their language (`%lang(fr)`, by `%find_lang`), as in every package of Mageia. rpm installs only the languages of `%_install_langs`, which the installer of Mageia writes in `/etc/rpm/macros`: on a system installed without French, Arcana has no French, and nothing says so (seen on 2026-12-25 with Esperanto, which Arcana had then). To have them all: `rpm --define '_install_langs all' -U --replacepkgs` with the package.
 - Orca 49.5 does not start without `lib64louis20`, which its package does not ask for (2026-12-29). Only the tests need it. Orca writes its record (`--debug-file`) by blocks of 8 KB: `scripts/acceptance/screen_reader.py` gives it a terminal, where each line comes at once.
+- The Mageia packages of PySide6 have their type stubs (`.pyi`) without the file `py.typed`, so mypy does not read them and `scripts/check.sh` failed on Mageia 10, at the step of the types (seen on 2026-12-29 in a container, PySide6 6.10.0-2; shiboken6 has the file). `scripts/dev-setup.sh` links these stubs in `.venv` as a stub-only package (PEP 561). The CI did not see it: its job `check` takes PySide6 from PyPI, and its job `mageia` does not run mypy.
 - In the container, QML errors are printed only with `QT_FORCE_STDERR_LOGGING=1`.
 - The container image has the `locales` package without its files. The CI scripts reinstall it.
 

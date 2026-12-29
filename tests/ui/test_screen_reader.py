@@ -36,7 +36,7 @@ label.show()
 app.exec()
 """
 SOURCES = "Sources de logiciels."
-MENU_KEY = "Choisir d’où viennent les logiciels et les mises à jour. Touche Menu : autres outils."
+MENU_KEY = "Choisir d’où viennent les logiciels et les mises à jour. Touche Menu\u00a0: autres outils."
 BACK = "Revenir au choix par défaut."
 
 
@@ -98,10 +98,10 @@ def test_says_that_a_tool_is_missing(arcana: Arcana, orca: Orca) -> None:
     orca.hears(
         "Installer et supprimer des logiciels.",
         "Trouver, ajouter et supprimer des applications.",
-        "Pas installé (paquet Mageia : rpmdrake)",
+        "Pas installé (paquet Mageia\u00a0: rpmdrake)",
     )
     arcana.press("Return")
-    orca.hears("rpmdrake n’est pas installé. Le paquet Mageia à installer est : rpmdrake")
+    orca.hears("rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake")
 
 
 @pytest.mark.parametrize(
@@ -110,7 +110,7 @@ def test_says_that_a_tool_is_missing(arcana: Arcana, orca: Orca) -> None:
         (
             3,
             "drakboot s’est arrêté sur une erreur (code 3). "
-            "Pour voir les détails, lancez cette commande dans un terminal : drakboot",
+            "Pour voir les détails, lancez cette commande dans un terminal\u00a0: drakboot",
         ),
         (126, "drakboot n’a pas été ouvert."),
     ],
@@ -121,7 +121,7 @@ def test_says_that_a_tool_opens_and_how_it_ends(
     desktop.add_command("drakboot", f"exit {status}")
     arcana.press("type:amorçage")
     arcana.press("Return")
-    orca.hears("Ouverture de drakboot…", sentence)
+    orca.hears("Ouverture\u00a0: drakboot…", sentence)
 
 
 def test_says_the_message_that_came_behind_another_window(
@@ -131,7 +131,7 @@ def test_says_the_message_that_came_behind_another_window(
     desktop.add_command("drakboot", f"while [ ! -e '{over}' ]; do sleep 0.1; done; exit 3")
     arcana.press("type:amorçage")
     arcana.press("Return")
-    orca.hears("Ouverture de drakboot…")
+    orca.hears("Ouverture\u00a0: drakboot…")
     with subprocess.Popen([sys.executable, "-c", OTHER_WINDOW], env=desktop.environment) as other:
         try:
             desktop.wait_until("the other window", lambda: desktop.active() == OTHER)
@@ -140,7 +140,7 @@ def test_says_the_message_that_came_behind_another_window(
             desktop.focus(APPLICATION_ID)
             said = orca.hears(
                 "drakboot s’est arrêté sur une erreur (code 3). "
-                "Pour voir les détails, lancez cette commande dans un terminal : drakboot"
+                "Pour voir les détails, lancez cette commande dans un terminal\u00a0: drakboot"
             )
             # Once, and not before the user came back.
             assert len([text for text in said if text.startswith("drakboot s’est arrêté")]) == 1
@@ -152,12 +152,12 @@ def test_says_how_many_results_once(arcana: Arcana, orca: Orca) -> None:
     for letter in "réseau":
         arcana.press(f"type:{letter}")
     count = len(arcana.press("look")["entries"])
-    said = orca.hears(f"Résultats : {count}")
+    said = orca.hears(f"Résultats\u00a0: {count}")
     # Not one message for each letter.
     assert len([text for text in said if text.startswith("Résultats")]) == 1
     arcana.press("type:xyz")
     said = orca.hears("Aucun résultat")
-    assert "Résultats : 0" not in said
+    assert "Résultats\u00a0: 0" not in said
 
 
 def test_reads_the_menu_each_time_it_opens(desktop: Desktop, arcana: Arcana, orca: Orca) -> None:

@@ -1,0 +1,109 @@
+# Publication checklist (internal, remove before publication)
+
+For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner.
+
+One fact first: **the repository is already public** (GitHub answers `visibility: public`, 2026-12-29). So the internal files below can be read by anyone today, and "publication" means the release 1.0.0, not the visibility.
+
+## 1. Personal data
+
+- [ ] **Authors of the commits.** `scripts/checks/check_identities.py` passes. Read by Claude too, on every branch of the repository and on the heads of the pull requests 2 to 5: three identities only, `Claude <noreply@anthropic.com>`, `VertOurs <...+VertOurs@users.noreply.github.com>` and `GitHub <noreply@github.com>`.
+- [ ] **History.** In every version of every file, and in every commit message: no address other than noreply ones and examples of tests (`jane@example.org`), no home folder other than `/home/tester` (containers) and `/home/vertours` (the fake VM of the tests).
+- [ ] **Commit messages.** The commits of the branches end with a link to the Claude session that wrote them and the name of the assistant (`Claude-Session:`, `Co-Authored-By:`); 34 such lines are in the messages of `main`. The link opens for nobody else. To keep or not in the squashed commits of the next merges: the owner writes the message of each merge.
+- [ ] **Files.** No name of a person, no address, no name of a real computer. "VertOurs" and the user `vertours` of the VM are the pseudonym. The only other project of the owner that the public files name is Emporium; `CLAUDE.md` and `.claude/hooks/` also name the private repository of the state (point 2).
+- [ ] **Pictures.** `docs/screenshots/`: four pictures, taken in containers with fake commands. No account, no computer name, no wallpaper, no logo of Mageia. No text in their metadata (only the size, the density and, for `xfce.png`, the date).
+- [ ] **The reports of the acceptance test** are not in the repository. Before sharing one: its first lines ask to check that no picture shows an account.
+
+## 2. Internal files: keep or remove
+
+Recommendation of Claude and its reason. Removing a file from `main` does not remove it from the history: these files hold no personal data and no secret, so the history can stay.
+
+| File | Recommendation | Reason |
+|---|---|---|
+| `docs/internal/STATE.md` | Remove with the pull request of 1.0.0 | A work log: plans, review lists, decisions that wait. Its first line asks for it. What a user needs is in the README, and what a contributor needs in `docs/` |
+| `docs/internal/PROPOSALS.md` | Remove | The same. The decisions it led to are in the code and in the ADRs |
+| `docs/internal/LAUNCH_PROMPT.md` | Remove | The prompts of the first sessions, in French. Nothing a reader of the project uses |
+| `docs/internal/PUBLICATION.md` | Remove, last | This file, once ticked. The text of the release (point 4) goes to the page of the release |
+| `CLAUDE.md` | Keep, without its section "Central state" | ADR 0005 presents the autonomous agent and its safeguards as a part of the project, and `scripts/check.sh` tests them. But "Central state" names a private repository of the owner, and its file. Protected: only VertOurs can change it. It also points to `docs/internal/STATE.md` and `docs/internal/PROPOSALS.md`: to rewrite if they go |
+| `.claude/settings.json`, `.claude/locked-paths.txt` | Keep | The rules that ADR 0005 and `CONTRIBUTING.md` describe. The CI reads the list of the locked files |
+| `.claude/hooks/guard.py`, `test_hooks.py` | Keep, and decide about one name | `scripts/check.sh` runs them at each commit. They name the private repository of the state (the only push to a `main` that the agent may do): the name tells that the repository exists, nothing of its content |
+| `.claude/hooks/session_start.py`, `stop_check.py` | Keep | Same folder, same reason |
+| `docs/adr/0005-autonomous-agent-with-safeguards.md` | Keep | A decision of the project, public like the others |
+| `ROADMAP.md` | Keep, with a new resume block | Its block "Resume" speaks to the agent ("Next action (Claude)"). After 1.0.0: the state of the release, and the ideas for later |
+| `scripts/acceptance/` (names `Mageia-arcana`, `arcana-base-1`, user `vertours`, folders `~/arcana-vm-acceptance` and `~/.config/arcana-vm-acceptance`) | Keep as they are | Default values that an option changes (`--vm`, `--snapshot`, `--user`, `--out`, `--password-file`). They name no real computer: the VM is named after the project, the user after the pseudonym. The password is in no file of the repository, and a test checks that it reaches no log |
+| `docs/data/*.tsv` | Keep | Raw lists of commands, packages and maintainers of Mageia (their public pseudonyms, from Mageia's own database), which `docs/INVENTORY.md` quotes |
+| `.github/dependabot.yml`, the templates | Keep | Public by nature |
+
+Public files that point to an internal one, to change in the same pull request if the internal ones go: `ROADMAP.md` (resume block), `CLAUDE.md`. Nothing else: `docs/INVENTORY.md` no longer does.
+
+## 3. Licences
+
+- [ ] **SPDX headers.** `scripts/checks/check_spdx.py` passes: every source file has one. Markdown files, pictures and data files have none, by the rule of that script. Three kinds of headers exist: `GPL-2.0-or-later` everywhere, `CC0-1.0` for the AppStream file, `GPL-2.0-or-later AND BSD-3-Clause` for the two shell scripts of the acceptance test.
+- [ ] **Licence texts.** `LICENSE` is the GPL, version 2. `LICENSES/BSD-3-Clause.txt` is there for the two scripts that come from Emporium, by the same author. The text of CC0-1.0 is not in the repository: one file uses it, and names it. To add as `LICENSES/CC0-1.0.txt` if the owner wants every licence in the tree (the REUSE convention): a decision of the owner, nothing asks for it today.
+- [ ] **Code from outside.** One reuse, declared in its pull request and in the headers of the files: `scripts/acceptance/vm-acceptance.sh` and `vm-acceptance-guest.sh`, from Emporium, commit cb6c3e1, BSD-3-Clause. Nothing else: no translation was taken from drakconf (`docs/SPEC.md`).
+- [ ] **Dependencies.** `docs/DEPENDENCIES.md`, "Licences": read in the sources on 2026-12-24, all compatible. PySide6 and Qt are LGPL-3.0 or GPL-2.0: Arcana uses them, it does not copy them. dnfdragora (GPL-3.0-or-later) and breeze-common are separate packages that the RPM only recommends.
+- [ ] **Pictures.** They show icons and fonts of Mageia 10 packages, as any picture of a desktop does: Breeze (RPM tag: LGPLv3), Adwaita (GPLv2+), elementary-xfce (GPLv2 and LGPLv2+), the fonts Noto Sans and Adwaita Sans (OFL). These are the tags of the packages, read on 2026-12-29, not the sources: to verify if the owner wants more than that. No file of these themes is in the repository.
+- [ ] **GitHub** shows "GPL-2.0" for the repository: it reads the text of `LICENSE`, which cannot say "or later". The README, the spec file and the SPDX headers say GPL-2.0-or-later.
+
+## 4. The text of the release 1.0.0
+
+For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. The name of the file follows the version.
+
+```markdown
+Arcana is an unofficial control center for Mageia 10: one native window that finds and opens the settings of the system. It is not made, supported or endorsed by the Mageia project: please report its problems here, not to Mageia.
+
+## What it does
+
+- Twenty-eight entries in six categories: software, network, screen, keyboard and mouse, users, language, printers, disks, backups, logs and more.
+- It rewrites no tool. Each entry opens the tool of your desktop when there is one (Plasma, GNOME, Xfce, MATE, LXQt, Cinnamon), a widely used tool elsewhere.
+- Search by everyday words: "wifi", "clean", or the old name "diskdrake".
+- A tool that is not installed stays visible, with its Mageia package and a button "Install".
+- When two installed tools can open an entry, you choose the one you prefer.
+- Keyboard, screen reader, light and dark. English and French.
+
+## Install it
+
+Download `arcana-1.0.0-1.mga10.noarch.rpm` below. Then, as root, in the folder of the download:
+
+    dnf install ./arcana-1.0.0-1.mga10.noarch.rpm
+
+dnf warns that it skipped the OpenPGP checks: the package is not signed, and does not come from the repositories of Mageia. Its SHA-256 sum is `<sum of the file>`.
+
+Start "Arcana" from the menu, or `arcana` in a terminal, as an ordinary user. Arcana refuses to run as root: the tools it opens ask for the administrator password themselves.
+
+With it come Qt 6 for Python, Kirigami, and two recommended packages (dnfdragora, breeze-common): about 35 packages on Plasma, 150 to 165 on a system that only has GNOME or Xfce. The tools themselves do not come with it: Arcana names the package of each missing one.
+
+To remove it: `dnf remove arcana`, as root. Your choices stay in `~/.config/arcana`.
+
+## What was tried
+
+| Desktop | How |
+|---|---|
+| Plasma | <after the acceptance test: in a Mageia 10 virtual machine, every scenario> |
+| GNOME, Xfce | <after the acceptance test: in a virtual machine, or in containers only> |
+| MATE, LXQt, Cinnamon | In containers only: Arcana opened once on each, their tools one by one |
+
+## Known limits
+
+- The firewall of Mageia 10 does not open, from Arcana or from anywhere else, for an ordinary user: a defect of Mageia, already reported to Mageia.
+- In the Wayland sessions of Xfce and LXQt, the tools of Mageia that run as root cannot open a window. Arcana says so, and to use an X11 session.
+- Emporium is not published yet. Until it is, the two entries of the software open rpmdrake and its media manager, and the button "Install" opens dnfdragora.
+- English and French only.
+- Outside Plasma, the dark mode needs the package breeze-common, installed with Arcana by default. On LXQt the window stays light.
+
+Licence: GPL-2.0-or-later. The changes: `CHANGELOG.md`.
+```
+
+## 5. The steps of the owner, in order
+
+1. [ ] **The acceptance test in the virtual machine**, once, on the branch of M4, with every scenario (`scripts/acceptance/README.md`, "A full run"). Read the report.
+2. [ ] **Merge the stack**: the pull requests of M3c, M3d and M4.
+3. [ ] **Freeze**: from here, only fixes.
+4. [ ] **The acceptance of the owner** ("Review" in `docs/internal/STATE.md`) **and the audit.**
+5. [ ] **The fixes**, each in its pull request.
+6. [ ] **The pull request of 1.0.0**: the version in `src/arcana/__init__.py` and `packaging/arcana.spec`; a section `[1.0.0]` with its date in `CHANGELOG.md`; in `README.md`, the status, the table of the desktops and the address of the download (the page of the releases); "Supported versions" in `SECURITY.md` and "Versions" in `CONTRIBUTING.md`; the internal files of point 2. `scripts/checks/check_versions.py` tells when one of them disagrees.
+7. [ ] **Before the tag**, with Docker: `bash scripts/rpm-lifecycle.sh` (the update from the last version, the removal, the three desktops), unless the CI runs it by then (`docs/internal/PROPOSALS.md`, 4).
+8. [ ] **Merge it**, and wait for the CI of that commit on `main`: the job `test` green.
+9. [ ] **The tag** `v1.0.0`, signed, on that commit. A tag starts no CI: the RPM is the one of the commit.
+10. [ ] **The RPM**: download the file `arcana-rpm` of that run of the CI, unzip it, check `rpm -qp` (`arcana-1.0.0-1.mga10`), and compute `sha256sum`. The CI keeps its files for a limited time: the release keeps them for good.
+11. [ ] **The page of the release**, from the tag: title "Arcana 1.0.0", the text of point 4 with the sum, the two files of `arcana-rpm` attached (the package and its source package). Not a pre-release.
+12. [ ] **After**: nothing is sent to Mageia by this project without a decision of the owner (forum, mailing list, bug tracker).
