@@ -88,7 +88,7 @@ KEEP=0
 
 # The order of a full run: the password window is closed before any password is kept by polkit,
 # and the scenarios that remove a tool come last, Emporium at the very end.
-SCENARIOS=(start-light start-dark cancelled keyboard tools left-open missing-tools esperanto install-button software)
+SCENARIOS=(start-light start-dark cancelled keyboard other-tool tools left-open missing-tools esperanto install-button software)
 # The points of the report: title, then the scenarios that stand for it
 POINTS=(
     "1. Démarrage par le menu, chaque catégorie, en clair puis en sombre|start-light start-dark"
@@ -99,6 +99,7 @@ POINTS=(
     "6. Sources de logiciels avec Emporium fermé, ouvert, puis retiré|software"
     "7. Outils absents, puis espéranto|missing-tools esperanto"
     "8. Bouton « Installer » : Emporium, puis dnfdragora annulé et accepté|install-button"
+    "9. Choisir un autre outil : drakclock pour la date, puis retour au choix par défaut|other-tool"
 )
 
 usage() { sed -n '4,/^$/{/^$/!p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
@@ -505,6 +506,8 @@ declare -A SCANCODES=(
     [Escape]="01 81" [Tab]="0f 8f" [Return]="1c 9c"
     [Up]="e0 48 e0 c8" [Down]="e0 50 e0 d0" [Left]="e0 4b e0 cb" [Right]="e0 4d e0 cd"
     [AltF4]="38 3e be b8" [Space]="39 b9"
+    # The two keys of a context menu: Shift+F10, and the Menu key.
+    [ShiftF10]="2a 44 c4 aa" [Menu]="e0 5d e0 dd"
 )
 # The place of each letter on a US keyboard, then what moves on a French one
 declare -A LETTERS=(

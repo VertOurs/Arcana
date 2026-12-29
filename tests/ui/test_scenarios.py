@@ -8,6 +8,7 @@ that the scenarios see and say the right things, not that the real tools behave.
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -33,6 +34,8 @@ TOOLS = {by_preference(entry, ["KDE"])[0].command[0] for entry in CATALOG.entrie
 COMMANDS = (
     *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
     *("drakrpm", "drakrpm-editmedia", "draknetcenter", "drakfirewall", "drakproxy", "dnfdragora"),
+    # The other tool for the date: with it, the entry has a choice.
+    "drakclock",
     *TOOLS,
 )
 Play = Callable[..., list[str]]
@@ -68,6 +71,8 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
             if name == "AltF4":
                 desktop.close_active()
             else:
+                # The probe writes the keys that are held with a "+".
+                name = name.replace("ShiftF10", "Shift+F10")
                 os.write(keyboard, f"{'type:' if verb == 'TYPE' else ''}{name}\n".encode())
                 # The probe reads one step at a time.
                 desktop.wait_until("the key", lambda: not key_is_waiting(keyboard))
@@ -212,6 +217,42 @@ def test_keyboard(play: Play, desktop: Desktop) -> None:
         *("Return", "AltF4", "AltF4"),
     ]
     assert desktop.windows() == []
+
+
+def test_other_tool(play: Play, desktop: Desktop) -> None:
+    said = play("other-tool")
+    assert passed(said), said
+    assert of(said, "SHOT") == [
+        *("menu", "other-tool-chosen", "menu-after-restart", "other-tool-default"),
+        *("menu-shift-f10", "menu-key"),
+    ]
+    assert of(said, "TYPE") == ["date"]
+    assert of(said, "KEYS") == ["Down ShiftF10", "Escape Menu", "Escape"]
+    facts = "\n".join(of(said, "INFO"))
+    # The window of drakclock is not known yet, and is not the one of System Settings.
+    assert "drakclock : fenêtre {'fake-drakclock'}, classe à écrire dans windows.toml" in facts
+    assert "« Date and time » a ouvert drakclock : [['drakclock', 0]]" in facts
+    assert "« Date and time » a ouvert Plasma System Settings : [['systemsettings', 0]]" in facts
+    # At the end, the entry is back to its default tool.
+    settings = desktop.folder / "home" / ".config" / "arcana" / "settings.json"
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}}
+    assert desktop.windows() == []
+
+
+def test_other_tool_goes_back_to_the_default_choice_after_a_failure(play: Play, desktop: Desktop) -> None:
+    said = play("other-tool", "drakclock")
+    assert not passed(said)
+    (result,) = of(said, "RESULT")
+    assert "drakclock : aucune fenêtre" in result
+    settings = desktop.folder / "home" / ".config" / "arcana" / "settings.json"
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}}
+
+
+def test_other_tool_without_a_second_tool(play: Play, tmp_path: Path) -> None:
+    tmp_path.joinpath("fakes", "bin", "drakclock").unlink()
+    said = play("other-tool")
+    (result,) = of(said, "RESULT")
+    assert "drakclock n'est pas proposé pour « Date and time » (outils : Plasma System Settings)" in result
 
 
 def test_left_open(play: Play) -> None:

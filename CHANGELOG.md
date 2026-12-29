@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A tool that is not installed stays visible, with the name of its Mageia package.
 - A button "Install" for a missing tool. It opens the page of the application in Emporium, or dnfdragora with the package. The entry is up to date as soon as the tool is installed.
 - A message when a tool cannot start or stops with an error. When the user closes the password window, only a short notification.
+- A small button on each entry that two installed tools or more can open: the user may prefer another tool, GParted instead of KDE Partition Manager for example, and go back to the default choice. The right button of the mouse, the Menu key and Shift+F10 open the same menu. The choice is kept in `~/.config/arcana/settings.json`.
 - English, French and Esperanto.
 - An RPM package for Mageia 10, with a menu entry.
 
@@ -28,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The word "nvidia" finds "Hardware", which leads to the settings of the graphics card. Before, the search found nothing.
 - Search puts the entries whose name matches first: "services" then Enter opens the services, not the firewall.
 - A page of System Settings whose module is missing counts as not installed, with the package of the module. Before, System Settings opened on its first page.
 - On Plasma, closing the password window no longer shows an error message.

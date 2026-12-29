@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from arcana.core.catalog import Alternative, Entry
-from arcana.core.selection import by_preference, choose, current_desktops, is_installed, suggest
+from arcana.core.selection import by_preference, choose, current_desktops, is_installed, offered, suggest
 
 NEUTRAL = Alternative("Neutral", ("neutral",), None, ())
 PACKAGED = Alternative("Packaged", ("packaged",), "packaged", ())
@@ -95,3 +95,84 @@ def test_a_tool_without_what_it_needs_is_not_installed(
 def test_suggests_a_tool_even_without_package() -> None:
     entry = Entry("clock", "system", "Clock", "Set the clock.", "clock", (NEUTRAL,))
     assert suggest(entry, []) == NEUTRAL
+
+
+ANYWHERE = Alternative("Anywhere", ("anywhere",), "anywhere", ("OTHER",), elsewhere=True)
+SERVICE = Alternative("Service", ("service-tool",), "service", (), ("/run/service",))
+SERVICE_PAGE = Alternative("Service Page", ("service-page",), "page", ("DESK",), ("/run/service",))
+TWICE = Alternative("Neutral", ("terminal", "neutral"), None, ("DESK",))
+CHOICES = Entry(
+    "clock",
+    "system",
+    "Clock",
+    "Set the clock.",
+    "clock",
+    (SERVICE, NEUTRAL, PACKAGED, DESK, OTHER, ANYWHERE, SERVICE_PAGE, TWICE),
+)
+
+
+@pytest.mark.parametrize(
+    ("installed", "desktops", "expected"),
+    [
+        ([], ["DESK"], []),
+        (["packaged"], ["DESK"], [PACKAGED]),
+        # The tools of the desktop first, then the neutral ones, in the order of the catalog.
+        (["packaged", "neutral", "desk-settings"], ["DESK"], [DESK, NEUTRAL, PACKAGED]),
+        # The settings of another desktop change nothing here...
+        (["neutral", "desk-settings", "other-settings"], ["UNKNOWN"], [NEUTRAL]),
+        # ...unless nothing else is installed: they open today, so they stay the default tool.
+        (["desk-settings", "other-settings"], ["UNKNOWN"], [DESK]),
+        # A tool that works everywhere is offered everywhere, and is the default one on its desktop only.
+        (["neutral", "anywhere"], ["DESK"], [NEUTRAL, ANYWHERE]),
+        (["neutral", "anywhere"], ["OTHER"], [ANYWHERE, NEUTRAL]),
+        # The service does not run: its tools are not installed.
+        (["neutral", "service-tool", "service-page"], ["DESK"], [NEUTRAL]),
+        # The same name twice: the line of the desktop.
+        (["neutral", "terminal", "packaged"], ["DESK"], [TWICE, PACKAGED]),
+        (["neutral", "terminal", "packaged"], [], [NEUTRAL, PACKAGED]),
+    ],
+)
+def test_offers_the_installed_tools_that_work_here(
+    install: Callable[..., Path], installed: list[str], desktops: list[str], expected: list[Alternative]
+) -> None:
+    for name in installed:
+        install(name)
+    assert offered(CHOICES, desktops) == expected
+
+
+@pytest.mark.parametrize(
+    ("desktops", "expected"),
+    [
+        (["UNKNOWN"], [SERVICE]),
+        # The default tool stays, whatever it is: it is the one that opens without a choice.
+        (["DESK"], [DESK, SERVICE_PAGE, SERVICE]),
+        (["OTHER"], [ANYWHERE, SERVICE]),
+    ],
+)
+def test_offers_only_the_tools_of_a_service_that_runs(
+    install: Callable[..., Path],
+    add_file: Callable[[str], Path],
+    desktops: list[str],
+    expected: list[Alternative],
+) -> None:
+    for name in ("neutral", "desk-settings", "anywhere", "service-tool", "service-page"):
+        install(name)
+    add_file("/run/service")
+    assert offered(CHOICES, desktops) == expected
+
+
+def test_opens_the_tool_that_the_user_prefers(install: Callable[..., Path]) -> None:
+    for name in ("neutral", "packaged", "other-settings"):
+        install(name)
+    assert choose(CHOICES, ["UNKNOWN"]) == NEUTRAL
+    assert choose(CHOICES, ["UNKNOWN"], "packaged") == PACKAGED
+    # Not installed, not offered on this desktop, or unknown: the default tool.
+    assert choose(CHOICES, ["UNKNOWN"], "desk-settings") == NEUTRAL
+    assert choose(CHOICES, ["UNKNOWN"], "other-settings") == NEUTRAL
+    assert choose(CHOICES, ["UNKNOWN"], "no-such-tool") == NEUTRAL
+    assert choose(CHOICES, ["OTHER"]) == OTHER
+    assert choose(CHOICES, ["OTHER"], "neutral") == NEUTRAL
+
+
+def test_nothing_to_prefer_when_nothing_is_installed(install: Callable[..., Path]) -> None:
+    assert choose(CHOICES, ["DESK"], "packaged") is None

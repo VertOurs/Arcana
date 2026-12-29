@@ -1,21 +1,30 @@
 # State (internal, remove before publication)
 
-Updated: 2026-12-26
+Updated: 2026-12-28
 
 ## Now
 
-Milestone M3a, the look of the window, branch `milestone/m3a-look`. M2 is merged (pull request 3, `5173f59`, 2026-12-26).
+Milestone M3b, the setting "choose another tool", is finished: branch `milestone/m3b-other-tool`, version 0.5.0, pull request to review. M3a is merged (pull request 4, `3bbea81`, 2026-12-28). Next, after the merge: M3c (the rest of the keyboard, the screen reader, GNOME and Xfce, the other pictures of the README).
 
-The acceptance test ran twice on every scenario (2026-12-25 on 34b89ee, 2026-12-26 on dd20f79), and once more on 2026-12-26 on `install-button` alone, commit 4861c42: sixteen checks, all good. What each run confirmed and found: `scripts/acceptance/README.md`. One defect is left, the firewall: it comes from Mageia.
+The acceptance test ran twice on every scenario (2026-12-25 on 34b89ee, 2026-12-26 on dd20f79), once on 2026-12-26 on `install-button` alone (commit 4861c42), and once on 2026-12-28 on the six scenarios of M3a: all good, no crash, 38 pictures read by VertOurs, who then merged. What each run confirmed and found: `scripts/acceptance/README.md`. One defect is left, the firewall: it comes from Mageia, and it was reported to Mageia on 2026-12-28.
 
 On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
-## M3a review
+## M3b review
 
-For VertOurs. Only what no automatic test checks. The tests already measure, in a container, the contrast of every text in Breeze light and dark, the texts at 540 x 360 (French and Esperanto, scales 1 and 2) and the names of the icons in Breeze.
+For VertOurs. Only what no automatic test checks. The tests already choose a tool with the mouse and with the keyboard in the real window, open it, start Arcana again, go back to the default choice, and try a removed tool, a damaged file and a folder that cannot be written; at 540 x 360, in French and in Esperanto, no line and no menu is cut. The new scenario `other-tool` was played in a KWin without a screen, with fake tools.
 
-- [ ] Look at the two pictures of the window, `docs/screenshots/arcana.png` and `docs/screenshots/arcana-dark.png`: is it clearer, do the icons say the right thing?
-- [ ] See the new look on a real Plasma (**not run on a VM yet**), with the pictures of the report: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/m3a-look start-light start-dark missing-tools esperanto keyboard install-button`.
+- [ ] Look at the two pictures of the window, `docs/screenshots/arcana.png` and `docs/screenshots/arcana-dark.png`: four lines now end with a small button.
+- [ ] Play the scenarios in the virtual machine (**not run on a VM yet**), then read the report:
+
+  ```bash
+  cd ~/outil-recette-arcana
+  git fetch origin && git switch --detach origin/milestone/m3b-other-tool
+  bash scripts/acceptance/vm-acceptance.sh --branch milestone/m3b-other-tool start-light start-dark keyboard other-tool
+  ```
+
+- [ ] In the report of `other-tool`: the window of drakclock is not the one of System Settings; on the two last pictures the menu is open (Shift+F10, then the Menu key: their scancodes were never sent to the VM). Copy the class of the window of drakclock into `scripts/acceptance/windows.toml`, where it is still `?`.
+- [ ] On the real Plasma, with the mouse: the bubble "Choose another tool" under the pointer, the menu, and "Disks and partitions" with GParted instead of KDE Partition Manager.
 
 From M2, not done yet:
 
@@ -27,6 +36,14 @@ Later, in M3c: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance tes
 ### Texts to read again
 
 Files: `po/fr.po` and `po/eo.po`. The Esperanto needs the most attention. The program replaces the words between braces.
+
+Added in M3b (button of a line, menu, message):
+
+| English | French | Esperanto |
+|---|---|---|
+| Choose another tool | Choisir un autre outil | Elekti alian ilon |
+| Back to the default choice | Revenir au choix par défaut | Reveni al la defaŭlta elekto |
+| Your choice could not be saved. Reason given by the system: {reason} | Votre choix n’a pas pu être enregistré. Raison donnée par le système : {reason} | Via elekto ne povis esti konservita. Kialo donita de la sistemo: {reason} |
 
 Added in M2 (button, category, entries):
 
@@ -69,7 +86,7 @@ Added in M2 (button, category, entries):
 | Old kernels | Anciens noyaux | Malnovaj kernoj |
 | Remove the old versions of the heart of the system, which updates leave behind. | Supprimer les anciennes versions du cœur du système, que les mises à jour laissent. | Forigi la malnovajn versiojn de la koro de la sistemo, kiujn la ĝisdatigoj postlasas. |
 
-Keywords, added in M2. Nobody sees them, the search uses them. Each language has its own list:
+Keywords, added in M2 ("nvidia", for "Hardware", in M3b). Nobody sees them, the search uses them. Each language has its own list:
 
 | Entry | English | French | Esperanto |
 |---|---|---|---|
@@ -92,7 +109,7 @@ Keywords, added in M2. Nobody sees them, the search uses them. Each language has
 | Language and region | translation;country;locale;currency;localedrake;draklocale | traduction;pays;locale;monnaie;localedrake;draklocale | traduko;lando;lokaĵaro;valuto;localedrake;draklocale |
 | Fonts | typeface;lettering;ttf;otf;drakfont | typographie;écriture;fontes;ttf;otf;drakfont | litertipo;presliteroj;ttf;otf;drakfont |
 | Login screen | automatic login;autologin;display manager;sddm;drakedm;drakautologin | connexion automatique;autologin;gestionnaire de connexion;sddm;drakedm;drakautologin | aŭtomata ensaluto;ensalutilo;sddm;drakedm;drakautologin |
-| Hardware | device;driver;graphics card;sound card;peripheral;harddrake | pilote;carte graphique;carte son;composant;harddrake | pelilo;grafika karto;sonkarto;ekipaĵo;harddrake |
+| Hardware | device;driver;graphics card;sound card;peripheral;nvidia;harddrake | pilote;carte graphique;carte son;composant;nvidia;harddrake | pelilo;grafika karto;sonkarto;ekipaĵo;nvidia;harddrake |
 | Disks and partitions | hard drive;ssd;usb stick;format;mount;partitioning;diskdrake | disque dur;ssd;clé usb;formater;monter;partitionner;partitionnement;diskdrake | fiksita disko;ssd;usb-memoro;formati;surmeti;dispartigi;diskdrake |
 | Printers | print;printing;cups;ink;paper;printerdrake | imprimer;impression;cups;encre;papier;printerdrake | presi;presado;presilo;cups;inko;papero;printerdrake |
 | Scanner | scan;digitize;sane;airscan;scannerdrake | scanneur;scan;numérisation;photocopie;sane;airscan;scannerdrake | skanado;ciferecigi;sane;airscan;scannerdrake |
@@ -177,17 +194,21 @@ The Esperanto translation of drakconf writes "-Regejo" for "Control Center" (rea
 - M1 (merged, pull request 10 of `ccm`): catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
 - Defects of M1, tests with real tools and acceptance test in the virtual machine (merged, pull request 2, 2026-12-25).
 - M2 (merged, pull request 3, 2026-12-26): twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0.
+- M3a (merged, pull request 4, `3bbea81`, 2026-12-28): readable label "Not installed", no banner, spacing of the KDE guidelines, one style of icon in each column, version 0.4.0. Its six scenarios passed in the virtual machine the same day.
 - New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-26 for M3a, with `arcana-dark.png`).
 
 ## Current task plan
 
-Branch `milestone/m3a-look` (VertOurs, 2026-12-26). Goal: the same window, clearer: same entries, same way with the keyboard. Version 0.4.0. One commit for each task; each one brings its test.
+Branch `milestone/m3b-other-tool` (VertOurs, 2026-12-28). Goal: point 5 of M3, a small button on each line to prefer another installed tool, and to go back to the default choice. Without a choice of the user, every entry opens the same tool as before. Version 0.5.0. One commit for each task; each one brings its test.
 
-- [x] A. Bring the documents up to date after the merge of M2 (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
-- [x] B. "Not installed" becomes a readable label (`EntryDelegate.qml`; contrast of every text in Breeze light and dark, `tests/ui/`).
-- [x] C. Layout: no banner, spacing of the KDE guidelines, nothing cut at the smallest size (`Main.qml`, `EntryDelegate.qml`; texts inside their line at 540 x 360, scale 1 and 2, `tests/ui/`).
-- [x] D. Icons: symbolic for the categories, in colour for the entries (`catalog.toml`; every icon exists in Breeze, `tests/ui/`).
-- [x] E. Look at the window in every state, correct it, take the pictures of `docs/screenshots/` again.
+- [x] A. Bring the documents up to date after the merge of M3a (`STATE.md`, `ROADMAP.md`, `scripts/acceptance/README.md`).
+- [x] B. Which tools are offered (`core/selection.py`, field `elsewhere` in `core/catalog.py` and `catalog.toml`; the offered tools of every entry on the six desktops, `tests/core/test_shipped_catalog.py`).
+- [x] C. Keep the choice (`core/settings.py`, `core/control_center.py`; file `settings.json`, damaged file, refused writing, `tests/core/`).
+- [x] D. The button and the menu (`Main.qml`, `EntryDelegate.qml`, `ui/backend.py`; mouse, keyboard, smallest window, `tests/ui/test_window.py`).
+- [x] E. No test touches the real `~/.config` (`tests/`, `%check` of the spec file).
+- [x] F. The word "nvidia" finds "Hardware" (`catalog.toml`, `po/`, `tests/core/test_shipped_catalog.py`).
+- [x] G. Scenario `other-tool` of the acceptance test (`scripts/acceptance/`, `tests/ui/test_scenarios.py`, `tests/acceptance/`).
+- [x] H. Look at the window in every state, take the pictures of `docs/screenshots/` again, ADR 0009, `SPEC.md`, `ARCHITECTURE.md`.
 
 ## Blockers
 
@@ -200,7 +221,6 @@ None.
   1. **Recommended**: ask Mageia to add a small script and a polkit rule to the package msec-gui, as drakxtools does for its tools. Every user of Mageia gains from it, and Arcana then only adds one entry. It needs a contact with Mageia: VertOurs decides.
   2. The package of Arcana ships that polkit rule itself. Quick, but Arcana would then own a security rule about the tool of someone else, and it would clash with the one of Mageia the day it exists.
   3. Leave msecgui out for good. The current control center still opens it.
-- The firewall does not open on Mageia 10: a defect of drakx-net-text 2.65 (`docs/INVENTORY.md`, "Facts to keep in mind"). Report it to Mageia?
 - ADR 0006 (translations), ADR 0008 (the two CI jobs) and ADR 0009 (catalog schema, missing tools, launch errors): accept or change.
 - "Control Center" in Esperanto: "Stircentro" or a word in "-Regejo".
 - `docs/internal/PROPOSALS.md`, number 2: start the RPM alone with the theme of Plasma too (locked file).
@@ -211,6 +231,11 @@ None.
 - Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then. Five of the six symbolic names of the categories are not in Mint-Y itself: it inherits them from Adwaita, or shows its own icon in colour.
 - Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).
 - M3c, icons: in a container, with the icon themes of the other desktops but without their settings, the symbolic icons keep the grey of their files. They are pale in MATE and Mint-Y, and dark on the blue of a selected line. To look at on the real desktops.
+- The menu "Choose another tool" only offers installed tools. Installing another tool from this menu is not decided.
+- The tools offered to the user were tried with fake commands on the six desktops (`tests/core/test_shipped_catalog.py`), never on a real GNOME, Xfce, MATE, LXQt or Cinnamon: that KDE Partition Manager, GNOME Disks, Skanpage and KSystemLog work well on every desktop is the word of VertOurs (2026-12-28), to see in M3c.
+- M3c, keyboard: the button "Choose another tool" is not reached by Tab, on purpose: Tab still goes from one list to the other, and the Menu key or Shift+F10 opens the menu of the current line. A screen reader does not announce that key yet: the line says nothing about its menu.
+- M3c, keyboard: in the menu, the arrow down stops once on the separator, where Enter does nothing: one more press reaches "Back to the default choice" (the arrow up from the top reaches it at once). This is how the menus of qqc2-desktop-style 6.22 behave, seen in a container. To try on a real Plasma.
+- Tests of the window: PySide6 6.10 can give back an item of Kirigami as an enumeration named "Icon" when the probe looks at the window several times. `tests/ui/window_probe.py` keeps every item it has seen (`SEEN`), which avoids it.
 - M3c, contrast: on a selected line, white on blue gives 2.5 with Breeze light and 2.4 with Breeze dark. Both colours come from the theme. The test of the contrast leaves them out.
 - `docs/SPEC.md`, "Open questions", still says that draknetcenter, drakuser, drakproxy, drakinvictus and draklocale were not run on a VM: the second run of the acceptance test opened every entry but the firewall. To check in its report, then correct.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.

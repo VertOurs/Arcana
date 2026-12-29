@@ -32,6 +32,7 @@ tool = "Desk Tool"
 command = ["desk-tool"]
 needs = ["/usr/lib*/page.so", "/run/service"]
 desktops = ["DESK", "OTHER"]
+elsewhere = true
 
 [[installer]]
 tool = "Store"
@@ -55,7 +56,12 @@ def test_reads_every_field(tmp_path: Path) -> None:
             "Any Tool", ("any-tool", "--option", "with space"), "any-package", (), (), "org.any.Tool"
         ),
         Alternative(
-            "Desk Tool", ("desk-tool",), None, ("DESK", "OTHER"), ("/usr/lib*/page.so", "/run/service")
+            "Desk Tool",
+            ("desk-tool",),
+            None,
+            ("DESK", "OTHER"),
+            ("/usr/lib*/page.so", "/run/service"),
+            elsewhere=True,
         ),
     )
     entry = Entry(
@@ -73,6 +79,11 @@ def test_reads_every_field(tmp_path: Path) -> None:
     )
     categories = (Category("disks", "Disks", "drive-harddisk"),)
     assert load(tmp_path, VALID) == Catalog(categories, (entry,), installers)
+
+
+def test_a_tool_stays_on_its_desktop_unless_the_catalog_says_so(tmp_path: Path) -> None:
+    (entry,) = load(tmp_path, VALID.replace("elsewhere = true\n", "")).entries
+    assert [tool.elsewhere for tool in entry.alternatives] == [False, False]
 
 
 def test_the_installers_are_optional(tmp_path: Path) -> None:
@@ -122,7 +133,28 @@ def test_the_installers_are_optional(tmp_path: Path) -> None:
         ),
         ('"any-package"', "false", 'alternative 1, field "package": must be a text'),
         ('["DESK", "OTHER"]', '"DESK"', 'alternative 2, field "desktops": must be a list of texts'),
+        (
+            "elsewhere = true",
+            "elsewhere = false",
+            'alternative 2, field "elsewhere": must be true, or left out',
+        ),
+        (
+            "elsewhere = true",
+            'elsewhere = "yes"',
+            'alternative 2, field "elsewhere": must be true, or left out',
+        ),
+        (
+            'appstream = "org.any.Tool"',
+            "elsewhere = true",
+            'alternative 1, field "elsewhere": only for a tool that has the field "desktops"',
+        ),
         ("[[entry.alternative]]", "[[entry.alternatives]]", 'field "alternatives": unknown field'),
+        # The settings of the user name a tool by the first word of its command.
+        (
+            '["desk-tool"]',
+            '["any-tool", "--desk"]',
+            'entry "partitions", field "alternative": two tools start with the command "any-tool"',
+        ),
         # File
         ("[[category]]", "[[category]", "test.toml: not a valid TOML file: "),
     ],

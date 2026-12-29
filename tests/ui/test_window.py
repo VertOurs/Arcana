@@ -18,8 +18,10 @@ from typing import cast
 import pytest
 from PySide6.QtCore import QLibraryInfo
 
+from arcana.core import selection
 from arcana.core.catalog import load_catalog
 from arcana.core.i18n import load_translations
+from arcana.core.selection import offered
 from arcana.ui.application import MAIN_QML
 
 CATALOG = load_catalog()
@@ -77,6 +79,15 @@ def add_tool(tools: Path, name: str, script: str) -> Path:
     (tools / name).write_text(f"#!/bin/sh\necho x >> '{started}'\n{script}\n", encoding="utf-8")
     (tools / name).chmod(0o755)
     return started
+
+
+def add_every_tool(tools: Path) -> None:
+    """Add a fake command for every tool of the catalog, with what it needs. No service runs."""
+    for tool in {tool for entry in CATALOG.entries for tool in entry.alternatives}:
+        add_tool(tools, tool.command[0], "exit 0")
+        for path in tool.needs:
+            if not path.startswith("/sys/"):
+                add_module(tools, path)
 
 
 def add_module(tools: Path, path: str) -> None:
@@ -523,6 +534,284 @@ def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path) -> N
             "Trouver, ajouter et supprimer des applications. Pas installé (paquet Mageia : rpmdrake)",
         ],
         ["Sources de logiciels", "Choisir d’où viennent les logiciels et les mises à jour."],
+    ]
+
+
+BUTTON = "Choose another tool"
+DISKS = "Disks and partitions"
+BACK = "Back to the default choice"
+
+
+def menu(state: dict[str, object]) -> list[str]:
+    """The lines of the open menu: "(x)" before the tool that opens now, "-" before what cannot be chosen."""
+    found = cast(list[tuple[str, bool, bool]], state["menu"])
+    return [
+        ("(x) " if checked else "") + ("" if enabled else "- ") + text for text, checked, enabled in found
+    ]
+
+
+def add_disk_tools(tools: Path) -> tuple[Path, Path]:
+    """The tool of Plasma for the disks, and the neutral one."""
+    return add_tool(tools, "partitionmanager", "exit 0"), add_tool(tools, "gparted", "exit 0")
+
+
+def was_started(started: Path) -> bool:
+    return started.exists()
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_a_line_has_a_button_when_two_tools_can_open_it(locale_dir: Path, tools: Path) -> None:
+    add_disk_tools(tools)
+    add_tool(tools, "drakhardware", "exit 0")
+    _, state = states(locale_dir, tools, "fr", "click:Matériel et disques")
+    buttons = {cast(list[str], line["texts"])[0]: line["button"] for line in lines(state, "tools")}
+    # One tool, or none: nothing to choose. The button says what it does to a screen reader.
+    assert buttons == {
+        "Matériel": [],
+        "Disques et partitions": [["Choisir un autre outil", ""]],
+        "Imprimantes": [],
+        "Numériseur (scanner)": [],
+        "Énergie": [],
+    }
+    # The line itself reads as before.
+    assert lines(state, "tools")[1]["reader"] == [
+        "Disques et partitions",
+        "Créer, redimensionner et supprimer des partitions.",
+    ]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_prefers_another_tool_with_the_mouse(locale_dir: Path, tools: Path, settings: Path) -> None:
+    default, other = add_disk_tools(tools)
+    steps = (
+        "click:Hardware and disks",
+        f"click:{DISKS}>{BUTTON}",
+        "click:GParted",
+        f"click:{DISKS}",
+        "wait-end",
+        f"click:{DISKS}>{BUTTON}",
+    )
+    _, _, opened, chosen, started, _, again = states(locale_dir, tools, "en", *steps)
+    # The button opens the menu and not the tool. The line of the menu stays in colour.
+    assert menu(opened) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
+    assert_selected(opened, "tools", 1)
+    assert opened["notifications"] == []
+    # Choosing closes the menu and opens nothing. The keyboard is on the same line of the list.
+    assert (menu(chosen), chosen["notifications"], chosen["message"]) == ([], [], "")
+    assert (chosen["focus"], chosen["current"]) == ("entryList", 1)
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {"disks": "gparted"}}
+    # At once, without a new start of Arcana.
+    assert started["notifications"] == ["Opening GParted..."]
+    assert starts(other) == 1
+    assert not was_started(default)
+    assert menu(again) == ["KDE Partition Manager", "(x) GParted", BACK]
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize("key", ["Menu", "Shift+F10"])
+def test_prefers_another_tool_with_the_keyboard_during_a_search(
+    locale_dir: Path, tools: Path, settings: Path, key: str
+) -> None:
+    default, other = add_disk_tools(tools)
+    steps = (
+        *("type:partition", "Down", key, "Escape"),
+        *(key, "Down", "Down", "Return", "Return", "wait-end"),
+        *(key, "Up", "Return", "Return", "wait-end"),
+    )
+    found = states(locale_dir, tools, "en", *steps)
+    opened, closed = found[3:5]
+    assert menu(opened) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
+    assert_selected(opened, "tools", 0)
+    # Escape closes the menu only: the search stays, and the keyboard goes back to the line.
+    assert (menu(closed), closed["search"], closed["focus"], closed["current"]) == (
+        [],
+        "partition",
+        "entryList",
+        0,
+    )
+    # The second line of the menu, then Enter on the entry.
+    chosen, started = found[8], found[10]
+    assert (menu(chosen), chosen["search"], chosen["focus"], chosen["entries"]) == (
+        [],
+        "partition",
+        "entryList",
+        ["disks"],
+    )
+    assert started["notifications"] == ["Opening GParted..."]
+    # The arrow up goes to the last line: back to the default choice.
+    assert menu(found[11]) == menu(found[12]) == ["KDE Partition Manager", "(x) GParted", BACK]
+    assert (menu(found[13]), found[13]["focus"]) == ([], "entryList")
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}}
+    assert found[-1]["notifications"] == ["Opening GParted...", "Opening KDE Partition Manager..."]
+    assert starts(default) == starts(other) == 1
+    assert {state["message"] for state in found} == {""}
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_right_button_of_the_mouse_opens_the_menu(locale_dir: Path, tools: Path) -> None:
+    default, other = add_disk_tools(tools)
+    add_tool(tools, "drakhardware", "exit 0")
+    steps = ("click:Hardware and disks", f"right-click:{DISKS}", "Escape", "right-click:Hardware")
+    _, _, opened, _, without = states(locale_dir, tools, "en", *steps)
+    assert menu(opened) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
+    assert_selected(opened, "tools", 1)
+    assert opened["menu_hides"] == []
+    # An entry without a choice has no menu. Neither click opened a tool.
+    assert menu(without) == []
+    assert without["notifications"] == []
+    assert not was_started(default)
+    assert not was_started(other)
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_choice_is_still_there_at_the_next_start(locale_dir: Path, tools: Path, settings: Path) -> None:
+    _, other = add_disk_tools(tools)
+    states(locale_dir, tools, "en", "click:Hardware and disks", f"click:{DISKS}>{BUTTON}", "click:GParted")
+    # Arcana was closed. The same settings, a new window.
+    steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
+    found = states(locale_dir, tools, "en", *steps)
+    assert menu(found[3]) == ["KDE Partition Manager", "(x) GParted", BACK]
+    assert found[-1]["notifications"] == ["Opening GParted..."]
+    assert starts(other) == 1
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_a_preferred_tool_that_was_removed_leaves_the_default_one(
+    locale_dir: Path, tools: Path, settings: Path
+) -> None:
+    default = add_tool(tools, "partitionmanager", "exit 0")
+    add_tool(tools, "gnome-disks", "exit 0")
+    settings.parent.mkdir(parents=True)
+    written = '{"tools": {"disks": "gparted"}}'
+    settings.write_text(written, encoding="utf-8")
+    steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
+    found = states(locale_dir, tools, "en", *steps)
+    # GParted is not offered, and the user can still forget it.
+    assert menu(found[3]) == ["(x) KDE Partition Manager", "GNOME Disks", BACK]
+    assert found[-1]["notifications"] == ["Opening KDE Partition Manager..."]
+    assert starts(default) == 1
+    assert {state["message"] for state in found} == {""}
+    # The choice stays written: it serves again when GParted comes back.
+    assert settings.read_text(encoding="utf-8") == written
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize("content", [b"{", b"\xff", b"[1, 2]", b'{"tools": {"disks": ["gparted"]}}'])
+def test_a_damaged_file_of_settings_is_not_an_error(
+    locale_dir: Path, tools: Path, settings: Path, content: bytes
+) -> None:
+    _, other = add_disk_tools(tools)
+    settings.parent.mkdir(parents=True)
+    settings.write_bytes(content)
+    steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
+    found = states(locale_dir, tools, "en", *steps)
+    assert menu(found[3]) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
+    assert found[-1]["notifications"] == ["Opening KDE Partition Manager..."]
+    assert {state["message"] for state in found} == {""}
+    assert not was_started(other)
+    assert settings.read_bytes() == content
+
+
+def test_says_why_a_choice_was_not_saved(
+    locale_dir: Path, tools: Path, settings: Path, kirigami: None, require: Callable[[bool, str], None]
+) -> None:
+    require(os.geteuid() != 0, "test of a folder that cannot be written: the administrator writes everywhere")
+    default, other = add_disk_tools(tools)
+    settings.parent.parent.mkdir()
+    settings.parent.parent.chmod(0o500)
+    steps = (
+        "type:partition",
+        "Down",
+        "Menu",
+        "Down",
+        "Down",
+        "Return",
+        "Menu",
+        "Escape",
+        "Return",
+        "wait-end",
+    )
+    try:
+        found = states(locale_dir, tools, "fr", *steps)
+    finally:
+        settings.parent.parent.chmod(0o700)
+    reason = "Votre choix n’a pas pu être enregistré. Raison donnée par le système : Permission denied"
+    assert [state["message"] for state in found[6:]] == [reason] * 3 + [""] * 2
+    # Nothing changed: the mark is still on the default tool, which opens.
+    assert menu(found[7]) == ["(x) KDE Partition Manager", "GParted", "- Revenir au choix par défaut"]
+    assert found[-1]["notifications"] == ["Ouverture de KDE Partition Manager…"]
+    assert starts(default) == 1
+    assert not was_started(other)
+    assert not settings.parent.exists()
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_buttons_are_not_in_the_way_of_the_tab_key(locale_dir: Path, tools: Path) -> None:
+    add_every_tool(tools)
+    found = states(locale_dir, tools, "en", "Tab", "Tab", "Tab")
+    assert [state["focus"] for state in found] == ["searchField", "categoryList", "entryList", "searchField"]
+    assert all(line["button"] for line in lines(found[0], "tools"))
+
+
+@pytest.mark.parametrize("theme", ["Light", "Dark"])
+def test_the_icon_of_the_button_has_the_colour_of_the_text(
+    locale_dir: Path, tools: Path, tmp_path: Path, plasma: dict[str, str], theme: str
+) -> None:
+    add_every_tool(tools)
+    variables = with_theme(plasma, tmp_path / "home", theme)
+    # The first line is selected, the second one is not.
+    state = states(locale_dir, tools, "en", "Down", "measure", variables=variables)[-1]
+    selected, other = lines(state, "tools")
+    assert (selected["selected"], other["selected"]) == (True, False)
+    for line in (selected, other):
+        (text, behind), *_ = cast(list[tuple[str, str]], line["drawn"])
+        ((icon, behind_icon),) = cast(list[tuple[str, str]], line["button_drawn"])
+        assert behind_icon == behind
+        # Dark on the blue of the selected line could not be read.
+        assert contrast(icon, text) < 1.1, (icon, text)
+        assert contrast(icon, behind) > 2
+
+
+@pytest.mark.parametrize("scale", ["1", "2"])
+@pytest.mark.parametrize("language", ["fr", "eo"])
+def test_no_button_and_no_menu_is_cut_in_the_smallest_window(
+    locale_dir: Path,
+    tools: Path,
+    plasma: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+    language: str,
+    scale: str,
+) -> None:
+    add_every_tool(tools)
+    # The test finds the same tools as the window.
+    monkeypatch.setenv("PATH", str(tools))
+    monkeypatch.setattr(selection, "ROOT", tools.parent / "root")
+    translate = load_translations(locale_dir, [language]).gettext
+    # With the keyboard: the list moves by itself to a line that is out of sight.
+    steps = ["smallest"]
+    with_choice = []
+    for category in CATALOG.categories:
+        steps += [f"click:{translate(category.name)}", "Right"]
+        for entry in (entry for entry in CATALOG.entries if entry.category == category.id):
+            if len(offered(entry, ["KDE"])) > 1:
+                with_choice.append(entry)
+                steps += ["Menu", "Escape"]
+            steps.append("Down")
+    variables = plasma | {"QT_SCALE_FACTOR": scale}
+    found = states(locale_dir, tools, language, *steps, variables=variables)[2:]
+    assert {tuple(cast(list[int], state["size"])) for state in found} == {(540, 360)}
+    every_line = [line for state in found for line in lines(state, "tools")]
+    assert [text for line in every_line for text in cast(list[str], line["cut"])] == []
+    # Every menu was open, whole, with its last line.
+    menus = [state for state in found if state["menu"]]
+    assert len(menus) == len(with_choice) == 11
+    assert [state["menu_cut"] for state in menus] == [[]] * len(menus)
+    # Under its line, or over it at the bottom of the window: the line of the menu stays in sight.
+    assert [state["menu_hides"] for state in menus] == [[]] * len(menus)
+    assert all(any(line["selected"] for line in lines(state, "tools")) for state in menus)
+    assert {menu(state)[-1] for state in menus} == {f"- {translate(BACK)}"}
+    assert [len(menu(state)) - 1 for state in menus] == [
+        len(offered(entry, ["KDE"])) for entry in with_choice
     ]
 
 

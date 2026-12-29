@@ -30,6 +30,13 @@ msgstr "Arcana n’a pas pu lire sa liste d’outils :"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "Your choice could not be saved. Reason given by the system: {reason}"
+msgstr ""
+"Votre choix n’a pas pu être enregistré. Raison donnée par le système : "
+"{reason}"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} could not start. Reason given by the system: {reason}"
 msgstr "{tool} n’a pas pu démarrer. Raison donnée par le système : {reason}"
 
@@ -85,9 +92,17 @@ msgstr ""
 msgid "Cause given by Qt: {cause}"
 msgstr "Cause donnée par Qt : {cause}"
 
+#: src/arcana/ui/qml/EntryDelegate.qml
+msgid "Choose another tool"
+msgstr "Choisir un autre outil"
+
 #: src/arcana/ui/qml/Main.qml
 msgid "Control Center"
 msgstr "Centre de contrôle"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Back to the default choice"
+msgstr "Revenir au choix par défaut"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Search"
@@ -477,8 +492,8 @@ msgstr "Voir les périphériques de cet ordinateur et les régler."
 #. The keywords of the entry "hardware": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "device;driver;graphics card;sound card;peripheral;harddrake"
-msgstr "pilote;carte graphique;carte son;composant;harddrake"
+msgid "device;driver;graphics card;sound card;peripheral;nvidia;harddrake"
+msgstr "pilote;carte graphique;carte son;composant;nvidia;harddrake"
 
 #. The name of the entry "disks"
 #: src/arcana/data/catalog.toml

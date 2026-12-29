@@ -1,10 +1,10 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-26)
+**Resume** (updated 2026-12-28)
 
-- Current work: M3a, the look of the window, is finished: branch `milestone/m3a-look`, pull request to review, version 0.4.0. Readable label "Not installed", no banner, spacing of the KDE guidelines, one style of icon in each column.
-- Next action (VertOurs): look at the two pictures of `docs/screenshots/`, play the six scenarios named in `docs/internal/STATE.md`, "M3a review", in the virtual machine, then merge. After that: M3b, the setting "choose another tool".
+- Current work: M3b, the setting "choose another tool", is finished: branch `milestone/m3b-other-tool`, pull request to review, version 0.5.0. A small button on each entry that two installed tools can open, a menu with "Back to the default choice", the choice kept in `~/.config/arcana/settings.json`.
+- Next action (VertOurs): look at the two pictures of `docs/screenshots/`, play the scenarios `start-light start-dark keyboard other-tool` in the virtual machine (`docs/internal/STATE.md`, "M3b review"), then merge. After that: M3c, the rest of the keyboard, the screen reader, GNOME and Xfce, the other pictures of the README.
 - Blockers: none.
 <!-- RESUME:END -->
 
@@ -72,3 +72,8 @@ VertOurs's ideas of 2026-12-18, unless a line gives another date.
 - "Why this tool?" bubbles in English and French, in a small separate package, loaded only if it is installed, never in the normal package.
 - A manager for NVIDIA drivers, modelled on the driver manager of Linux Mint (VertOurs, 2026-12-24; version not fixed; not studied).
 - An antivirus entry, of the ClamTk kind (VertOurs, 2026-12-24; version not fixed). Tool not chosen: the README of ClamTk says that it is no longer maintained; ClamUI (Flathub) is a candidate, not tested on Mageia.
+- A home page with the state of the system (VertOurs, 2026-12-28; not decided, not studied).
+- A Timeshift snapshot before an update or a change of driver (VertOurs, 2026-12-28; not decided, not studied).
+- A page of the kernels, above remove-old-kernels (VertOurs, 2026-12-28; not decided, not studied).
+- A failure report, with the logs and the hardware (VertOurs, 2026-12-28; not decided, not studied).
+- A repair of the startup in the recovery image of GRUB (VertOurs, 2026-12-28; not decided, not studied).

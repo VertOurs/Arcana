@@ -44,14 +44,47 @@ def by_preference(entry: Entry, desktops: Sequence[str]) -> list[Alternative]:
     return list(dict.fromkeys([*chosen, *entry.alternatives]))
 
 
+def works_here(tool: Alternative, desktops: Sequence[str]) -> bool:
+    """Tell whether a tool does its work on this desktop: the settings of another desktop do not."""
+    return not tool.desktops or tool.elsewhere or bool(set(tool.desktops) & set(desktops))
+
+
+def needs_service(tool: Alternative) -> bool:
+    """Tell whether a tool talks to a service, which must run for the tool to count as installed."""
+    return any(path.startswith(RUNNING_SYSTEM) for path in tool.needs)
+
+
+def offered(entry: Entry, desktops: Sequence[str]) -> list[Alternative]:
+    """The installed tools that the user may prefer for an entry. The default one is the first.
+
+    Two of them or more make a choice (ADR 0009, "Another tool").
+    """
+    installed = [tool for tool in by_preference(entry, desktops) if is_installed(tool)]
+    tools = [tool for tool in installed if works_here(tool, desktops)]
+    # While a service runs, only the tools that talk to it: Arcana never offers to leave firewalld
+    # for Shorewall, nor NetworkManager for the service "network".
+    tools = [tool for tool in tools if needs_service(tool)] or tools
+    # The default tool is always there, even the settings of another desktop when nothing else is.
+    # One line for each name, the first one: the same tool can have one command for each desktop.
+    names: dict[str, Alternative] = {}
+    for tool in (*installed[:1], *tools):
+        names.setdefault(tool.tool, tool)
+    return list(names.values())
+
+
 def is_shown(entry: Entry, desktops: Sequence[str]) -> bool:
     """Tell whether an entry has a tool for this desktop, installed or not."""
     return any(not tool.desktops or set(tool.desktops) & set(desktops) for tool in entry.alternatives)
 
 
-def choose(entry: Entry, desktops: Sequence[str]) -> Alternative | None:
-    """The best installed tool of an entry, or None when nothing is installed."""
-    return next(filter(is_installed, by_preference(entry, desktops)), None)
+def choose(entry: Entry, desktops: Sequence[str], preferred: str | None = None) -> Alternative | None:
+    """The tool that opens an entry, or None when nothing is installed.
+
+    ``preferred`` is the command of the tool that the user chose. When that tool is not offered, or
+    without a choice, the best installed tool of the entry.
+    """
+    tools = offered(entry, desktops)
+    return next((tool for tool in tools if tool.command[0] == preferred), tools[0] if tools else None)
 
 
 def suggest(entry: Entry, desktops: Sequence[str]) -> Alternative:

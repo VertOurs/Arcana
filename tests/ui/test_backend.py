@@ -9,7 +9,7 @@ from collections.abc import Callable
 import pytest
 from PySide6.QtCore import QCoreApplication, QTimer
 
-from arcana.core.control_center import Answer, ControlCenter, Ending
+from arcana.core.control_center import Answer, Choice, ControlCenter, Ending, Item
 from arcana.ui import backend
 from arcana.ui.backend import Backend
 
@@ -26,6 +26,16 @@ class FakeCenter(ControlCenter):
     def open(self, entry_id: str) -> Answer:
         self.waiting = entry_id == "installed"
         return Answer(self.waiting, entry_id, not self.waiting)
+
+    def entries(self, category_id: str) -> list[Item]:
+        choices = (Choice("desk-tool", "Desk Tool", True), Choice("other-tool", "Other Tool", False))
+        return [Item(category_id, "Name", "Description.", "icon", "", choices, has_choice=True)]
+
+    def search(self, query: str) -> list[Item]:
+        return [Item(query, "Name", "Description.", "icon", "Not installed")]
+
+    def prefer(self, entry_id: str, command: str) -> str:
+        return f"{entry_id} with {command or 'the default tool'}: refused"
 
     def install(self, entry_id: str) -> Answer:
         self.waiting = True
@@ -107,3 +117,27 @@ def test_looks_at_the_installer_until_it_ends(bridge: Backend, center: FakeCente
     wait_until(lambda: not is_running(bridge))
     assert said == []
     assert ended == [True]
+
+
+def test_gives_the_entries_as_plain_values(bridge: Backend) -> None:
+    """QML reads lists and dictionaries: the tools to choose from are a list too, not a tuple."""
+    entry = {"id": "system", "name": "Name", "description": "Description.", "icon": "icon"}
+    assert bridge.entries("system") == [
+        entry
+        | {
+            "notice": "",
+            "choices": [
+                {"command": "desk-tool", "name": "Desk Tool", "current": True},
+                {"command": "other-tool", "name": "Other Tool", "current": False},
+            ],
+            "has_choice": True,
+        }
+    ]
+    assert bridge.search("words") == [
+        entry | {"id": "words", "notice": "Not installed", "choices": [], "has_choice": False}
+    ]
+
+
+def test_passes_the_choice_of_a_tool_and_what_went_wrong(bridge: Backend) -> None:
+    assert bridge.prefer("disks", "gparted") == "disks with gparted: refused"
+    assert bridge.prefer("disks", "") == "disks with the default tool: refused"

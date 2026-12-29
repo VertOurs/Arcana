@@ -7,10 +7,15 @@ from dataclasses import asdict
 
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
-from arcana.core.control_center import Answer, ControlCenter
+from arcana.core.control_center import Answer, ControlCenter, Item
 
 # Time between two looks at the open tools, in milliseconds (ADR 0009).
 INTERVAL = 1000
+
+
+def _plain(item: Item) -> dict[str, object]:
+    """An entry as QML reads it: a JavaScript object, with an array for its tools."""
+    return asdict(item) | {"choices": [asdict(choice) for choice in item.choices]}
 
 
 class Backend(QObject):
@@ -35,12 +40,20 @@ class Backend(QObject):
         return [asdict(category) for category in self._control_center.categories()]
 
     @Slot(str, result=list)
-    def entries(self, category_id: str) -> list[dict[str, str]]:
-        return [asdict(item) for item in self._control_center.entries(category_id)]
+    def entries(self, category_id: str) -> list[dict[str, object]]:
+        return [_plain(item) for item in self._control_center.entries(category_id)]
 
     @Slot(str, result=list)
-    def search(self, query: str) -> list[dict[str, str]]:
-        return [asdict(item) for item in self._control_center.search(query)]
+    def search(self, query: str) -> list[dict[str, object]]:
+        return [_plain(item) for item in self._control_center.search(query)]
+
+    @Slot(str, str, result=str)
+    def prefer(self, entry_id: str, command: str) -> str:
+        """Keep another tool for an entry, or the default one with an empty command.
+
+        The answer is the text to display when the choice could not be kept.
+        """
+        return self._control_center.prefer(entry_id, command)
 
     @Slot(str, result=dict)
     def open(self, entry_id: str) -> dict[str, object]:

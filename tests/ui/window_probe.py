@@ -4,9 +4,11 @@
 Usage: window_probe.py LOCALE_DIR LANGUAGE QML_FILE [STEP...]
 
 A step is one of:
-* the name of a key ("Down", "Return");
+* the name of a key ("Down", "Return"), with the keys held before it ("Shift+F10");
 * a text to type ("type:disk");
 * "click:TEXT", which clicks on the line or on the button that has this text;
+* "click:LINE>TEXT", which clicks on the button that has this text in the line of this name;
+* "right-click:LINE", which clicks on a line with the right button of the mouse;
 * "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
 * "wait-end", which waits until every tool has ended, 10 seconds at most;
 * "look", which does nothing: only the state is printed;
@@ -16,6 +18,7 @@ A step is one of:
   caller waits for the state before it sends the next step. The window closes at the end of the input.
 
 The variable ARCANA_TEST_ROOT gives the folder where Arcana looks for what a tool needs, instead of "/".
+The choices of the user are kept where XDG_CONFIG_HOME or HOME say: the caller gives a folder of its own.
 
 The state of the window is printed when it opens and after each step, as one line of JSON.
 """
@@ -41,6 +44,7 @@ from arcana.core.catalog import Alternative, load_catalog
 from arcana.core.i18n import load_translations
 from arcana.core.launcher import Launcher
 from arcana.core.selection import current_desktops
+from arcana.core.settings import settings_file
 from arcana.ui import application
 
 DELAY = 150
@@ -58,9 +62,16 @@ class RecordingLauncher(Launcher):
         return ended
 
 
+# Every item that was looked at, kept for the whole run. Without it, PySide6 (6.10) forgets an item
+# between two looks, and can give it back as something else than an item: the icon of Kirigami,
+# whose class is named "Icon", came back as an enumeration of the same name.
+SEEN: dict[int, QQuickItem] = {}
+
+
 def descendants(item: QQuickItem) -> Iterator[QQuickItem]:
     """What an item shows, down to the last level. What is hidden is left out."""
     for child in item.childItems():
+        SEEN[id(child)] = child
         if child.isVisible():
             yield child
             yield from descendants(child)
@@ -119,6 +130,57 @@ def is_cut(label: QQuickItem, line: QQuickItem, view: QQuickItem) -> bool:
     return bool(label.property("truncated")) or outside or not in_line or line.width() > view.width()
 
 
+def tool_buttons(line: QQuickItem) -> list[QQuickItem]:
+    """The button of a line that opens the menu of its tools, when the line has one."""
+    return [child for child in descendants(line) if child.inherits("QQuickToolButton")]
+
+
+def drawn_icon(button: QQuickItem, picture: QImage) -> list[str]:
+    """The colour of the icon of a button and the one behind it, both as the user sees them."""
+    scale = picture.devicePixelRatio()
+    place = button.mapRectToScene(QRectF(0, 0, button.width(), button.height()))
+    area = QRectF(place.topLeft() * scale, place.size() * scale).toRect()
+    pixels = picture.copy(area).convertToFormat(QImage.Format.Format_RGB32)
+    colors = Counter(memoryview(pixels.constBits()).cast("I"))
+    behind = QColor(colors.most_common(1)[0][0])
+    # The icon is a few dots in one colour: of all the pixels, the one that differs the most.
+    far = max(colors, key=lambda color: abs(QColor(color).lightness() - behind.lightness()))
+    return [QColor(far).name(), behind.name()]
+
+
+def menu_items(window: QQuickWindow) -> list[QQuickItem]:
+    """The lines of the open menu, from top to bottom."""
+    found = [child for child in descendants(window.contentItem()) if child.inherits("QQuickMenuItem")]
+    return sorted(found, key=lambda item: item.mapToScene(QPointF(0, 0)).y())
+
+
+def menu_is_cut(window: QQuickWindow) -> list[str]:
+    """The lines of the open menu that are not whole: outside the window, or with a text cut by "..."."""
+    inside = QRectF(0, 0, window.width(), window.height())
+    return [
+        str(item.property("text"))
+        for item in menu_items(window)
+        if not inside.contains(item.mapRectToScene(QRectF(0, 0, item.width(), item.height())))
+        or any(label.property("truncated") for label in labels(item))
+    ]
+
+
+def hidden_by_menu(window: QQuickWindow, view: QQuickItem) -> list[str]:
+    """The selected lines of a list that the open menu covers, even in part."""
+
+    def place(item: QQuickItem) -> QRectF:
+        return item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
+
+    covered = [place(item) for item in menu_items(window)]
+    return [
+        str(line.property("text"))
+        for line in descendants(view)
+        if line.inherits("QQuickItemDelegate")
+        and line.property("highlighted")
+        and any(place(line).intersects(area) for area in covered)
+    ]
+
+
 def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
     """What each line of a list shows, from top to bottom. With a picture, also the colours drawn."""
     delegates = [child for child in descendants(view) if child.inherits("QQuickItemDelegate")]
@@ -136,6 +198,11 @@ def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
             ],
             "selected": delegate.property("highlighted"),
             "reader": for_screen_reader(delegate),
+            # The button "Choose another tool", when the line has one: what a screen reader gets.
+            "button": [for_screen_reader(button) for button in tool_buttons(delegate)],
+            "button_drawn": [drawn_icon(button, picture) for button in tool_buttons(delegate)]
+            if picture
+            else [],
         }
         for delegate in sorted(delegates, key=QQuickItem.y)
     ]
@@ -162,6 +229,12 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         window = self.window()
         state = self.state(window, window.grabWindow() if self.measuring else None)
         if self.steps and self.steps[0].startswith("wait") and self.must_wait(state):
+            QTimer.singleShot(DELAY, self.play)
+            return
+        menu = window.findChild(QObject, "toolMenu")
+        assert menu, "no toolMenu in the window"
+        if menu.property("visible") != menu.property("opened"):
+            # The menu is still opening or closing: the state would depend on the speed of the machine.
             QTimer.singleShot(DELAY, self.play)
             return
         print(json.dumps(state), flush=True)
@@ -199,22 +272,31 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         self.waiting_since = None
         return False
 
-    def click(self, window: QQuickWindow, text: str) -> None:
+    def click(self, window: QQuickWindow, text: str, button: Qt.MouseButton) -> None:
+        line, inside, text = text.rpartition(">")
         buttons_shown = [
             child for child in descendants(window.contentItem()) if child.inherits("QQuickAbstractButton")
         ]
-        item = next(button for button in buttons_shown if button.property("text") == text)
+        if inside:
+            # Only the buttons of the line that has this name.
+            (within,) = (found for found in buttons_shown if found.property("text") == line)
+            buttons_shown = list(descendants(within))
+        item = next(found for found in buttons_shown if found.property("text") == text)
         place = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
-        left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
-        for kind, buttons in ((QEvent.Type.MouseButtonPress, left), (QEvent.Type.MouseButtonRelease, none)):
-            event = QMouseEvent(kind, place, place, left, buttons, Qt.KeyboardModifier.NoModifier)
+        none = Qt.MouseButton.NoButton
+        for kind, buttons in ((QEvent.Type.MouseButtonPress, button), (QEvent.Type.MouseButtonRelease, none)):
+            event = QMouseEvent(kind, place, place, button, buttons, Qt.KeyboardModifier.NoModifier)
             self.sendEvent(window, event)
 
     def press(self, window: QQuickWindow, step: str) -> None:
         self.measuring = step == "measure"
         if step.startswith("click:"):
-            self.click(window, step.removeprefix("click:"))
+            self.click(window, step.removeprefix("click:"), Qt.MouseButton.LeftButton)
             return
+        if step.startswith("right-click:"):
+            self.click(window, step.removeprefix("right-click:"), Qt.MouseButton.RightButton)
+            return
+        modifiers = Qt.KeyboardModifier.NoModifier
         if step == "smallest":
             window.resize(window.minimumSize())
             for view in window.findChildren(QQuickItem):
@@ -226,10 +308,13 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         elif step in ("look", "measure") or step.startswith("wait"):
             keys = []
         else:
-            keys = [(Qt.Key[f"Key_{step}"], "")]
+            *held, name = step.split("+")
+            keys = [(Qt.Key[f"Key_{name}"], "")]
+            for modifier in held:
+                modifiers |= Qt.KeyboardModifier[f"{modifier}Modifier"]
         for key, text in keys:
             for kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
-                self.sendEvent(window, QKeyEvent(kind, key, Qt.KeyboardModifier.NoModifier, text))
+                self.sendEvent(window, QKeyEvent(kind, key, modifiers, text))
 
     @staticmethod
     def state(window: QQuickWindow, picture: QImage | None) -> dict[str, object]:
@@ -269,6 +354,14 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "buttons": [[*for_screen_reader(button)[:1], role(button)] for button in buttons],
             "button": next((for_screen_reader(item)[0] for item in buttons if item.hasActiveFocus()), ""),
             "notifications": notifications,
+            # The open menu: the name of each line, whether it has the mark, and whether it can be chosen.
+            "menu": [
+                [item.property("text"), item.property("checked"), item.property("enabled")]
+                for item in menu_items(window)
+            ],
+            "menu_cut": menu_is_cut(window),
+            # The menu must leave the line that it speaks about in sight.
+            "menu_hides": hidden_by_menu(window, child("entryList")),
             "categories": lines(child("categoryList"), picture),
             "tools": tools,
             # What the list of the tools shows outside its lines.
@@ -283,5 +376,6 @@ if __name__ == "__main__":
     selection.ROOT = Path(os.environ.get("ARCANA_TEST_ROOT", "/"))
     ProbeApplication.steps = sys.argv[4:]
     translations = load_translations(Path(sys.argv[1]), [sys.argv[2]])
-    center = control_center.ControlCenter(load_catalog(), translations, current_desktops(os.environ))
+    desktops, settings = current_desktops(os.environ), settings_file(os.environ)
+    center = control_center.ControlCenter(load_catalog(), translations, desktops, settings)
     sys.exit(application.run(["arcana"], translations, center, Path(sys.argv[3])))

@@ -5,13 +5,26 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// One entry: its icon, its name, one sentence, and a notice when its tool is not installed.
+// One entry: its icon, its name, one sentence, a notice when its tool is not installed, and a
+// button when the user may prefer another tool.
 QQC2.ItemDelegate {
     id: delegate
 
     required property var modelData
     readonly property bool selected: highlighted || down
     readonly property color textColor: selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+    // Two installed tools or more can open the entry.
+    readonly property bool hasChoice: modelData.choices.length > 1
+
+    // The user asks for the menu of the tools, at this distance from the left of the line.
+    signal menuRequested(x: real)
+
+    // The menu, as the button opens it: for the keyboard.
+    function openMenu(): void {
+        if (hasChoice) {
+            menuRequested(menuButton.mapToItem(delegate, 0, 0).x);
+        }
+    }
 
     text: modelData.name
     // The same distances as in the list of the categories (Main.qml).
@@ -19,6 +32,13 @@ QQC2.ItemDelegate {
     // The list takes the focus of the Tab key, not each of its entries.
     focusPolicy: Qt.ClickFocus
     Accessible.description: [modelData.description, modelData.notice].join(" ")
+
+    // The right button of the mouse opens the menu too.
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        enabled: delegate.hasChoice
+        onTapped: point => delegate.menuRequested(point.position.x)
+    }
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
@@ -68,6 +88,27 @@ QQC2.ItemDelegate {
                     radius: Kirigami.Units.cornerRadius
                 }
             }
+        }
+
+        // Always there, not only under the mouse: a touch screen has no mouse.
+        QQC2.ToolButton {
+            id: menuButton
+
+            // Not taller than the icon of the entry: every line keeps the same height.
+            Layout.maximumHeight: Kirigami.Units.iconSizes.medium
+            visible: delegate.hasChoice
+            text: qsTr("Choose another tool")
+            display: QQC2.AbstractButton.IconOnly
+            icon.name: "view-more-symbolic"
+            // On the selected line, the icon follows the text: dark on blue cannot be read.
+            icon.color: delegate.textColor
+            // The keyboard has the Menu key on the line: Tab still goes from one list to the other.
+            focusPolicy: Qt.NoFocus
+            Accessible.name: text
+            QQC2.ToolTip.text: text
+            QQC2.ToolTip.visible: hovered
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+            onClicked: delegate.openMenu()
         }
     }
 }

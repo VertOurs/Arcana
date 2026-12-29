@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from arcana.core.catalog import Alternative, Catalog, Category, Entry, Installer
-from arcana.core.control_center import Answer, ControlCenter, Ending, Item
+from arcana.core.control_center import Answer, Choice, ControlCenter, Ending, Item
+from arcana.core.settings import preferred_tools
 
 CATALOG = Catalog(
     (Category("system", "System", "computer"), Category("disks", "Disks", "drive-harddisk")),
@@ -54,8 +55,8 @@ class French(gettext.NullTranslations):
 
 
 @pytest.fixture
-def center() -> ControlCenter:
-    return ControlCenter(CATALOG, gettext.NullTranslations(), ("DESK",))
+def center(settings: Path) -> ControlCenter:
+    return ControlCenter(CATALOG, gettext.NullTranslations(), ("DESK",), settings)
 
 
 def endings(center: ControlCenter) -> list[Ending]:
@@ -83,8 +84,8 @@ def test_a_missing_tool_stays_visible(install: Callable[..., Path], center: Cont
     ]
 
 
-def test_translates_what_it_displays(install: Callable[..., Path]) -> None:
-    center = ControlCenter(CATALOG, French(), ())
+def test_translates_what_it_displays(install: Callable[..., Path], settings: Path) -> None:
+    center = ControlCenter(CATALOG, French(), (), settings)
     install("neutral-clock")
     assert center.categories()[0].name == "Système"
     assert center.entries("system") == [Item("clock", "Horloge", "Régler la date.", "clock", "")]
@@ -96,12 +97,14 @@ def test_translates_what_it_displays(install: Callable[..., Path]) -> None:
     ("query", "expected"),
     [("REGLER", ["clock"]), ("horloge", ["clock"]), ("clock", []), ("", ["clock", "disks"])],
 )
-def test_searches_the_translated_texts(install: Callable[..., Path], query: str, expected: list[str]) -> None:
-    center = ControlCenter(CATALOG, French(), ())
+def test_searches_the_translated_texts(
+    install: Callable[..., Path], settings: Path, query: str, expected: list[str]
+) -> None:
+    center = ControlCenter(CATALOG, French(), (), settings)
     assert [item.id for item in center.search(query)] == expected
 
 
-def test_the_name_then_the_keywords_then_the_description() -> None:
+def test_the_name_then_the_keywords_then_the_description(settings: Path) -> None:
     texts = {
         "described": ("Third", "", "Words."),
         "both": ("Second", "word", "x"),
@@ -115,7 +118,9 @@ def test_the_name_then_the_keywords_then_the_description() -> None:
     # A real translation answers an empty text with the header of its file.
     header = French()
     header.gettext = lambda message: message or "Project-Id-Version: words"  # type: ignore[method-assign]
-    center = ControlCenter(Catalog((Category("system", "System", "x"),), tuple(entries)), header, ())
+    center = ControlCenter(
+        Catalog((Category("system", "System", "x"),), tuple(entries)), header, (), settings
+    )
     assert [item.id for item in center.search("word")] == ["named", "both", "described"]
     # Words found in different texts: the keywords are enough for the second one.
     assert [item.id for item in center.search("second word")] == ["both"]
@@ -160,6 +165,7 @@ PACKAGES = Installer("Package Tool", ("package-tool", "--install", "{package}"),
 def test_installs_with_the_first_installer_that_knows_the_tool(
     install: Callable[..., Path],
     tmp_path: Path,
+    settings: Path,
     appstream: str | None,
     installed: tuple[str, ...],
     expected: str | None,
@@ -170,7 +176,7 @@ def test_installs_with_the_first_installer_that_knows_the_tool(
     tool = Alternative("Desk", ("desk",), "desk", appstream=appstream)
     entry = Entry("desk", "system", "Desk", "Settings.", "icon", (tool,))
     catalog = Catalog((Category("system", "System", "x"),), (entry,), (STORE, PACKAGES))
-    center = ControlCenter(catalog, gettext.NullTranslations(), ())
+    center = ControlCenter(catalog, gettext.NullTranslations(), (), settings)
     message = "Desk is not installed. The Mageia package to install is: desk"
     assert center.open("desk") == Answer(False, message, can_install=expected is not None)
     if expected is None:
@@ -192,12 +198,14 @@ def test_installs_with_the_first_installer_that_knows_the_tool(
         Alternative("Page", ("page",), "page", needs=("/run/service",)),
     ],
 )
-def test_offers_nothing_that_a_package_cannot_bring(install: Callable[..., Path], tool: Alternative) -> None:
+def test_offers_nothing_that_a_package_cannot_bring(
+    install: Callable[..., Path], settings: Path, tool: Alternative
+) -> None:
     install("store")
     install("package-tool")
     entry = Entry("page", "system", "Page", "Settings.", "icon", (tool,))
     catalog = Catalog((Category("system", "System", "x"),), (entry,), (STORE, PACKAGES))
-    assert not ControlCenter(catalog, gettext.NullTranslations(), ()).open("page").can_install
+    assert not ControlCenter(catalog, gettext.NullTranslations(), (), settings).open("page").can_install
 
 
 def test_explains_a_refusal_of_the_system(install: Callable[..., Path], center: ControlCenter) -> None:
@@ -232,3 +240,111 @@ def test_says_how_a_tool_ended(
     install("desk-settings", f"exit {status}")
     assert center.open("clock").started
     assert endings(center) == expected
+
+
+def choices(center: ControlCenter, entry_id: str = "clock") -> list[tuple[str, str, bool]]:
+    (item,) = [item for item in center.search("") if item.id == entry_id]
+    return [(choice.command, choice.name, choice.current) for choice in item.choices]
+
+
+def test_one_tool_is_not_a_choice(install: Callable[..., Path], center: ControlCenter) -> None:
+    install("desk-settings")
+    install("disk-tool")
+    assert [(item.choices, item.has_choice) for item in center.search("")] == [((), False), ((), False)]
+
+
+def test_the_user_prefers_another_tool_and_goes_back(
+    install: Callable[..., Path], center: ControlCenter, settings: Path, tmp_path: Path
+) -> None:
+    result = tmp_path / "result"
+    install("neutral-clock", f"echo neutral > '{result}'")
+    install("desk-settings", f"echo desk > '{result}'")
+    (item,) = center.entries("system")
+    assert item.choices == (
+        Choice("desk-settings", "Desk Settings", True),
+        Choice("neutral-clock", "Neutral Clock", False),
+    )
+    assert not item.has_choice
+    assert center.prefer("clock", "neutral-clock") == ""
+    # At once, in the list of the category and in the search.
+    assert center.entries("system")[0].has_choice
+    assert choices(center) == [
+        ("desk-settings", "Desk Settings", False),
+        ("neutral-clock", "Neutral Clock", True),
+    ]
+    assert center.open("clock") == Answer(True, "Opening Neutral Clock...")
+    assert endings(center) == [Ending(False, "")]
+    assert result.read_text(encoding="utf-8") == "neutral\n"
+    # Another Arcana, later: the choice is in the file.
+    again = ControlCenter(CATALOG, gettext.NullTranslations(), ("DESK",), settings)
+    assert choices(again) == choices(center)
+    # Back to the default choice: the line of the entry goes away.
+    assert center.prefer("clock", "") == ""
+    assert settings.read_text(encoding="utf-8") == '{\n  "tools": {}\n}\n'
+    assert not center.entries("system")[0].has_choice
+    assert center.open("clock") == Answer(True, "Opening Desk Settings...")
+    assert endings(center) == [Ending(False, "")]
+    assert result.read_text(encoding="utf-8") == "desk\n"
+
+
+def test_a_preferred_tool_that_was_removed_comes_back_with_it(
+    install: Callable[..., Path], center: ControlCenter, settings: Path
+) -> None:
+    removed = install("neutral-clock")
+    install("desk-settings")
+    assert center.prefer("clock", "neutral-clock") == ""
+    removed.unlink()
+    # The default tool opens, without a word, and the choice stays written.
+    (item,) = center.entries("system")
+    assert (item.choices, item.has_choice, item.notice) == ((), True, "")
+    assert center.open("clock") == Answer(True, "Opening Desk Settings...")
+    assert "neutral-clock" in settings.read_text(encoding="utf-8")
+    install("neutral-clock")
+    assert choices(center) == [
+        ("desk-settings", "Desk Settings", False),
+        ("neutral-clock", "Neutral Clock", True),
+    ]
+    endings(center)
+
+
+@pytest.mark.parametrize("content", ["{", '{"tools": {"clock": "no-such-tool"}}', '{"tools": {"clock": 3}}'])
+def test_a_file_that_says_nothing_useful_changes_nothing(
+    install: Callable[..., Path], center: ControlCenter, settings: Path, content: str
+) -> None:
+    install("neutral-clock")
+    install("desk-settings")
+    settings.parent.mkdir(parents=True)
+    settings.write_text(content, encoding="utf-8")
+    assert choices(center) == [
+        ("desk-settings", "Desk Settings", True),
+        ("neutral-clock", "Neutral Clock", False),
+    ]
+    assert center.open("clock") == Answer(True, "Opening Desk Settings...")
+    endings(center)
+
+
+def test_says_why_a_choice_was_not_kept(center: ControlCenter, settings: Path) -> None:
+    # A file in the place of the folder: the system refuses, whoever runs the tests.
+    settings.parent.parent.mkdir()
+    settings.parent.write_text("not a folder", encoding="utf-8")
+    said = center.prefer("clock", "neutral-clock")
+    assert said.startswith("Your choice could not be saved. Reason given by the system: ")
+    assert said.endswith(("File exists", "Not a directory"))
+
+
+def test_reads_the_file_once_for_a_list(
+    install: Callable[..., Path], center: ControlCenter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install("neutral-clock")
+    install("disk-tool")
+    reads: list[Path] = []
+
+    def counted(path: Path) -> dict[str, str]:
+        reads.append(path)
+        return preferred_tools(path)
+
+    monkeypatch.setattr("arcana.core.control_center.preferred_tools", counted)
+    assert len(center.search("")) == 2
+    assert len(reads) == 1
+    assert len(center.entries("system")) == 1
+    assert len(reads) == 2

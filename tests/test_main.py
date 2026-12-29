@@ -31,11 +31,16 @@ def test_refuses_to_start_as_root(
     assert "does not run as root" in capsys.readouterr().err
 
 
-def test_opens_the_window_as_an_ordinary_user(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_opens_the_window_as_an_ordinary_user(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     calls: list[list[str]] = []
+    settings = tmp_path / "settings"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(settings))
 
     def run(argv: Sequence[str], translations: gettext.NullTranslations, center: ControlCenter) -> int:
         assert center.categories()
+        # The choices of the user are read in their settings: here, the folder of the test.
+        assert center.prefer("disks", "gparted") == ""
+        assert (settings / "arcana" / "settings.json").is_file()
         calls.append(list(argv))
         return 7
 

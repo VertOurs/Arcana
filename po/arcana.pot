@@ -23,6 +23,11 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "Your choice could not be saved. Reason given by the system: {reason}"
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} could not start. Reason given by the system: {reason}"
 msgstr ""
 
@@ -73,8 +78,16 @@ msgstr ""
 msgid "Cause given by Qt: {cause}"
 msgstr ""
 
+#: src/arcana/ui/qml/EntryDelegate.qml
+msgid "Choose another tool"
+msgstr ""
+
 #: src/arcana/ui/qml/Main.qml
 msgid "Control Center"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Back to the default choice"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
@@ -453,7 +466,7 @@ msgstr ""
 #. The keywords of the entry "hardware": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "device;driver;graphics card;sound card;peripheral;harddrake"
+msgid "device;driver;graphics card;sound card;peripheral;nvidia;harddrake"
 msgstr ""
 
 #. The name of the entry "disks"

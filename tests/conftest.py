@@ -27,3 +27,15 @@ def locale_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     command = [sys.executable, str(ROOT / "scripts" / "translations.py"), "compile", str(target)]
     subprocess.run(command, check=True)
     return target
+
+
+@pytest.fixture(autouse=True)
+def settings(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The file of the choices of the user, in a folder of the test.
+
+    For every test: none reads nor writes the settings of the person who runs them (~/.config/arcana).
+    The folder does not exist yet, as for a new user.
+    """
+    folder = tmp_path_factory.mktemp("settings") / "config"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(folder))
+    return folder / "arcana" / "settings.json"

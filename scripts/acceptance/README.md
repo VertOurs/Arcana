@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -18,6 +18,7 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 | 6. Software sources: Emporium closed, open, removed | `software` |
 | 7. Missing tools, then Esperanto | `missing-tools`, `esperanto` |
 | 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` |
+| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` |
 
 What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `snapshot restore` drops the current state of the VM: keep nothing in it.
 
@@ -106,6 +107,21 @@ Trap: without systemd (no `/run/systemd/system`, as in a container), dnfdragora 
 ## After the third run
 
 The scenario `install-button` alone, in the VM, on 2026-12-26 (commit 4861c42): sixteen checks, all good. dnfdragora installed BleachBit, with its button "Ok" and the password window.
+
+## After the fourth run
+
+The six scenarios `start-light`, `start-dark`, `missing-tools`, `esperanto`, `keyboard` and `install-button`, in the VM, on 2026-12-28 (branch `milestone/m3a-look`, Plasma): all good, no crash. VertOurs read the 38 pictures of the report, then merged pull request 4.
+
+## The scenario `other-tool`
+
+Added on 2026-12-28 for M3b, **not run on a VM yet**. It installs nothing: on Plasma, "Date and time" opens System Settings, and drakclock is installed by default in Mageia and asks for no password.
+
+1. In the menu of the entry, it chooses drakclock, then opens the entry: the window must not be the one of System Settings, and Arcana must have started `drakclock`.
+2. It closes Arcana and opens it again: the mark of the menu is still on drakclock.
+3. "Back to the default choice": System Settings opens again.
+4. With real keys: "date", Down, Shift+F10, a picture of the menu, Escape; then the Menu key, a picture, Escape. A person looks at the two pictures.
+
+At the end, even after a failure, the entry is back to its default tool. The scancodes of Shift+F10 (`2a 44 c4 aa`) and of the Menu key (`e0 5d e0 dd`) are the standard ones: they were never sent to the VM. The class of the window of drakclock is still `?` in `windows.toml`: copy it from the report.
 
 After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 
