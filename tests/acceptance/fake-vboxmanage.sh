@@ -194,7 +194,7 @@ case $1 in
                 status) printf 'sudo: yes\nsession: 2 wayland active=yes\nNetworkManager: inactive\n' ;;
                 install)
                     [ "${MOCK_INSTALL_FAIL:-0}" = 0 ] || { echo "rpmbuild failed (see install.log)" >&2; return 1; }
-                    printf "kguiaddons avant l'installation : non installé (attendu)\nrpm -V arcana : aucune différence\n"
+                    printf 'rpm -V arcana : aucune différence\n'
                     ;;
                 show) echo "the log of dnf and rpmbuild" ;;
                 prepare)

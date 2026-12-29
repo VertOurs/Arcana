@@ -18,7 +18,7 @@ qtdeclarative6
 # To run the tests
 gettext
 python3-pytest
-# The window as Plasma changes it. Never kguiaddons here: it hides an error (docs/DEPENDENCIES.md, "Traps").
+# The window as Plasma changes it.
 plasma-integration
 qqc2-breeze-style
 # Real tools in a KWin without a screen (tests/ui/test_real_tools.py).

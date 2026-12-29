@@ -75,20 +75,9 @@ say() { printf '%s\n' "$*"; }
 # dnf_log COMMAND...: dnf as root (never urpmi), its output in install.log
 # shellcheck disable=SC2024  # the log belongs to the user on purpose
 dnf_log() { sudo -n dnf -y "$@" >> "$RUN/install.log" 2>&1; }
-# dnf_tools COMMAND...: the same for what the test adds, without the optional packages:
-# lib64kf6guiaddons6 recommends kguiaddons, see below
+# dnf_tools COMMAND...: the same for what the test adds, without the optional packages: a system
+# with more packages than a user has could hide a missing one
 dnf_tools() { dnf_log --setopt=install_weak_deps=False "$@"; }
-
-# The window of Arcana once needed kguiaddons, which nothing installs (docs/DEPENDENCIES.md,
-# "Traps"): a VM that has it would hide the defect. "rpm -q" says "not installed" in the
-# language of the VM: only its status counts.
-kguiaddons() {
-    if rpm -q kguiaddons > /dev/null 2>&1; then
-        say "kguiaddons $1 : INSTALLÉ ($(rpm -q kguiaddons)) : cette VM ne prouve pas qu'Arcana s'ouvre sans lui"
-    else
-        say "kguiaddons $1 : non installé (attendu)"
-    fi
-}
 
 # The VM is in French. rpm skips without an error, and without a word of "rpm -V", the languages that
 # are not in %_install_langs, which the installer of Mageia writes in /etc/rpm/macros.
@@ -106,7 +95,6 @@ cmd_install() {
     rm -rf "$top"
     mkdir -p "$top/SOURCES"
     cd "$ROOT"
-    kguiaddons "avant l'installation"
     version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/arcana/__init__.py)
     [[ $version =~ ^[0-9][0-9A-Za-z.]*$ ]] || fail "the version of Arcana could not be read"
     # Exactly the commit, whatever lies in the tree
@@ -130,7 +118,6 @@ cmd_install() {
     french_is_there
     differences=$(rpm -V arcana 2>&1) || fail "rpm -V arcana: $differences"
     say "rpm -V arcana : aucune différence"
-    kguiaddons "après l'installation"
 }
 
 # The tools of the catalog that the snapshot does not have: installed for the run (the next
@@ -454,7 +441,7 @@ cmd_after() {
     start=$(cat "$dir/start-time" 2> /dev/null || date +%s)
     {
         echo "== rpm -q"
-        rpm -q arcana kguiaddons emporium 2>&1 || true
+        rpm -q arcana emporium 2>&1 || true
         echo "== NetworkManager, network"
         systemctl is-active NetworkManager network 2>&1 || true
         echo "== password windows (calls of polkitd to the agent: action)"

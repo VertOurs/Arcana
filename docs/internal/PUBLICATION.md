@@ -107,6 +107,6 @@ Licence: GPL-2.0-or-later. The changes: `CHANGELOG.md`.
 8. [ ] **Before the tag**: a Claude session runs `bash scripts/rpm-lifecycle.sh`, with Docker, on the commit of that pull request (the update from the last version, the removal, the three desktops), and gives its result. It is not in the CI (VertOurs, 2026-12-29; `docs/internal/PROPOSALS.md`, 4).
 9. [ ] **Merge it**, and wait for the CI of that commit on `main`: the job `test` green.
 10. [ ] **The tag** `v1.0.0`, signed, on that commit. A tag starts no CI: the RPM is the one of the commit.
-11. [ ] **The RPM**: download the file `arcana-rpm` of that run of the CI, unzip it, check `rpm -qp` (`arcana-1.0.0-1.mga10`), and compute `sha256sum`. The CI keeps its files for a limited time: the release keeps them for good.
+11. [ ] **The RPM**: download the file `arcana-rpm` of that run of the CI, unzip it, check `rpm -qp` (`arcana-1.0.0-1.mga10`), and compute `sha256sum`. Check its proof of origin too, once the job `attest` has worked on `main`: `gh attestation verify arcana-1.0.0-1.mga10.noarch.rpm --repo VertOurs/Arcana`. The CI keeps its files for a limited time: the release keeps them for good.
 12. [ ] **The page of the release**, from the tag: title "Arcana 1.0.0", the text of point 4 with the sum, the two files of `arcana-rpm` attached (the package and its source package). Not a pre-release.
 13. [ ] **After**: nothing is sent to Mageia by this project without a decision of the owner (forum, mailing list, bug tracker).

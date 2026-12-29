@@ -698,7 +698,6 @@ class Scenarios:
 
     def start(self) -> None:
         """From the desktop file, as the menu of Plasma does."""
-        self.note_kguiaddons("avant")
         log = self.folder / "kstart.log"
         with log.open("w") as file:
             # Not waited for: it could last as long as Arcana.
@@ -707,15 +706,6 @@ class Scenarios:
         self.browse(window)
         say("JUDGE", "chaque catégorie est lisible, la catégorie choisie et ses entrées sont visibles")
         self.close_arcana(window)
-        self.note_kguiaddons("après")
-
-    @staticmethod
-    def note_kguiaddons(when: str) -> None:
-        installed = subprocess.run(["rpm", "-q", "kguiaddons"], capture_output=True, check=False)
-        if installed.returncode:
-            say("INFO", f"kguiaddons {when} le démarrage : non installé (attendu)")
-        else:
-            say("INFO", f"kguiaddons {when} le démarrage : INSTALLÉ, ce passage ne prouve rien sur lui")
 
     def tools(self) -> None:
         """Every entry of the catalog."""

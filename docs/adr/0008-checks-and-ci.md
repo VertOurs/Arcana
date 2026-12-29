@@ -21,11 +21,13 @@ The tests with real tools (`tests/ui/test_real_tools.py`) start KWin without a s
 
 The acceptance test (`scripts/acceptance/`, 2026-12-25) is started by hand on the computer that hosts the virtual machine, never by the CI: the CI has no virtual machine with Plasma. Its engine comes from Emporium. The CI checks the test itself: the host script against a fake VBoxManage (`tests/acceptance/`), and each scenario in a KWin without a screen, with a fake host and a fake password window (`tests/ui/test_scenarios.py`). It ran on the VM for the first time on 2026-12-25 (`scripts/acceptance/README.md`).
 
-What changes often is not locked: `packaging/ci/` holds the package lists, the image digest, the mirrors and the rpmlint settings; `requirements-*.txt` hold the versions of the development tools.
+What changes often is not locked: `packaging/ci/` holds the package lists and the rpmlint settings; `requirements-*.txt` hold the versions of the development tools. The image digest and the mirrors, in the same folder, are locked since 2026-12-29: the RPM is built with them.
 
 A third job, `test`, succeeds only when both succeed. The rules of the branch `main` on GitHub require this one, so jobs can be added or renamed without changing the rules.
 
-CI runs on pushes to `main` and `milestone/**`, on pull requests, and by hand. A pull request from a `milestone/**` branch runs it twice: once for the branch, once for the branch merged with `main`. Until December 2026 the second run was skipped, but GitHub counts a skipped job as a success, so it could not protect `main`.
+A fourth job, `attest` (2026-12-29), runs on `main` only, after `test`: GitHub signs the RPM, so that anyone can check that it comes from this repository, and from which commit. The rules of `main` do not require it. Only `main` gives the file `arcana-rpm`; elsewhere its name is `arcana-rpm-trial`.
+
+CI runs on pushes to `main` and `milestone/**`, on pull requests, by hand, and once a week on `main` (2026-12-29): Mageia had changed a package, and only the next push showed it. A pull request from a `milestone/**` branch runs it twice: once for the branch, once for the branch merged with `main`. Until December 2026 the second run was skipped, but GitHub counts a skipped job as a success, so it could not protect `main`.
 
 ## Consequences
 

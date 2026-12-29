@@ -11,6 +11,14 @@ from collections.abc import Iterable
 from pathlib import Path
 
 LICENCE = "GPL-2.0-or-later"
+# The acceptance test and its tests come from Emporium, by the same author.
+WITH_REUSED_CODE = f"{LICENCE} AND BSD-3-Clause"
+REUSED_CODE = {
+    "scripts/acceptance/vm-acceptance.sh",
+    "scripts/acceptance/vm-acceptance-guest.sh",
+    "tests/acceptance/fake-vboxmanage.sh",
+    "tests/acceptance/test_vm_acceptance.py",
+}
 # AppStream asks for a permissive licence for its own files.
 OTHER_LICENCES = {".metainfo.xml.in": "CC0-1.0"}
 SOURCE_SUFFIXES = {
@@ -20,7 +28,8 @@ SOURCE_SUFFIXES = {
 }
 SOURCE_NAMES = {".coveragerc", "LINGUAS"}
 SOURCE_DIRECTORIES = (".githooks/", "packaging/", "scripts/")
-HEADER = re.compile(r"SPDX-License-Identifier:\s*([^\s*]+)")
+# The whole expression, up to the end of the line or of an XML comment.
+HEADER = re.compile(r"SPDX-License-Identifier:[ \t]*(.*?)[ \t]*(?:-->|\*/)?$", re.MULTILINE)
 HEADER_LINES = 5
 
 
@@ -35,7 +44,7 @@ def expected_licence(name: str) -> str:
     for ending, licence in OTHER_LICENCES.items():
         if name.endswith(ending):
             return licence
-    return LICENCE
+    return WITH_REUSED_CODE if name in REUSED_CODE else LICENCE
 
 
 def find_problems(root: Path, names: Iterable[str]) -> list[str]:

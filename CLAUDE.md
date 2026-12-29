@@ -26,7 +26,7 @@ When you stop: summary in 5 lines at most, what VertOurs must check, and ONE act
 ## Hard rules (also enforced by `.claude/settings.json` and `.claude/hooks/`)
 
 - A blocked action is a limit, not an obstacle to work around. Never look for another way to do what a hook or a deny rule refused.
-- Never change protected files (`.claude/**`, `CLAUDE.md`), nor locked files once they exist on `main` (list in `.claude/locked-paths.txt`).
+- Never change protected files (`.claude/**`, `CLAUDE.md`, `.github/**`: no new file there either), nor locked files once they exist on `main` (list in `.claude/locked-paths.txt`).
 - Never commit on `main`, push to `main` (of this repository; the only exception is the central state sync below, in another repository), force push, rewrite pushed history (no amend or rebase of pushed commits), bypass git hooks, merge a pull request, push tags, create releases, or change repository settings.
 - Never run anything as root on VertOurs's machines (no sudo, pkexec, su). In a disposable cloud VM you may install development packages.
 - Tool settings live in their own files (`ruff.toml`, `mypy.ini`, `pytest.ini`, `.coveragerc`), never in `pyproject.toml`. Never weaken a check: no `pragma: no cover`, no bare `# type: ignore` or `# noqa`, no skipped or deleted tests, no lowered thresholds.

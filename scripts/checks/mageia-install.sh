@@ -47,6 +47,4 @@ opens_window
 
 title "The same, with the theme of Plasma"
 mageia_dnf install plasma-integration qqc2-breeze-style
-# kguiaddons would hide the error that the Breeze style gives without it.
-if rpm -q kguiaddons; then exit 1; fi
 opens_window QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE

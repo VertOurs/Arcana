@@ -3,9 +3,9 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-29)
 
-- Current work: none. The stack is merged: `main` is at version 0.8.0, the release candidate. Branch `chore/acceptance-other-desktops`, pull request open: the acceptance test repaired for GNOME and Xfce, the sixth run and the decisions of 2026-12-29 written down. Nothing changes in the program. Stop point.
-- Next action (VertOurs): merge it, then run `gnome` and `xfce` in the virtual machine (`docs/internal/STATE.md`, "Now"). After that: "From the release candidate to 1.0.0", below, from step 4.
-- Blockers: none. Decisions that wait: none.
+- Current work: the freeze. `main` is at version 0.8.0, the release candidate. The acceptance test on GNOME and Xfce and the audit are done. Branch `ci/mageia-kguiaddons`: the CI repaired after a change of Mageia, and the accepted changes of the locked files (`docs/internal/PROPOSALS.md`, 6). Stop point.
+- Next action (VertOurs): merge it as the administrator (only the step "Safeguards (changed files)" is red). After that: the fixes of the audit (`docs/internal/STATE.md`, "Now").
+- Blockers: the CI of `main` is red until that merge. Decisions that wait: none.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.

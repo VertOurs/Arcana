@@ -52,8 +52,6 @@ def plasma(
     theme = plugins / "platformthemes" / "KDEPlasmaPlatformTheme6.so"
     require(theme.is_file(), "window test: plasma-integration is not installed")
     require(qml_module("org.kde.breeze"), "window test: qqc2-breeze-style is not installed")
-    if os.environ.get("ARCANA_REQUIRE_KIRIGAMI") and qml_module("org.kde.guiaddons"):
-        pytest.fail("kguiaddons is installed: it hides the error that the Breeze style gives without it")
     return {"QT_QPA_PLATFORMTHEME": "kde", "XDG_CURRENT_DESKTOP": "KDE"}
 
 
