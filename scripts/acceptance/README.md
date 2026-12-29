@@ -109,6 +109,7 @@ Added since the first run:
 Confirmed in the VM on 2026-12-26 (commit dd20f79, Plasma, NetworkManager not installed):
 
 - 27 of the 28 entries open and close with the exit status 0, without a message in Arcana. For "Old kernels", the password is refused on purpose. The last one is the firewall: the known defect of Mageia, named in the report;
+- the tools behind these 27 entries were those of Plasma: thirteen pages of System Settings, Emporium for the two entries of the software, Dolphin, SystemdGenie, KDE Partition Manager, Skanpage, Timeshift, BleachBit, KSystemLog, and five tools of Mageia (draknetcenter, drakinvictus, drakboot, HardDrake, remove-old-kernels). rpmdrake and drakrpm-editmedia opened in the scenario `software`, once Emporium was removed. Read on 2026-12-29 in the catalog and the scenarios of the commit dd20f79, not in the report. What Plasma replaces was not opened: drakuser, drakproxy, draklocale, nm-connection-editor, GParted, Simple Scan, system-config-printer, GNOME Fonts and GNOME Logs, nor any tool of another desktop;
 - without NetworkManager, "Network connections" opens `draknetcenter`;
 - Arcana is in Esperanto, although `%_install_langs` of the VM only has English and French;
 - the button "Install" shows the page of KDE Partition Manager in Emporium, with "Installer à partir de Mageia" (install from Mageia). Flathub is off in this VM: nothing is proved with Flathub on;
