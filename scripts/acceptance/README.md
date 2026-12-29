@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"). What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"), then a full run on version 0.8.0: the eleven scenarios of Plasma were played, `gnome` and `xfce` were not ("After the sixth run"). What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -75,9 +75,9 @@ Without the name of a scenario, the thirteen scenarios are played, in this order
 - `cancelled` comes before any password is typed: polkit keeps a password for a few minutes, and its window would not come.
 - `software` is the last scenario of Plasma. At its end it removes Emporium, then opens "Install and remove software" and "Software sources" again: they must open rpmdrake and drakrpm-editmedia. `install-button` needs Emporium: it comes before.
 - `gnome` and `xfce` end the session of Plasma: they always come last.
-- A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played.
+- A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played. After a change of session, a VM that gives no answer any more stops the run too: the report gives the last error of VBoxManage, and says which scenarios were not played for that reason.
 
-Time: about fifty minutes. It is an estimate, a full run was never timed. The second run took twenty-four minutes for nine of these scenarios and one that no longer exists; `other-tool` and `screen-reader` add about five minutes; `gnome` about ten, with 650 MB to download and install; `xfce` about six, with 240 MB. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
+Time: the sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. The time of `gnome` and `xfce` themselves was never timed: a few minutes each is an estimate. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
 
 ## After the first run
 
@@ -140,6 +140,27 @@ The four scenarios `start-light`, `start-dark`, `keyboard` and `other-tool`, in 
 
 The scenario `esperanto` was then removed: Esperanto left version 1 (VertOurs, 2026-12-28). The runs above still name it. The step `install` checks that the French translation is installed, for the reason found in the first run.
 
+## After the sixth run
+
+A full run, in the VM, on 2026-12-29 at 15:05 (commit ebfc7c8, the last one of the branch of M4 before its merge, version 0.8.0, Plasma on Wayland): twenty-one minutes. The 89 pictures of the report were read again.
+
+- The eleven scenarios of Plasma were played, all good, except two entries of `tools`: the firewall (the known defect of Mageia) and "System services".
+- "System services": the window of SystemdGenie opened, then its process stopped on SIGSEGV when the window was closed (exit status -11). Arcana showed the right message. The same entry was good on 2026-12-26. In a container, SystemdGenie opened and closed 24 times in a row did not crash: the cause is not known, and it waits for the audit.
+- `screen-reader` ran in a VM for the first time: 17 checks, all good.
+- `gnome`: `task-gnome-minimal` was installed in less than one minute, and the session of GNOME opened (the picture shows it). Then the tool did not get one answer from the VM in 300 s: "The guest execution service is not ready (yet)". `xfce`, and the reading of the crashes at the end, failed for the same reason. So this run proves nothing about GNOME and Xfce in a VM, neither good nor bad.
+
+The cause, reproduced on 2026-12-29 in a container with systemd 258.7 and logind, with a stand-in for VBoxService that makes the same PAM calls (not with the real VBoxService: it needs the VM):
+
+- for each command of guestcontrol, VBoxService opens a PAM session (service `login`) in its own process. pam_systemd then moves that process out of its own unit, into `user-1000.slice/session-cN.scope`;
+- `loginctl terminate-user`, in the change of session, stops it with the session;
+- the unit `vboxguest.service` of Mageia 10 has `Restart=on-failure` (read in the package virtualbox-guest-additions 7.2.24 of the repositories): the service ended without an error, so nothing started it again.
+
+Found by this run, and changed since:
+
+- The change of session now ends with `systemctl restart vboxguest.service`, once sddm is started again. When the restart fails, the journal of the unit `arcana-vm-acceptance-session` says so, and the checks after `gnome` and `xfce` show that journal in the report.
+- The wait for the end of `user@UID.service`, before sddm starts again, did not wait: `systemctl is-active --quiet` fails for a unit that is still "deactivating", and the loop stopped at once. It now waits until the unit is over, 30 seconds at most. Found in the container; the sixth run opened the session of GNOME all the same.
+- When the session of another desktop does not come, the report said "no answer" only. It now tells two failures apart. The VM is silent: the scenario is KO with the last error of VBoxManage, the run stops, and the report says which scenarios were not played for that reason. Or the VM answers and the session is not there: the scenario is KO with the last answers of logind, and the next one is played.
+
 ## The scenario `other-tool`
 
 Added on 2026-12-28 for M3b, seen in the VM on 2026-12-29. It installs nothing: on Plasma, "Date and time" opens System Settings, and drakclock is installed by default in Mageia and asks for no password.
@@ -153,7 +174,7 @@ At the end, even after a failure, the entry is back to its default tool.
 
 ## The scenario `screen-reader`
 
-Added on 2026-12-29 for M3c, not run on a VM yet. Played in a KWin without a screen, with the real Orca 49.5.
+Added on 2026-12-29 for M3c, seen in the VM the same day (sixth run): 17 checks, all good. Played before that in a KWin without a screen, with the real Orca 49.5.
 
 `dnf` installs `orca` and `lib64louis20` (Orca does not start without it, and its package does not ask for it): the next restore of the snapshot forgets them. Orca is loud: the sound of the VM can stay off, the scenario reads the record of Orca and not the sound.
 
@@ -168,8 +189,8 @@ The report shows every sentence of Orca, in the order ("Orca, sur la ligne : ...
 Added on 2026-12-29 for M3d, not run on a VM yet. They come last, whatever the order asked for, because they end the session of Plasma.
 
 1. `dnf` installs `task-gnome-minimal` (about 650 MB) or `task-xfce-minimal` (about 240 MB), without the optional packages. With less than 3 GB free, without the network or without sddm, the scenario is KO with the reason, and Plasma stays.
-2. As root, outside the session: `/etc/sddm.conf.d/zz-arcana-vm-acceptance.conf` asks sddm for an automatic login into the new session, the lines `User` and `Session` of `/etc/sddm.conf` are set aside (this file wins), sddm stops, the session of the user ends with its `systemd --user`, sddm starts. The session is `gnome-wayland.desktop`: `gnome.desktop` exists for X11 too.
-3. The host waits for the new session (`loginctl`, property `Desktop`). When it does not come, the scenario is KO with a picture, and the next one is played.
+2. As root, outside the session: `/etc/sddm.conf.d/zz-arcana-vm-acceptance.conf` asks sddm for an automatic login into the new session, the lines `User` and `Session` of `/etc/sddm.conf` are set aside (this file wins), sddm stops, the session of the user ends with its `systemd --user`, sddm starts, and the guest additions start again (`vboxguest.service`: they stop with the session, "After the sixth run"). The session is `gnome-wayland.desktop`: `gnome.desktop` exists for X11 too.
+3. The host waits for the new session (`loginctl`, property `Desktop`). When it does not come and the VM still answers, the scenario is KO with a picture, and the next one is played. When the VM gives no answer any more, the run stops there.
 4. `other_desktops.py` takes the variables of a program of the session, starts Arcana, then asks the host for keys and pictures: the six categories, "Date and time", Alt+F4, the dark mode, Alt+F4. There is no KWin to list the windows: it checks the programs that run. A person looks at the pictures.
 
 The word that finds "Date and time" has only letters that are at the same place on a French keyboard and on a US one: the keyboard of the new session may not be the one of Plasma.
@@ -180,7 +201,22 @@ What was tried, on 2026-12-29:
 - in the CI, at each run: `other_desktops.py` in a GNOME Shell and an Xfce without a screen (`tests/ui/test_other_desktops.py`);
 - the host script, with the fake VBoxManage.
 
-Not tried: the commands that need `sudo` in the VM, a graphics card, the guest additions during the change of session.
+What was tried after the sixth run, on 2026-12-29, in a container with systemd 258.7, logind, pam_systemd, sudo and the PAM files of Mageia 10. The real function of the change of session was started as the scenario starts it (`sudo -n systemd-run`), through a service with `Restart=on-failure` that opens a PAM session in its own process for each command, as a host that asks every 3 seconds would see it:
+
+- without the change, the failure of the sixth run: the service is moved into `user-1000.slice/session-cN.scope`, ends with the session ("Deactivated successfully"), is not started again, and the host gets no answer while the new session is open;
+- with it, twice in a row, to GNOME then from GNOME to Xfce: the service answers again, and the host reads the new session 12 s after it asked for it, with a user manager that takes 8 s to stop (6 s with one that stops at once);
+- with the restart placed earlier, right after `loginctl terminate-user`: the questions of the host start the user manager again, the wait never sees it stop, and the host reads the new session after 36 s instead of 12;
+- with a unit that cannot be restarted: the message is in the journal, and the unit of the change fails.
+
+Fake in that container: VBoxService (a small program written for this test, which makes the PAM calls authenticate, acct_mgmt, setcred, open_session and close_session); sddm (a service that reads the same files and opens the session through PAM, with the type and the name of the desktop of the session file); the desktops (no GNOME, no Xfce: a session that sleeps). The real sddm and the real desktops were in the container of M3d, above, without the guest additions. This program and these services are not in the repository.
+
+Read again for a run of `gnome` then `xfce` in the VM, and left as it is:
+
+- `task-gnome-minimal` and `task-xfce-minimal`, without their optional packages, bring no assistant of a first login (no gnome-initial-setup, no gnome-tour) and no screen saver for Xfce: lists of `dnf install` read on 2026-12-29. `task-gnome-minimal` brings gdm 49.2: the test starts sddm by its name, never gdm.
+- Each of the two scenarios asks for 3 GB free before it installs its desktop: with less than that after GNOME, `xfce` is KO with the reason.
+- A crash of the old session while it is ended falls between two scenarios: it is written in `events.txt`, and counted for none.
+
+Not tried: the real VBoxService during the change of session, a graphics card, a real session of GNOME or Xfce on the screen of a VM.
 
 ## After a run
 
@@ -199,7 +235,7 @@ The two shell scripts come from Emporium, by the same author, under BSD-3-Clause
 
 ## What the tests prove
 
-- `tests/acceptance/`: the host script with a fake VBoxManage: the report, the refusals, the stops, the VM powered off, the password in no file, and no other command of VBoxManage.
+- `tests/acceptance/`: the host script with a fake VBoxManage: the report, the refusals, the stops, the VM powered off, the password in no file, and no other command of VBoxManage. For the other desktops: a session that does not come while the VM answers, a VM that gives no answer after `prepare gnome`, and the place of the restart of the guest additions in the change of session.
 - `tests/ui/test_scenarios.py`: every scenario in a real KWin without a screen, with the real window of Arcana, one page of System Settings and BleachBit. The password window, the other tools (Emporium and dnfdragora included) and the host are fake.
 - `tests/ui/test_other_desktops.py`: the scenarios `gnome` and `xfce` in a real GNOME Shell and a real Xfce without a screen, with real keys. The session is already open, and drakclock is fake.
 - `tests/ui/test_real_tools.py`: every page of System Settings of the catalog, really opened from Arcana and closed, in the CI.

@@ -46,7 +46,7 @@ Public files that point to an internal one, to change in the same pull request i
 
 ## 4. The text of the release 1.0.0
 
-For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. The name of the file follows the version.
+For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. Its line of Plasma is the one of the sixth run (2026-12-29, version 0.8.0), the same as in `README.md`: to write again once "System services" is understood. The line of GNOME and Xfce waits for their run in the virtual machine. The name of the file follows the version.
 
 ```markdown
 Arcana is an unofficial control center for Mageia 10: one native window that finds and opens the settings of the system. It is not made, supported or endorsed by the Mageia project: please report its problems here, not to Mageia.
@@ -78,7 +78,7 @@ To remove it: `dnf remove arcana`, as root. Your choices stay in `~/.config/arca
 
 | Desktop | How |
 |---|---|
-| Plasma | <after the acceptance test: in a Mageia 10 virtual machine, every scenario> |
+| Plasma | In a Mageia 10 virtual machine: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed (cause not known yet) |
 | GNOME, Xfce | <after the acceptance test: in a virtual machine, or in containers only> |
 | MATE, LXQt, Cinnamon | In containers only: Arcana opened once on each, their tools one by one |
 
