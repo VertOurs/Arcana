@@ -119,7 +119,7 @@ The four scenarios `start-light`, `start-dark`, `keyboard` and `other-tool`, in 
 
 - Shift+F10 and the Menu key, sent as scancodes, open the menu of the chosen line.
 - The window of drakclock has the class `Drakclock`: `windows.toml` has it.
-- In French, the menu says "Plasma System Settings", and the window that opens has the title "Configuration du système": the names of the tools are not translated.
+- In French, the menu says "Plasma System Settings", and the window that opens has the title "Configuration du système": the names of the tools are not translated. Since 0.6.0, they are.
 
 The scenario `esperanto` was then removed: Esperanto left version 1 (VertOurs, 2026-12-28). The runs above still name it. The step `install` checks that the French translation is installed, for the reason found in the first run.
 

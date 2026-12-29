@@ -490,6 +490,10 @@ class Scenarios:
     def tool(self, entry_id: str) -> Alternative | None:
         return choose(self.entry(entry_id), self.desktops, preferred_tools(self.settings).get(entry_id))
 
+    def name_of(self, tool: Alternative) -> str:
+        """The name of a tool in the window of Arcana. The report has the one of the catalog."""
+        return self.translations.gettext(tool.tool)
+
     def open_probe(self) -> Probe:
         self.probe = Probe(self.folder, self.language)
         if not wait_until(self.desktop.arcana, 30):
@@ -840,7 +844,7 @@ class Scenarios:
         probe = self.open_probe()
         self.check_menu(self.open_menu(probe), default, "avant le choix")
         self.host.shot("menu")
-        state = probe.press(f"click:{other.tool}")
+        state = probe.press(f"click:{self.name_of(other)}")
         self.report.check(not state["menu"], "le menu reste ouvert après le choix")
         self.report.check(not state["message"], f"après le choix : message « {state['message']} »")
         self.report.check(not state["watching"], "choisir un outil l'a ouvert")
@@ -871,9 +875,8 @@ class Scenarios:
     def check_menu(self, menu: list[list[Any]], expected: Alternative, when: str) -> None:
         """The mark of the menu must be on this tool."""
         marked = [name for name, checked, _ in menu if checked]
-        self.report.check(
-            marked == [expected.tool], f"{when}, le menu coche {marked} au lieu de {expected.tool}"
-        )
+        name = self.name_of(expected)
+        self.report.check(marked == [name], f"{when}, le menu coche {marked} au lieu de {name}")
 
     def open_preferred(self, probe: Probe, expected: Alternative, other: Alternative, name: str) -> None:
         """Open the entry, and tell which of its two tools came: by its window, and by what Arcana started."""
@@ -998,7 +1001,7 @@ class Scenarios:
         message = self.translations.gettext(
             "{tool} is not installed. The Mageia package to install is: {package}"
         )
-        self.listen(orca, "après Entrée", message.format(tool=tool.tool, package=tool.package))
+        self.listen(orca, "après Entrée", message.format(tool=self.name_of(tool), package=tool.package))
         self.close_arcana(window)
 
     def left_open(self) -> None:

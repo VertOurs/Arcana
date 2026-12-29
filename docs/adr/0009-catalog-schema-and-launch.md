@@ -31,7 +31,7 @@ keywords = "hard drive;diskdrake"    # optional, translated: other words that fi
 icon = "drive-harddisk"
 
 [[entry.alternative]]
-tool = "GParted"                     # name shown in the messages, never translated
+tool = "GParted"                     # name shown in the menu and the messages, translated
 command = ["gparted"]                # argument list; the first item is found in the PATH
 needs = ["/usr/lib*/page.so"]        # optional: files or folders that must exist too
 package = "gparted"                  # optional: Mageia package to install to get the tool
@@ -42,6 +42,7 @@ elsewhere = true                     # optional, only with "desktops": see "Anot
 
 - Loading stops at the first mistake, with the file, the entry and the field. An unknown field is a mistake, so that a typing error does not go unseen.
 - The names of desktops live only in this file. The code compares texts.
+- `tool` is translated when it is displayed, and only then (Claude, 2026-12-29, to confirm by VertOurs; before, it was never translated). In French, the menu said "Plasma System Settings" and the window had the title "Configuration du système". A translation is the `Name` of the desktop file of the tool in that language, with the desktop in brackets when the English name tells it. The settings of the user and the choice of the tool use the command, never this name.
 - In one entry, no two alternatives start with the same command (the first item of `command`): the settings of the user name a tool by it ("Another tool").
 - The alternatives without `desktops` go first in their entry. The rule of `docs/SPEC.md` ("the first installed one, in catalog order") then never opens the settings of another desktop when the neutral tool is there.
 

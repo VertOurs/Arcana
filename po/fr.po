@@ -634,6 +634,312 @@ msgstr ""
 msgid "kernel;boot menu;full disk;remove-old-kernels"
 msgstr "kernel;linux;menu de démarrage;disque plein;remove-old-kernels"
 
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Emporium"
+msgstr "Emporium"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "dnfdragora"
+msgstr "dnfdragora"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "rpmdrake"
+msgstr "rpmdrake"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "drakrpm-editmedia"
+msgstr "drakrpm-editmedia"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "nm-connection-editor"
+msgstr "nm-connection-editor"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "draknetcenter"
+msgstr "draknetcenter"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Plasma System Settings"
+msgstr "Configuration du système (Plasma)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "GNOME Settings"
+msgstr "Paramètres (GNOME)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Cinnamon Settings"
+msgstr "Paramètres du système (Cinnamon)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "ManaFirewall"
+msgstr "ManaFirewall"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "firewall-config"
+msgstr "firewall-config"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "drakfirewall"
+msgstr "drakfirewall"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "drakinvictus"
+msgstr "drakinvictus"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "drakproxy"
+msgstr "drakproxy"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Dolphin"
+msgstr "Dolphin"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "GNOME Files"
+msgstr "Fichiers (GNOME)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Thunar"
+msgstr "Thunar"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Caja"
+msgstr "Caja"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "PCManFM-Qt"
+msgstr "PCManFM-Qt"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Nemo"
+msgstr "Nemo"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Xfce Display Settings"
+msgstr "Affichage (Xfce)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "MATE Display Preferences"
+msgstr "Affichage (MATE)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "LXQt Monitor Settings"
+msgstr "Écran (LXQt)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Xfce Keyboard Settings"
+msgstr "Clavier (Xfce)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "MATE Keyboard Preferences"
+msgstr "Clavier (MATE)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "LXQt Input Settings"
+msgstr "Clavier et Souris (LXQt)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Xfce Mouse Settings"
+msgstr "Souris et pavé tactile (Xfce)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "MATE Mouse Preferences"
+msgstr "Souris (MATE)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Xfce Window Manager Tweaks"
+msgstr "Peaufinage des fenêtres (Xfce)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "MATE Window Preferences"
+msgstr "Fenêtres (MATE)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "drakclock"
+msgstr "drakclock"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "SystemdGenie"
+msgstr "SystemdGenie"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "drakboot"
+msgstr "drakboot"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "drakuser"
+msgstr "drakuser"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "draklocale"
+msgstr "draklocale"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "GNOME Fonts"
+msgstr "Polices (GNOME)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "HardDrake"
+msgstr "HardDrake"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "GParted"
+msgstr "GParted"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "KDE Partition Manager"
+msgstr "Gestionnaire de partitions de KDE"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "GNOME Disks"
+msgstr "Disques (GNOME)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "system-config-printer"
+msgstr "system-config-printer"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Simple Scan"
+msgstr "Simple Scan"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Skanpage"
+msgstr "Skanpage"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Xfce Power Manager"
+msgstr "Gestionnaire d’alimentation (Xfce)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "MATE Power Management"
+msgstr "Gestionnaire d’énergie (MATE)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "LXQt Power Management"
+msgstr "Gestion de l’énergie (LXQt)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Timeshift"
+msgstr "Timeshift"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "BleachBit"
+msgstr "BleachBit"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "GNOME Logs"
+msgstr "Journaux (GNOME)"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "KSystemLog"
+msgstr "KSystemLog"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "remove-old-kernels"
+msgstr "remove-old-kernels"
+
 #: packaging/io.github.vertours.Arcana.desktop.in
 msgid "Alternative control center for Mageia"
 msgstr "Centre de contrôle alternatif pour Mageia"

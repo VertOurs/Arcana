@@ -158,8 +158,8 @@ class ControlCenter:
             message = self._translations.gettext(
                 "{tool} could not start. Reason given by the system: {reason}"
             )
-            return Answer(False, message.format(tool=tool.tool, reason=error.strerror))
-        return Answer(True, self._translations.gettext("Opening {tool}...").format(tool=tool.tool))
+            return Answer(False, message.format(tool=self._name(tool), reason=error.strerror))
+        return Answer(True, self._translations.gettext("Opening {tool}...").format(tool=self._name(tool)))
 
     @property
     def is_waiting(self) -> bool:
@@ -170,6 +170,10 @@ class ControlCenter:
         """What to say about each tool that ended since the last call."""
         return [self._ending(tool, status) for tool, status in self._launcher.ended()]
 
+    def _name(self, tool: Alternative) -> str:
+        """The name of a tool, as its own window has it. Only displayed: the settings keep its command."""
+        return self._translations.gettext(tool.tool)
+
     def _translate(self, text: str) -> str:
         """Translate an optional text: gettext answers an empty one with the header of its file."""
         return self._translations.gettext(text) if text else ""
@@ -178,7 +182,7 @@ class ControlCenter:
         tools = offered(entry, self._desktops)
         # The same rule as open(): a tool that is not offered any more leaves the default one.
         current = choose(entry, self._desktops, preferred.get(entry.id))
-        choices = [Choice(tool.command[0], tool.tool, tool == current) for tool in tools]
+        choices = [Choice(tool.command[0], self._name(tool), tool == current) for tool in tools]
         return Item(
             id=entry.id,
             name=self._translations.gettext(entry.name),
@@ -197,21 +201,21 @@ class ControlCenter:
 
     def _missing(self, tool: Alternative) -> str:
         if tool.package is None:
-            return self._translations.gettext("{tool} is not installed.").format(tool=tool.tool)
+            return self._translations.gettext("{tool} is not installed.").format(tool=self._name(tool))
         message = self._translations.gettext(
             "{tool} is not installed. The Mageia package to install is: {package}"
         )
-        return message.format(tool=tool.tool, package=tool.package)
+        return message.format(tool=self._name(tool), package=tool.package)
 
     def _ending(self, tool: Alternative, status: int) -> Ending:
         if status == 0:
             return Ending(False, "")
         if status in NOT_OPENED:
             message = self._translations.gettext("{tool} was not opened.")
-            return Ending(False, message.format(tool=tool.tool))
+            return Ending(False, message.format(tool=self._name(tool)))
         message = self._translations.gettext(
             "{tool} stopped with an error (status {status}). "
             "To see the details, run this command in a terminal: {command}"
         )
-        text = message.format(tool=tool.tool, status=status, command=shlex.join(tool.command))
+        text = message.format(tool=self._name(tool), status=status, command=shlex.join(tool.command))
         return Ending(True, text)

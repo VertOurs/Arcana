@@ -33,6 +33,32 @@ Later, in M3c: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance tes
 
 File: `po/fr.po`. The program replaces the words between braces.
 
+Added in M3c, the names of the tools. Added by Claude, not asked by VertOurs: they are alone in the commit "feat: show the French names of the tools", easy to revert. Each one is the `Name[fr]` of the desktop file in the Mageia 10 package, read on 2026-12-29, with the desktop in brackets. The other tools keep their name (BleachBit, GParted, drakclock), and those that the catalog calls by their command too (firewall-config, system-config-printer, nm-connection-editor):
+
+| English | French |
+|---|---|
+| Plasma System Settings | Configuration du système (Plasma) |
+| GNOME Settings | Paramètres (GNOME) |
+| Cinnamon Settings | Paramètres du système (Cinnamon) |
+| GNOME Files | Fichiers (GNOME) |
+| Xfce Display Settings | Affichage (Xfce) |
+| MATE Display Preferences | Affichage (MATE) |
+| LXQt Monitor Settings | Écran (LXQt) |
+| Xfce Keyboard Settings | Clavier (Xfce) |
+| MATE Keyboard Preferences | Clavier (MATE) |
+| LXQt Input Settings | Clavier et Souris (LXQt) |
+| Xfce Mouse Settings | Souris et pavé tactile (Xfce) |
+| MATE Mouse Preferences | Souris (MATE) |
+| Xfce Window Manager Tweaks | Peaufinage des fenêtres (Xfce) |
+| MATE Window Preferences | Fenêtres (MATE) |
+| GNOME Fonts | Polices (GNOME) |
+| KDE Partition Manager | Gestionnaire de partitions de KDE |
+| GNOME Disks | Disques (GNOME) |
+| Xfce Power Manager | Gestionnaire d’alimentation (Xfce) |
+| MATE Power Management | Gestionnaire d’énergie (MATE) |
+| LXQt Power Management | Gestion de l’énergie (LXQt) |
+| GNOME Logs | Journaux (GNOME) |
+
 Added in M3b (button of a line, menu, message):
 
 | English | French |

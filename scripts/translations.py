@@ -31,6 +31,11 @@ CATALOG_NOTES = {
     "#. Write the usual words of your language, as many as you like. Keep the names of programs."
 }
 
+TOOL_NOTE = (
+    "The name of a tool. Write the name that its own desktop file has in your language, and the\n"
+    "#. desktop after it when the English name tells it. The same as in English when there is none."
+)
+
 HEADER = r"""# Translations of Arcana.
 # SPDX-FileCopyrightText: The Arcana authors
 # SPDX-License-Identifier: GPL-2.0-or-later
@@ -95,6 +100,12 @@ def extract_catalog() -> str:
         for table in content[kind]
         for field in ("name", "description", "keywords")
         if field in table
+    ]
+    tools = [*content["installer"], *(tool for entry in content["entry"] for tool in entry["alternative"])]
+    # The same tool opens several entries: once is enough.
+    texts += [
+        f'#. {TOOL_NOTE}\n#: {CATALOG}\nmsgid {json.dumps(name, ensure_ascii=False)}\nmsgstr ""\n'
+        for name in dict.fromkeys(tool["tool"] for tool in tools)
     ]
     return "\n".join(texts)
 

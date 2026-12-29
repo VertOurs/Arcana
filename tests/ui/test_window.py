@@ -522,7 +522,7 @@ def test_installs_a_missing_tool_with_the_keyboard(
     # The entry is up to date without a new start of Arcana, and nothing is said about it.
     assert "Pas installé" not in str(lines(installed, "tools")[0]["texts"])
     assert (installed["message"], installed["search"]) == ("", "partition")
-    assert "Ouverture de KDE Partition Manager…" in cast(list[str], opened["notifications"])
+    assert "Ouverture de Gestionnaire de partitions de KDE…" in cast(list[str], opened["notifications"])
     assert said.read_text(encoding="utf-8") == f"{arguments}\n"
 
 
@@ -829,8 +829,8 @@ def test_says_why_a_choice_was_not_saved(
     reason = "Votre choix n’a pas pu être enregistré. Raison donnée par le système : Permission denied"
     assert [state["message"] for state in found[5:]] == [reason] * 3 + [""] * 2
     # Nothing changed: the mark is still on the default tool, which opens.
-    assert menu(found[6]) == ["(x) KDE Partition Manager", "GParted"]
-    assert found[-1]["notifications"] == ["Ouverture de KDE Partition Manager…"]
+    assert menu(found[6]) == ["(x) Gestionnaire de partitions de KDE", "GParted"]
+    assert found[-1]["notifications"] == ["Ouverture de Gestionnaire de partitions de KDE…"]
     assert starts(default) == 1
     assert not was_started(other)
     assert not settings.parent.exists()

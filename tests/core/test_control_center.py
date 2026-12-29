@@ -41,6 +41,7 @@ CATALOG = Catalog(
 FRENCH = {
     "Clock": "Horloge",
     "Set the date.": "Régler la date.",
+    "Disk Tool": "Outil de disques",
     "System": "Système",
     "Not installed": "Pas installé",
     "{tool} is not installed.": "{tool} n’est pas installé.",
@@ -90,7 +91,8 @@ def test_translates_what_it_displays(install: Callable[..., Path], settings: Pat
     assert center.categories()[0].name == "Système"
     assert center.entries("system") == [Item("clock", "Horloge", "Régler la date.", "clock", "")]
     assert center.entries("disks")[0].notice == "Pas installé"
-    assert center.open("disks").message == "Disk Tool n’est pas installé."
+    # The name of the tool too: it is the one that its window has.
+    assert center.open("disks").message == "Outil de disques n’est pas installé."
 
 
 @pytest.mark.parametrize(

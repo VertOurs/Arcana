@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - "Network connections" opens the network center of Mageia when NetworkManager does not run. The other settings are empty in that case.
 - "Disks and partitions" opens KDE Partition Manager on Plasma and GNOME Disks on GNOME, GParted elsewhere.
 - The window no longer repeats its title above the search field. Two entries are easier to tell apart, and nothing is cut in the smallest window.
+- In French, a tool has the name of its own window: "Configuration du système (Plasma)", "Disques (GNOME)". The names of its desktop file in Mageia 10, where it has one.
 - The categories have icons in one colour, the entries icons in colour when the theme has a good one. "Proxy" and "Network folders" no longer share the same picture.
 
 ### Fixed
