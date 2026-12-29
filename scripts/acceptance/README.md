@@ -19,8 +19,9 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 | 7. Missing tools | `missing-tools` |
 | 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` |
 | 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` |
+| 10. Screen reader: what Orca says of a search, a menu and a missing tool | `screen-reader` |
 
-What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `snapshot restore` drops the current state of the VM: keep nothing in it.
+What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `screen-reader` turns on the setting "a screen reader is on" of the session, and puts it back at the end, even after a failure. `snapshot restore` drops the current state of the VM: keep nothing in it.
 
 ## Before the first run
 
@@ -133,12 +134,27 @@ Added on 2026-12-28 for M3b, seen in the VM on 2026-12-29. It installs nothing: 
 
 At the end, even after a failure, the entry is back to its default tool.
 
-After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
+## The scenario `screen-reader`
+
+Added on 2026-12-29 for M3c, not run on a VM yet. Played in a KWin without a screen, with the real Orca 49.5.
+
+`dnf` installs `orca` and `lib64louis20` (Orca does not start without it, and its package does not ask for it): the next restore of the snapshot forgets them. Orca is loud: the sound of the VM can stay off, the scenario reads the record of Orca and not the sound.
+
+1. Orca starts, then the installed Arcana, used with real keys. "date": the number of results. Down: the line, and the key of its menu.
+2. Shift+F10, Down, Escape, twice: the second menu must speak as the first one.
+3. Arcana again, without any tool in its `PATH`: Enter on the same entry, and the message of the missing tool.
+
+The report shows every sentence of Orca, in the order ("Orca, sur la ligne : ..."). The role names, "button" for example, are in the language of Orca. At the end, even after a failure, Orca is stopped and the setting is as before.
+
+## After a run
+
+Copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 
 ## The files
 
 - `vm-acceptance.sh`: on the computer that hosts the VM. bash, coreutils, grep, sed, find and tar; ImageMagick makes the report smaller when it is there.
 - `vm-acceptance-guest.sh`: in the VM, started by the first one.
+- `screen_reader.py`: starts Orca and reads what it says, for `scenarios.py` and `tests/ui/test_screen_reader.py`.
 - `scenarios.py`: the scenarios, in the session of the VM. It drives the installed Arcana, and asks the host for pictures, keys and the password.
 - `windows.toml`: the class of the window of each tool.
 

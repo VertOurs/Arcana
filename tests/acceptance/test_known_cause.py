@@ -29,6 +29,8 @@ def test_firewall(
     pkaction.write_text(f"#!/bin/sh\necho '{answer}'\n")
     pkaction.chmod(0o755)
     monkeypatch.setenv("PATH", str(tmp_path))
+    # As when the file is started: the modules next to it can be imported.
+    monkeypatch.syspath_prepend(str(SCENARIOS.parent))
     known_cause: Callable[[str], str] = runpy.run_path(str(SCENARIOS))["known_cause"]
     cause = known_cause(command)
     assert bool(cause) is is_known

@@ -163,6 +163,31 @@ prepare_missing() {
     dnf_tools install dnfdragora dnfdragora-qt || fail "dnf install dnfdragora failed (see install.log)"
 }
 
+# The screen reader. Orca does not start without lib64louis20, and its package does not ask for it.
+prepare_screen_reader() {
+    dnf_tools install orca lib64louis20 || fail "dnf install orca failed (see install.log)"
+    say "screen reader: $(rpm -q orca lib64louis20 | tr '\n' ' ')"
+    screen_reader_setting get-property > "$RUN/screen-reader-start" || fail "the setting of the screen reader could not be read"
+}
+
+# screen_reader_setting get-property | set-property b VALUE: "a screen reader is on", for the session
+screen_reader_setting() {
+    local verb=$1
+    shift
+    busctl --user "$verb" org.a11y.Bus /org/a11y/bus org.a11y.Status ScreenReaderEnabled "$@"
+}
+
+# As before the scenario, even when it was stopped before its end. Orca ends with its service.
+restore_screen_reader() {
+    local start
+    [ -f "$RUN/screen-reader-start" ] || return 0
+    start=$(cat "$RUN/screen-reader-start")
+    [[ $start =~ ^b\ (true|false)$ ]] || fail "not a setting of the screen reader: $start"
+    screen_reader_setting set-property b "${BASH_REMATCH[1]}" || fail "the setting of the screen reader was not restored"
+    rm "$RUN/screen-reader-start"
+    say "screen reader: the setting is ${BASH_REMATCH[1]} again"
+}
+
 cmd_prepare() {
     local name
     name=$(scenario_name "${1:-}")
@@ -172,6 +197,7 @@ cmd_prepare() {
         start-dark) theme_save; apply_scheme BreezeDark ;;
         cancelled | tools | left-open | software | keyboard) install_tools ;;
         install-button) prepare_missing ;;
+        screen-reader) prepare_screen_reader ;;
         *) say "nothing to prepare" ;;
     esac
     say "prepared: $name"
@@ -351,6 +377,7 @@ cmd_stop() {
     name=$(scenario_name "${1:-}")
     systemctl --user stop "$(unit_of "$name").service" "$ARCANA_UNIT.service" > /dev/null 2>&1 || true
     sudo -n systemctl stop "$MONITOR_UNIT.service" > /dev/null 2>&1 || true
+    [ "$name" != screen-reader ] || restore_screen_reader
     say "stopped: $name"
 }
 

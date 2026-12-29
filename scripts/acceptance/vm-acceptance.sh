@@ -88,7 +88,7 @@ KEEP=0
 
 # The order of a full run: the password window is closed before any password is kept by polkit,
 # and the scenarios that remove a tool come last, Emporium at the very end.
-SCENARIOS=(start-light start-dark cancelled keyboard other-tool tools left-open missing-tools install-button software)
+SCENARIOS=(start-light start-dark cancelled keyboard other-tool screen-reader tools left-open missing-tools install-button software)
 # The points of the report: title, then the scenarios that stand for it
 POINTS=(
     "1. Démarrage par le menu, chaque catégorie, en clair puis en sombre|start-light start-dark"
@@ -100,6 +100,7 @@ POINTS=(
     "7. Outils absents|missing-tools"
     "8. Bouton « Installer » : Emporium, puis dnfdragora annulé et accepté|install-button"
     "9. Choisir un autre outil : drakclock pour la date, puis retour au choix par défaut|other-tool"
+    "10. Lecteur d'écran : ce que dit Orca d'une recherche, d'un menu et d'un outil absent|screen-reader"
 )
 
 usage() { sed -n '4,/^$/{/^$/!p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }

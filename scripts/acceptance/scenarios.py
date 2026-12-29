@@ -30,15 +30,21 @@ import tomllib
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import IO, Any
+from typing import IO, TYPE_CHECKING, Any
 
 from arcana.core import selection
 from arcana.core.catalog import Alternative, Entry, load_catalog
-from arcana.core.control_center import ControlCenter
+from arcana.core.control_center import ControlCenter, Item
 from arcana.core.i18n import load_translations, locale_directory
 from arcana.core.search import simplify
 from arcana.core.selection import choose, current_desktops, is_installed, is_shown, offered, suggest
 from arcana.core.settings import preferred_tools, settings_file
+
+if TYPE_CHECKING:
+    from scripts.acceptance.screen_reader import ScreenReader, is_on, turn
+else:
+    # Next to this file, wherever it is started from.
+    from screen_reader import ScreenReader, is_on, turn
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tests" / "ui" / "window_probe.py"
@@ -59,6 +65,11 @@ FIREWALL_PROGRAM = "/usr/libexec/drakfirewall"
 # that is not the default tool. drakclock asks for no password.
 OTHER_ENTRY = "date-time"
 OTHER_TOOL = "drakclock"
+
+# The word that the scenario "screen-reader" types: it finds OTHER_ENTRY first.
+SPOKEN_SEARCH = "date"
+# How much one line of the protocol may hold, with some room left.
+LONGEST = 1800
 
 DNFDRAGORA = "org.mageia.dnfdragora"
 # What dnfdragora asks before it installs: the title of the window, translated by dnfdragora itself.
@@ -468,6 +479,8 @@ class Scenarios:
         self.settings = settings_file(os.environ)
         self.center = ControlCenter(self.catalog, self.translations, self.desktops, self.settings)
         self.probe: Probe | None = None
+        # How many sentences of the screen reader were already looked at.
+        self.heard = 0
 
     # What the scenarios share
 
@@ -909,6 +922,85 @@ class Scenarios:
         say("JUDGE", "sur les deux dernières images, le menu des outils est ouvert sous la ligne choisie")
         self.close_arcana(window)
 
+    def screen_reader(self) -> None:
+        """What Orca says, in the order, of the installed command used with real keys."""
+        if shutil.which("orca") is None:
+            raise ScenarioError("Orca n'est pas installé dans la VM")
+        was_on = is_on(os.environ)
+        turn(True, os.environ)
+        try:
+            orca = ScreenReader(os.environ, self.folder / "orca.log")
+            try:
+                # Its first words say that it is ready. Before, it would miss the window of Arcana.
+                if not wait_until(orca.said):
+                    raise ScenarioError("Orca ne dit rien, même à son démarrage")
+                self.speak_of_the_menu(orca)
+                self.speak_of_a_missing_tool(orca)
+            finally:
+                orca.stop()
+        finally:
+            # Even after a failure, the session is as before.
+            turn(was_on, os.environ)
+            self.report.check(is_on(os.environ) == was_on, "le réglage du lecteur d'écran n'est pas revenu")
+
+    def listen(self, orca: ScreenReader, when: str, *expected: str) -> None:
+        """Wait until Orca has said these texts, and write all that it said in the report."""
+
+        def left() -> list[str]:
+            said = orca.said()[self.heard :]
+            return [text for text in expected if not any(text in sentence for sentence in said)]
+
+        wait_until(lambda: not left() or orca.process.poll() is not None, 30)
+        never_said = left()
+        said = orca.said()[self.heard :]
+        self.heard += len(said)
+        quoted = (" ; ".join(f"« {sentence} »" for sentence in said) or "rien")[:LONGEST]
+        say("INFO", f"Orca, {when} : {quoted}")
+        self.report.check(not never_said, f"Orca, {when} : jamais dit {never_said}")
+
+    def search_aloud(self, orca: ScreenReader, *command: str) -> tuple[Window, Item]:
+        """Start Arcana, type a word and go to its first result."""
+        translate = self.translations.gettext
+        window = self.start_installed(*command)
+        self.front(window)
+        self.listen(orca, "à l'ouverture", translate("Search"))
+        self.host.type(SPOKEN_SEARCH)
+        found = self.center.search(SPOKEN_SEARCH)
+        results = translate("Results: {count}").format(count=len(found))
+        self.listen(orca, f"après la recherche « {SPOKEN_SEARCH} »", results)
+        self.host.keys("Down")
+        return window, found[0]
+
+    def speak_of_the_menu(self, orca: ScreenReader) -> None:
+        window, item = self.search_aloud(orca)
+        if len(item.choices) < 2:
+            raise ScenarioError(f"« {item.name} » n'a pas de menu : il faut deux outils installés")
+        menu_key = self.translations.gettext("Menu key: other tools.")
+        self.listen(orca, "sur la ligne", item.name, f"{item.description} {menu_key}")
+        # Twice: the second menu must speak as the first one.
+        for turn_name in ("première", "seconde"):
+            self.host.keys("ShiftF10")
+            self.listen(orca, f"au menu, la {turn_name} fois", item.choices[0].name)
+            self.host.keys("Down")
+            self.listen(orca, "plus bas dans le menu", item.choices[1].name)
+            self.host.keys("Escape")
+            self.listen(orca, "au retour sur la ligne", item.name)
+        self.close_arcana(window)
+        # The next one has the same service.
+        wait_until(lambda: not is_running(window.pid), 15)
+
+    def speak_of_a_missing_tool(self, orca: ScreenReader) -> None:
+        # Without any tool in the PATH, as in the scenario "missing-tools".
+        window, item = self.search_aloud(orca, "/usr/bin/env", "PATH=/", COMMAND)
+        self.listen(orca, "sur la ligne d'un outil absent", item.name, item.description)
+        self.host.keys("Return")
+        tool = suggest(self.entry(item.id), self.desktops)
+        message = self.translations.gettext(
+            "{tool} is not installed. The Mageia package to install is: {package}"
+        )
+        self.listen(orca, "après Entrée", message.format(tool=tool.tool, package=tool.package))
+        self.close_arcana(window)
+
     def left_open(self) -> None:
         """Arcana closes at once, its tool stays."""
         window = self.start_installed()
@@ -1121,6 +1213,7 @@ class Scenarios:
             "cancelled": self.cancelled,
             "keyboard": self.keyboard,
             "other-tool": self.other_tool,
+            "screen-reader": self.screen_reader,
             "tools": self.tools,
             "left-open": self.left_open,
             "missing-tools": self.missing_tools,

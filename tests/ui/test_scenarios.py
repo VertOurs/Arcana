@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -77,7 +78,7 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
                 # The probe reads one step at a time.
                 desktop.wait_until("the key", lambda: not key_is_waiting(keyboard))
 
-    def play(name: str, faults: str = "", path: str = "") -> list[str]:
+    def play(name: str, faults: str = "", path: str = "", language: str = "en") -> list[str]:
         folder.joinpath("faults").write_text(faults)
         environment = desktop.environment | {
             "ARCANA_VM_LOCALES": str(locale_dir),
@@ -86,6 +87,7 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
             "FAKE_FOLDER": str(folder),
             "FAKE_LOCALES": str(locale_dir),
             "FAKE_QML": str(MAIN_QML),
+            "LANGUAGE": language,
             "PATH": path or f"{commands}:{os.environ['PATH']}",
             "PYTHONPATH": str(MAIN_QML.parents[3]),
         }
@@ -253,6 +255,32 @@ def test_other_tool_without_a_second_tool(play: Play, tmp_path: Path) -> None:
     said = play("other-tool")
     (result,) = of(said, "RESULT")
     assert "drakclock n'est pas proposé pour « Date and time » (outils : Plasma System Settings)" in result
+
+
+def test_screen_reader(play: Play, desktop: Desktop, require: Callable[[bool, str], None]) -> None:
+    require(shutil.which("orca") is not None, "test of the screen reader: orca is not installed")
+    # As the virtual machine: in French.
+    said = play("screen-reader", language="fr")
+    assert passed(said), said
+    assert of(said, "TYPE") == ["date", "date"]
+    menu = ["ShiftF10", "Down", "Escape"]
+    assert of(said, "KEYS") == ["Down", *menu, *menu, "Down", "Return"]
+    # The report has what was said, in the order.
+    spoken = [line.removeprefix("Orca, ") for line in of(said, "INFO") if line.startswith("Orca, ")]
+    assert [line.partition(" : ")[0] for line in spoken[:4]] == [
+        "à l'ouverture",
+        "après la recherche « date »",
+        "sur la ligne",
+        "au menu, la première fois",
+    ]
+    line = "« Date et heure. » ; « Régler l’horloge et le fuseau horaire. Touche Menu : autres outils. »"
+    assert line in spoken[2]
+    assert "n’est pas installé. Le paquet Mageia à installer est : " in spoken[-1]
+    # Orca is over, and the session is as before.
+    assert subprocess.run(["pgrep", "--exact", "orca"], capture_output=True, check=False).returncode == 1
+    setting = ("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status", "ScreenReaderEnabled")
+    command = ["busctl", "--user", "get-property", *setting]
+    assert subprocess.check_output(command, env=desktop.environment, text=True).split() == ["b", "false"]
 
 
 def test_left_open(play: Play) -> None:
