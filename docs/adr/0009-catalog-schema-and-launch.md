@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29)
 
 ## Context
 
@@ -43,7 +43,7 @@ root_window = true                   # optional: its window runs as root, see "L
 
 - Loading stops at the first mistake, with the file, the entry and the field. An unknown field is a mistake, so that a typing error does not go unseen.
 - The names of desktops live only in this file. The code compares texts.
-- `tool` is translated when it is displayed, and only then (Claude, 2026-12-29, to confirm by VertOurs; before, it was never translated). In French, the menu said "Plasma System Settings" and the window had the title "Configuration du système". A translation is the `Name` of the desktop file of the tool in that language, with the desktop in brackets when the English name tells it. The settings of the user and the choice of the tool use the command, never this name.
+- `tool` is translated when it is displayed, and only then (Claude, 2026-12-29; confirmed by VertOurs on 2026-12-29; before, it was never translated). In French, the menu said "Plasma System Settings" and the window had the title "Configuration du système". A translation is the `Name` of the desktop file of the tool in that language, with the desktop in brackets when the English name tells it. The settings of the user and the choice of the tool use the command, never this name.
 - In one entry, no two alternatives start with the same command (the first item of `command`): the settings of the user name a tool by it ("Another tool").
 - The alternatives without `desktops` go first in their entry. The rule of `docs/SPEC.md` ("the first installed one, in catalog order") then never opens the settings of another desktop when the neutral tool is there.
 
@@ -114,7 +114,7 @@ The id of the entry, then the first item of `command` of the tool. JSON, because
 - While Arcana is open, it looks once per second whether the tools it started have ended. It never waits for them.
 - A second activation of the same entry within one second is ignored: a double click opens one tool, not two.
 
-- A tool with `root_window` is not opened in a Wayland session that refuses the windows of root (Claude, 2026-12-29, to confirm by VertOurs). Arcana says so, and to use an X11 session. See below.
+- A tool with `root_window` is not opened in a Wayland session that refuses the windows of root (Claude, 2026-12-29; the field and its message confirmed by VertOurs on 2026-12-29). Arcana says so, and to use an X11 session. See below.
 
 | What happens | What Arcana shows |
 |---|---|

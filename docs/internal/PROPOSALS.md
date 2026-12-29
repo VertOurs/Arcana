@@ -39,5 +39,11 @@ The agent writes here what it cannot change itself. VertOurs decides.
 - File: `scripts/checks/mageia.sh` (locked), or `.github/workflows/ci.yml` (locked).
 - Problem: `scripts/rpm-lifecycle.sh` proves the update from the version of `main` and the removal of the package, in containers. It was run by hand on 2026-12-29 (all its steps passed, `docs/DEPENDENCIES.md`). Nothing runs it again: a later change of the spec file could break the update without a red check.
 - Proposal: one more step in the job `mageia`, after the existing one: `bash scripts/rpm-lifecycle.sh update remove`. It needs the whole history (`fetch-depth: 0` in that job) for `origin/main`. Cost seen in this session: about four minutes, for a job that takes sixteen to eighteen of its thirty. The steps `gnome`, `xfce` and `plasma` only measure, and download up to 1 GB: by hand, before a release.
-- Decision: waits for VertOurs. Without it, the script stays a manual step of the publication checklist.
+- Decision (VertOurs, 2026-12-29): refused, not in the CI. A session runs `scripts/rpm-lifecycle.sh` before the tag (`docs/internal/PUBLICATION.md`, point 5).
 
+## 5. Take the section "Central state" out of `CLAUDE.md` with version 1.0.0 (2026-12-29)
+
+- File: `CLAUDE.md` (protected).
+- Reason: that section names a private repository of the owner and its file (`docs/internal/PUBLICATION.md`, point 2).
+- Decision (VertOurs, 2026-12-29): accepted, in the pull request of 1.0.0, not before. Everything else stays, `.claude/hooks/` included.
+- Left to settle in that pull request: the agent cannot change a protected file, so this change needs VertOurs. And `CLAUDE.md` points to `docs/internal/STATE.md` and `docs/internal/PROPOSALS.md` in other sections, which go with `docs/internal/` in the same pull request.

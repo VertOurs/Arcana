@@ -3,9 +3,9 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-29)
 
-- Current work: none. M4 is written: branch `milestone/m4-release-candidate`, version 0.8.0, the release candidate, pull request open. It is the third of a stack of three, after M3c (pull request 7) and M3d (pull request 8). Stop point.
-- Next action (VertOurs): one full run of the acceptance test in the virtual machine, on the branch of M4 (`docs/internal/STATE.md`, "Now"), then the merge of the three pull requests. After that: "From the release candidate to 1.0.0", below.
-- Blockers: none. Decisions that wait: `docs/internal/STATE.md`, "Decisions waiting for VertOurs", and `docs/internal/PUBLICATION.md`.
+- Current work: none. The stack is merged: `main` is at version 0.8.0, the release candidate. Branch `chore/acceptance-other-desktops`, pull request open: the acceptance test repaired for GNOME and Xfce, the sixth run and the decisions of 2026-12-29 written down. Nothing changes in the program. Stop point.
+- Next action (VertOurs): merge it, then run `gnome` and `xfce` in the virtual machine (`docs/internal/STATE.md`, "Now"). After that: "From the release candidate to 1.0.0", below, from step 4.
+- Blockers: none. Decisions that wait: none.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.
@@ -53,7 +53,7 @@ Four parts, each with its branch and its pull request:
 - M3c: point 2, and the title "Arcana" (VertOurs, 2026-12-28).
 - M3d: points 3 and 4.
 
-M3c, M3d and M4 are a stack of pull requests (VertOurs, 2026-12-28): each one is based on the branch of the one before, and VertOurs merges the three together, after one acceptance test on the last branch.
+M3c, M3d and M4 were a stack of pull requests (VertOurs, 2026-12-28): each one based on the branch of the one before, merged together by VertOurs on 2026-12-29, after one acceptance test on the last branch.
 
 1. Visual design pass: layout, system icon theme, light and dark, HiDPI.
 2. Accessibility: full keyboard navigation, screen reader labels, contrast.
@@ -77,12 +77,13 @@ Version 0.8.0. No new function: what the audit and the acceptance of VertOurs lo
 
 In this order. Each step belongs to VertOurs, except the fixes.
 
-1. The acceptance test in the virtual machine: one full run, on the branch of M4, with the scenarios of M1 to M4.
-2. The merge of the stack: the pull requests of M3c, M3d and M4.
-3. The freeze: only fixes from here.
-4. The acceptance of VertOurs and the audit.
-5. The fixes, each in its pull request.
-6. Version 1.0.0, in a pull request of its own; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
+1. Done on 2026-12-29: the acceptance test in the virtual machine, one full run on the branch of M4 (`scripts/acceptance/README.md`, "After the sixth run"). The scenarios of Plasma were played. `gnome` and `xfce` were not: the virtual machine gave no answer after the change of session, a defect of the acceptance test.
+2. Done on 2026-12-29: the merge of the stack, the pull requests of M3c, M3d and M4.
+3. `gnome` and `xfce` in the virtual machine, once the acceptance test is repaired for them (branch `chore/acceptance-other-desktops`).
+4. The freeze: only fixes from here.
+5. The acceptance of VertOurs and the audit.
+6. The fixes, each in its pull request.
+7. Version 1.0.0, in a pull request of its own; a session runs `scripts/rpm-lifecycle.sh` before the tag; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
 
 ## After version 1 (ideas, not scheduled)
 
