@@ -238,7 +238,7 @@ def test_enter_does_nothing_in_an_empty_list(locale_dir: Path, tools: Path) -> N
 @pytest.mark.usefixtures("kirigami")
 def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Path) -> None:
     _, state = states(locale_dir, tools, "fr", "click:Installer et supprimer des logiciels")
-    message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est : rpmdrake"
+    message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
     assert state["message"] == message
 
 
@@ -258,7 +258,7 @@ def test_a_closed_password_window_is_not_an_error(locale_dir: Path, tools: Path,
     add_tool(tools, "drakhardware", f"exit {status}")
     said = "HardDrake n’a pas été ouvert."
     found = states(locale_dir, tools, "fr", "type:périphériques", "Return", f"wait:{said}")
-    assert found[-1]["notifications"] == ["Ouverture de HardDrake…", said]
+    assert found[-1]["notifications"] == ["Ouverture\u00a0: HardDrake…", said]
     assert {state["message"] for state in found} == {""}
 
 
@@ -513,7 +513,7 @@ def test_installs_a_missing_tool_with_the_keyboard(
     # The entry is up to date without a new start of Arcana, and nothing is said about it.
     assert "Pas installé" not in str(lines(installed, "tools")[0]["texts"])
     assert (installed["message"], installed["search"]) == ("", "partition")
-    assert "Ouverture de Gestionnaire de partitions de KDE…" in cast(list[str], opened["notifications"])
+    assert "Ouverture\u00a0: Gestionnaire de partitions de KDE…" in cast(list[str], opened["notifications"])
     assert said.read_text(encoding="utf-8") == f"{arguments}\n"
 
 
@@ -558,7 +558,7 @@ def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path) -> N
     assert [line["reader"] for line in lines(state, "tools")] == [
         [
             "Installer et supprimer des logiciels",
-            "Trouver, ajouter et supprimer des applications. Pas installé (paquet Mageia : rpmdrake)",
+            "Trouver, ajouter et supprimer des applications. Pas installé (paquet Mageia\u00a0: rpmdrake)",
         ],
         ["Sources de logiciels", "Choisir d’où viennent les logiciels et les mises à jour."],
     ]
@@ -604,7 +604,7 @@ def test_a_line_has_a_button_when_two_tools_can_open_it(locale_dir: Path, tools:
     hardware, disks, *_ = lines(state, "tools")
     assert disks["reader"] == [
         "Disques et partitions",
-        "Créer, redimensionner et supprimer des partitions. Touche Menu : autres outils.",
+        "Créer, redimensionner et supprimer des partitions. Touche Menu\u00a0: autres outils.",
     ]
     assert disks["texts"] == [
         "Disques et partitions",
@@ -817,11 +817,11 @@ def test_says_why_a_choice_was_not_saved(
         found = states(locale_dir, tools, "fr", *steps)
     finally:
         settings.parent.parent.chmod(0o700)
-    reason = "Votre choix n’a pas pu être enregistré. Raison donnée par le système : Permission denied"
+    reason = "Votre choix n’a pas pu être enregistré. Raison donnée par le système\u00a0: Permission denied"
     assert [state["message"] for state in found[5:]] == [reason] * 3 + [""] * 2
     # Nothing changed: the mark is still on the default tool, which opens.
     assert menu(found[6]) == ["(x) Gestionnaire de partitions de KDE", "GParted"]
-    assert found[-1]["notifications"] == ["Ouverture de Gestionnaire de partitions de KDE…"]
+    assert found[-1]["notifications"] == ["Ouverture\u00a0: Gestionnaire de partitions de KDE…"]
     assert starts(default) == 1
     assert not was_started(other)
     assert not settings.parent.exists()

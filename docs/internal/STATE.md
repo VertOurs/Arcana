@@ -23,7 +23,6 @@ From M3b, not done yet:
 From M2, not done yet:
 
 - [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it applies nothing.
-- [ ] Read the texts below again: a test knows that a translation exists, not that it is right.
 
 From M3c, not done yet:
 
@@ -33,199 +32,174 @@ From M3c, not done yet:
 From M3d, not done yet:
 
 - [ ] The pictures of the scenarios `gnome` and `xfce` of the acceptance test (not run on a VM yet).
-- [ ] The two new French texts, below.
+
+From M4:
+
+- [ ] The French texts: the table below, its first ten lines above all.
 
 MATE, LXQt and Cinnamon: Arcana was opened once in a container, their tools never from their own session (`docs/INVENTORY.md`, "Seen on the other desktops").
 
-### Texts to read again
+### French texts, read again in M4
 
-File: `po/fr.po`. The program replaces the words between braces.
+File: `po/fr.po`, read again as a whole on 2026-12-29, for VertOurs to confirm: a test knows that a translation exists, not that it is right. The program replaces the words between braces. `&nbsp;` stands for a no-break space.
 
-Added in M3d (search field, message):
+What was looked at: everyday words, one word for one thing, French typography, and nothing cut in the smallest window (540 by 360, `tests/ui/test_window.py`, in French, at three scales: passed on 2026-12-29 in a Mageia 10 container).
 
-| English | French |
-|---|---|
-| Clear the search | Effacer la recherche |
-| {tool} cannot open in this Wayland session. Log out, choose an X11 session on the login screen, then try again. | {tool} ne peut pas s’ouvrir dans cette session Wayland. Fermez la session, choisissez une session X11 sur l’écran de connexion, puis réessayez. |
+Changed in M4, before and after:
 
-Added in M3c (subtitle in the menu of the desktop, screen reader):
-
-| English | French |
-|---|---|
-| Alternative control center for Mageia | Centre de contrôle alternatif pour Mageia |
-| Results: {count} | Résultats : {count} |
-| Menu key: other tools. | Touche Menu : autres outils. |
-
-Added in M3c, the names of the tools. Added by Claude, not asked by VertOurs: they are alone in the commit "feat: show the French names of the tools", easy to revert. Each one is the `Name[fr]` of the desktop file in the Mageia 10 package, read on 2026-12-29, with the desktop in brackets. The other tools keep their name (BleachBit, GParted, drakclock), and those that the catalog calls by their command too (firewall-config, system-config-printer, nm-connection-editor):
-
-| English | French |
-|---|---|
-| Plasma System Settings | Configuration du système (Plasma) |
-| GNOME Settings | Paramètres (GNOME) |
-| Cinnamon Settings | Paramètres du système (Cinnamon) |
-| GNOME Files | Fichiers (GNOME) |
-| Xfce Display Settings | Affichage (Xfce) |
-| MATE Display Preferences | Affichage (MATE) |
-| LXQt Monitor Settings | Écran (LXQt) |
-| Xfce Keyboard Settings | Clavier (Xfce) |
-| MATE Keyboard Preferences | Clavier (MATE) |
-| LXQt Input Settings | Clavier et Souris (LXQt) |
-| Xfce Mouse Settings | Souris et pavé tactile (Xfce) |
-| MATE Mouse Preferences | Souris (MATE) |
-| Xfce Window Manager Tweaks | Peaufinage des fenêtres (Xfce) |
-| MATE Window Preferences | Fenêtres (MATE) |
-| GNOME Fonts | Polices (GNOME) |
-| KDE Partition Manager | Gestionnaire de partitions de KDE |
-| GNOME Disks | Disques (GNOME) |
-| Xfce Power Manager | Gestionnaire d’alimentation (Xfce) |
-| MATE Power Management | Gestionnaire d’énergie (MATE) |
-| LXQt Power Management | Gestion de l’énergie (LXQt) |
-| GNOME Logs | Journaux (GNOME) |
-
-Added in M3b (button of a line, menu, message):
-
-| English | French |
-|---|---|
-| Choose another tool | Choisir un autre outil |
-| Back to the default choice | Revenir au choix par défaut |
-| Your choice could not be saved. Reason given by the system: {reason} | Votre choix n’a pas pu être enregistré. Raison donnée par le système : {reason} |
-
-Added in M2 (button, category, entries):
-
-| English | French |
-|---|---|
-| Install | Installer |
-| Screen, keyboard and mouse | Écran, clavier et souris |
-| Backup firewall | Pare-feu de secours |
-| Let a second computer take over when the one that runs the firewall stops. | Laisser un second ordinateur prendre le relais quand celui du pare-feu s’arrête. |
-| Proxy | Serveur mandataire (proxy) |
-| Go through another computer to reach the Internet. | Passer par un autre ordinateur pour aller sur Internet. |
-| Network folders | Dossiers du réseau |
-| Open the files that other computers share. | Ouvrir les fichiers que d’autres ordinateurs partagent. |
-| Screen | Écran |
-| Set the resolution and arrange several screens. | Régler la définition et disposer plusieurs écrans. |
-| Night light | Lumière nocturne |
-| Make the colours of the screen warmer in the evening. | Rendre les couleurs de l’écran plus chaudes le soir. |
-| Keyboard | Clavier |
-| Choose the layout of the keys and how they repeat. | Choisir la disposition des touches et leur répétition. |
-| Mouse and touchpad | Souris et pavé tactile |
-| Set the speed, the buttons and the scrolling. | Régler la vitesse, les boutons et le défilement. |
-| Desktop effects | Effets du bureau |
-| Choose how the windows move, appear and disappear. | Choisir comment les fenêtres bougent, apparaissent et disparaissent. |
-| Users | Utilisateurs |
-| Add and remove accounts, and change passwords. | Ajouter et supprimer des comptes, et changer les mots de passe. |
-| Language and region | Langue et région |
-| Choose the language of the system and the format of dates and numbers. | Choisir la langue du système et le format des dates et des nombres. |
-| Fonts | Polices de caractères |
-| See the installed fonts and add new ones. | Voir les polices installées et en ajouter. |
-| Login screen | Écran de connexion |
-| Choose its look, or open the session without a password when the computer starts. | Choisir son apparence, ou ouvrir la session sans mot de passe au démarrage. |
-| Printers | Imprimantes |
-| Add a printer and look at its print jobs. | Ajouter une imprimante et voir ses impressions en cours. |
-| Scanner | Numériseur (scanner) |
-| Scan documents and pictures. | Numériser des documents et des images. |
-| Power | Énergie |
-| Choose when the screen turns off and when the computer goes to sleep. | Choisir quand l’écran s’éteint et quand l’ordinateur se met en veille. |
-| System logs | Journaux du système |
-| Read what the system noted, to understand a problem. | Lire ce que le système a noté, pour comprendre un problème. |
-| Old kernels | Anciens noyaux |
-| Remove the old versions of the heart of the system, which updates leave behind. | Supprimer les anciennes versions du cœur du système, que les mises à jour laissent. |
-
-Keywords, added in M2 ("nvidia", for "Hardware", in M3b). Nobody sees them, the search uses them. Each language has its own list:
-
-| Entry | English | French |
+| Before | After | Why |
 |---|---|---|
-| Install and remove software | app;program;package;uninstall;update;rpmdrake;emporium | application;programme;paquet;désinstaller;mise à jour;mettre à jour;rpmdrake;emporium |
-| Software sources | repository;media;mirror;package;rpmdrake;drakrpm-edit-media | dépôt;média;miroir;paquet;rpmdrake;drakrpm-edit-media |
-| Network connections | wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect;drakvpn;drakgw | wifi;sans fil;internet;ethernet;câble;box;routeur;partage de connexion;draknetcenter;drakconnect;drakvpn;drakgw |
-| Firewall | security;block;allow;port;shorewall;firewalld;drakfirewall | sécurité;bloquer;autoriser;port;firewall;shorewall;firewalld;drakfirewall |
-| Backup firewall | high availability;redundancy;failover;ucarp;drakinvictus | haute disponibilité;redondance;relais;ucarp;drakinvictus |
-| Proxy | http;socks;company;school;drakproxy | mandataire;http;socks;entreprise;école;drakproxy |
-| Network folders | share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare | partage;partagés;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare |
-| Screen | monitor;display;resolution;projector;refresh rate;scale;xfdrake | moniteur;affichage;résolution;vidéoprojecteur;fréquence;échelle;xfdrake |
-| Night light | blue light;night mode;night color;warm;eyes;redshift | lumière bleue;mode nuit;night light;yeux;fatigue;redshift |
-| Keyboard | layout;azerty;qwerty;numlock;keyboarddrake | azerty;qwerty;bépo;verr num;keyboarddrake |
-| Mouse and touchpad | pointer;cursor;click;left-handed;trackpad;mousedrake | pointeur;curseur;clic;gaucher;touchpad;mousedrake |
-| Desktop effects | animation;transparency;shadow;compositing;3d;drak3d | animation;transparence;ombre;composition;3d;drak3d |
-| Date and time | clock;hour;timezone;summer time;ntp;drakclock | horloge;fuseau;heure d’été;pendule;ntp;drakclock |
-| System services | daemon;systemd;server;drakxservices | démon;daemon;systemd;serveur;drakxservices |
-| Computer startup | boot;bootloader;grub;kernel options;dual boot;drakboot | boot;amorçage;chargeur;grub;options du noyau;double démarrage;drakboot |
-| Users | account;password;group;family;userdrake;drakuser | compte;mot de passe;groupe;famille;userdrake;drakuser |
-| Language and region | translation;country;locale;currency;localedrake;draklocale | traduction;pays;locale;monnaie;localedrake;draklocale |
-| Fonts | typeface;lettering;ttf;otf;drakfont | typographie;écriture;fontes;ttf;otf;drakfont |
-| Login screen | automatic login;autologin;display manager;sddm;drakedm;drakautologin | connexion automatique;autologin;gestionnaire de connexion;sddm;drakedm;drakautologin |
-| Hardware | device;driver;graphics card;sound card;peripheral;nvidia;harddrake | pilote;carte graphique;carte son;composant;nvidia;harddrake |
-| Disks and partitions | hard drive;ssd;usb stick;format;mount;partitioning;diskdrake | disque dur;ssd;clé usb;formater;monter;partitionner;partitionnement;diskdrake |
-| Printers | print;printing;cups;ink;paper;printerdrake | imprimer;impression;cups;encre;papier;printerdrake |
-| Scanner | scan;digitize;sane;airscan;scannerdrake | scanneur;scan;numérisation;photocopie;sane;airscan;scannerdrake |
-| Power | battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups | batterie;veille;hibernation;portable;luminosité;onduleur;drakups |
-| System backups | backup;restore;snapshot;undo;timeshift;draksnapshot | restaurer;restauration;instantané;revenir en arrière;timeshift;draksnapshot |
-| Free up space | clean;cleaner;cleanup;full disk;trash;history;bleachbit | nettoyer;nettoyage;ménage;disque plein;corbeille;historique;bleachbit |
-| System logs | journal;log;error;crash;syslog;logdrake | log;historique;erreur;plantage;syslog;logdrake |
-| Old kernels | kernel;boot menu;full disk;remove-old-kernels | kernel;linux;menu de démarrage;disque plein;remove-old-kernels |
+| A plain space before each colon, in eleven texts | A no-break space | French typography: the colon never starts a line. The record of Orca has the same sentences as before, without a word for that space (`tests/ui/test_screen_reader.py`); the voice itself was not listened to |
+| Ouverture de {tool}… | Ouverture&nbsp;: {tool}… | "de Emporium", "de Affichage (Xfce)": wrong before a vowel |
+| Régler la définition et disposer plusieurs écrans. | Régler la résolution et disposer plusieurs écrans. | The everyday word, and the one of the tools that open |
+| Supprimer les anciennes versions du cœur du système, que les mises à jour laissent. | Supprimer les anciennes versions du cœur du système, que les mises à jour laissent derrière elles. | The sentence stopped short |
 
-From M1, not confirmed yet (categories and entries):
+Not changed, and right already: the apostrophes are all typographic (’), the ellipsis is one character (…), every sentence says "vous", and the same thing has the same word ("outil", "réglages", "supprimer", "écran de connexion").
 
-| English | French |
-|---|---|
-| Software | Logiciels |
-| Network and security | Réseau et sécurité |
-| System | Système |
-| Hardware and disks | Matériel et disques |
-| Maintenance | Maintenance |
-| Install and remove software | Installer et supprimer des logiciels |
-| Find, add and remove applications. | Trouver, ajouter et supprimer des applications. |
-| Software sources | Sources de logiciels |
-| Choose where software and updates come from. | Choisir d’où viennent les logiciels et les mises à jour. |
-| Network connections | Connexions réseau |
-| Set up Wi-Fi, wired and VPN connections. | Régler les connexions Wi-Fi, filaires et VPN. |
-| Firewall | Pare-feu |
-| Choose which services of this computer the network can reach. | Choisir les services de cet ordinateur que le réseau peut joindre. |
-| Date and time | Date et heure |
-| Set the clock and the time zone. | Régler l’horloge et le fuseau horaire. |
-| System services | Services du système |
-| Start, stop and check the programs that run in the background. | Démarrer, arrêter et vérifier les programmes qui tournent en arrière-plan. |
-| Computer startup | Démarrage de l’ordinateur |
-| Choose the system that starts by default and how long the menu waits. | Choisir le système lancé par défaut et la durée d’attente du menu. |
-| Hardware | Matériel |
-| See the devices of this computer and set them up. | Voir les périphériques de cet ordinateur et les régler. |
-| Disks and partitions | Disques et partitions |
-| Create, resize and delete partitions. | Créer, redimensionner et supprimer des partitions. |
-| System backups | Sauvegardes du système |
-| Save the state of the system and go back to it after a problem. | Enregistrer l’état du système et y revenir après un problème. |
-| Free up space | Libérer de l’espace |
-| Delete caches, temporary files and other files you do not need. | Supprimer les caches, les fichiers temporaires et d’autres fichiers inutiles. |
+Every text, the doubtful ones first (those with a remark, down to "LXQt Input Settings"). 31 names of tools are the same in both languages and are not listed: Maintenance, Emporium, dnfdragora, rpmdrake, drakrpm-editmedia, nm-connection-editor, draknetcenter, ManaFirewall, firewall-config, drakfirewall, drakinvictus, drakproxy, Dolphin, Thunar, Caja, PCManFM-Qt, Nemo, drakclock, SystemdGenie, drakboot, drakuser, draklocale, HardDrake, GParted, system-config-printer, Simple Scan, Skanpage, Timeshift, BleachBit, KSystemLog, remove-old-kernels.
 
-From M1, not confirmed yet (window and messages):
-
-| English | French |
-|---|---|
-| Arcana could not read its list of tools: | Arcana n’a pas pu lire sa liste d’outils : |
-| {tool} could not start. Reason given by the system: {reason} | {tool} n’a pas pu démarrer. Raison donnée par le système : {reason} |
-| Opening {tool}... | Ouverture de {tool}… |
-| Not installed | Pas installé |
-| Not installed (Mageia package: {package}) | Pas installé (paquet Mageia : {package}) |
-| {tool} is not installed. | {tool} n’est pas installé. |
-| {tool} is not installed. The Mageia package to install is: {package} | {tool} n’est pas installé. Le paquet Mageia à installer est : {package} |
-| {tool} was not opened. | {tool} n’a pas été ouvert. |
-| {tool} stopped with an error (status {status}). To see the details, run this command in a terminal: {command} | {tool} s’est arrêté sur une erreur (code {status}). Pour voir les détails, lancez cette commande dans un terminal : {command} |
-| Cause given by Qt: {cause} | Cause donnée par Qt : {cause} |
-| Search | Rechercher |
-| Categories | Catégories |
-| Tools | Outils |
-| Nothing found | Aucun résultat |
-| Try another word. | Essayez un autre mot. |
-
-From M0, not confirmed yet:
-
-| English | French |
-|---|---|
-| Arcana does not run as root. Start it as an ordinary user: the tools it opens ask for the administrator password themselves. | Arcana ne se lance pas en tant qu’administrateur (root). Lancez-le avec un compte ordinaire : les outils qu’il ouvre demandent eux-mêmes le mot de passe administrateur. |
-| Arcana could not open its window. Check that Kirigami and qqc2-desktop-style are installed. | Arcana n’a pas pu ouvrir sa fenêtre. Vérifiez que Kirigami et qqc2-desktop-style sont installés. |
-| Find and open the settings of Mageia | Trouver et ouvrir les réglages de Mageia |
-| settings;configuration;system;administration; | réglages;paramètres;configuration;système;administration; |
-| Arcana gathers the system settings of Mageia in one window. It does not replace the tools: it finds them and opens them. | Arcana rassemble les réglages système de Mageia dans une seule fenêtre. Il ne remplace pas les outils : il les trouve et les ouvre. |
-| Arcana is an unofficial project, not made by Mageia. | Arcana est un projet non officiel, qui n’est pas réalisé par Mageia. |
+| English | French | Remark |
+|---|---|---|
+| Opening {tool}... | Ouverture&nbsp;: {tool}… | Changed. Before: "Ouverture de {tool}…", wrong before a vowel ("de Emporium", "de Affichage (Xfce)"). The colon avoids it |
+| Set the resolution and arrange several screens. | Régler la résolution et disposer plusieurs écrans. | Changed. Before: "la définition", the exact word. "Résolution" is the everyday one, and the one of the tools that open (Plasma: "Résolution :") |
+| Remove the old versions of the heart of the system, which updates leave behind. | Supprimer les anciennes versions du cœur du système, que les mises à jour laissent derrière elles. | Changed. Before: "que les mises à jour laissent.", which stopped short |
+| {tool} is not installed. | {tool} n’est pas installé. | Masculine, also after a feminine name: "Configuration du système (Plasma) n’est pas installé". The name is read as a title. The same for "n’a pas été ouvert" and "s’est arrêté". Not changed |
+| {tool} could not start. Reason given by the system: {reason} | {tool} n’a pas pu démarrer. Raison donnée par le système&nbsp;: {reason} | "démarrer" here, "ouvrir" in the other messages: as in English (start, open). Not changed |
+| Not installed | Pas installé | Everyday French. "Non installé" is the written form. Not changed |
+| Scanner | Numériseur (scanner) | "Scanner" is the everyday word, "numériseur" the official one: both are there. Not changed |
+| Proxy | Serveur mandataire (proxy) | The same choice: the French term, then the word that people know. Not changed |
+| Results: {count} | Résultats&nbsp;: {count} | Said by the screen reader only. Plural even for one result. Not changed |
+| LXQt Input Settings | Clavier et Souris (LXQt) | The capital S is the one of the desktop file of LXQt. Not changed |
+| Arcana does not run as root. Start it as an ordinary user: the tools it opens ask for the administrator password themselves. | Arcana ne se lance pas en tant qu’administrateur (root). Lancez-le avec un compte ordinaire&nbsp;: les outils qu’il ouvre demandent eux-mêmes le mot de passe administrateur. |  |
+| Arcana could not read its list of tools: | Arcana n’a pas pu lire sa liste d’outils&nbsp;: |  |
+| Your choice could not be saved. Reason given by the system: {reason} | Votre choix n’a pas pu être enregistré. Raison donnée par le système&nbsp;: {reason} |  |
+| {tool} cannot open in this Wayland session. Log out, choose an X11 session on the login screen, then try again. | {tool} ne peut pas s’ouvrir dans cette session Wayland. Fermez la session, choisissez une session X11 sur l’écran de connexion, puis réessayez. |  |
+| Not installed (Mageia package: {package}) | Pas installé (paquet Mageia&nbsp;: {package}) |  |
+| {tool} is not installed. The Mageia package to install is: {package} | {tool} n’est pas installé. Le paquet Mageia à installer est&nbsp;: {package} |  |
+| {tool} was not opened. | {tool} n’a pas été ouvert. |  |
+| {tool} stopped with an error (status {status}). To see the details, run this command in a terminal: {command} | {tool} s’est arrêté sur une erreur (code {status}). Pour voir les détails, lancez cette commande dans un terminal&nbsp;: {command} |  |
+| Arcana could not open its window. Check that Kirigami and qqc2-desktop-style are installed. | Arcana n’a pas pu ouvrir sa fenêtre. Vérifiez que Kirigami et qqc2-desktop-style sont installés. |  |
+| Cause given by Qt: {cause} | Cause donnée par Qt&nbsp;: {cause} |  |
+| Menu key: other tools. | Touche Menu&nbsp;: autres outils. |  |
+| Choose another tool | Choisir un autre outil |  |
+| Back to the default choice | Revenir au choix par défaut |  |
+| Search | Rechercher |  |
+| Clear the search | Effacer la recherche |  |
+| Install | Installer |  |
+| Categories | Catégories |  |
+| Tools | Outils |  |
+| Nothing found | Aucun résultat |  |
+| Try another word. | Essayez un autre mot. |  |
+| Software | Logiciels |  |
+| Network and security | Réseau et sécurité |  |
+| Screen, keyboard and mouse | Écran, clavier et souris |  |
+| System | Système |  |
+| Hardware and disks | Matériel et disques |  |
+| Install and remove software | Installer et supprimer des logiciels |  |
+| Find, add and remove applications. | Trouver, ajouter et supprimer des applications. |  |
+| app;program;package;uninstall;update;rpmdrake;emporium | application;programme;paquet;désinstaller;mise à jour;mettre à jour;rpmdrake;emporium | Keywords: nobody sees them, the search uses them |
+| Software sources | Sources de logiciels |  |
+| Choose where software and updates come from. | Choisir d’où viennent les logiciels et les mises à jour. |  |
+| repository;media;mirror;package;rpmdrake;drakrpm-edit-media | dépôt;média;miroir;paquet;rpmdrake;drakrpm-edit-media | Keywords: nobody sees them, the search uses them |
+| Network connections | Connexions réseau |  |
+| Set up Wi-Fi, wired and VPN connections. | Régler les connexions Wi-Fi, filaires et VPN. |  |
+| wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect;drakvpn;drakgw | wifi;sans fil;internet;ethernet;câble;box;routeur;partage de connexion;draknetcenter;drakconnect;drakvpn;drakgw | Keywords: nobody sees them, the search uses them |
+| Firewall | Pare-feu |  |
+| Choose which services of this computer the network can reach. | Choisir les services de cet ordinateur que le réseau peut joindre. |  |
+| security;block;allow;port;shorewall;firewalld;drakfirewall | sécurité;bloquer;autoriser;port;firewall;shorewall;firewalld;drakfirewall | Keywords: nobody sees them, the search uses them |
+| Backup firewall | Pare-feu de secours |  |
+| Let a second computer take over when the one that runs the firewall stops. | Laisser un second ordinateur prendre le relais quand celui du pare-feu s’arrête. |  |
+| high availability;redundancy;failover;ucarp;drakinvictus | haute disponibilité;redondance;relais;ucarp;drakinvictus | Keywords: nobody sees them, the search uses them |
+| Go through another computer to reach the Internet. | Passer par un autre ordinateur pour aller sur Internet. |  |
+| http;socks;company;school;drakproxy | mandataire;http;socks;entreprise;école;drakproxy | Keywords: nobody sees them, the search uses them |
+| Network folders | Dossiers du réseau |  |
+| Open the files that other computers share. | Ouvrir les fichiers que d’autres ordinateurs partagent. |  |
+| share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare | partage;partagés;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare | Keywords: nobody sees them, the search uses them |
+| Screen | Écran |  |
+| monitor;display;resolution;projector;refresh rate;scale;xfdrake | moniteur;affichage;résolution;vidéoprojecteur;fréquence;échelle;xfdrake | Keywords: nobody sees them, the search uses them |
+| Night light | Lumière nocturne |  |
+| Make the colours of the screen warmer in the evening. | Rendre les couleurs de l’écran plus chaudes le soir. |  |
+| blue light;night mode;night color;warm;eyes;redshift | lumière bleue;mode nuit;night light;yeux;fatigue;redshift | Keywords: nobody sees them, the search uses them |
+| Keyboard | Clavier |  |
+| Choose the layout of the keys and how they repeat. | Choisir la disposition des touches et leur répétition. |  |
+| layout;azerty;qwerty;numlock;keyboarddrake | azerty;qwerty;bépo;verr num;keyboarddrake | Keywords: nobody sees them, the search uses them |
+| Mouse and touchpad | Souris et pavé tactile |  |
+| Set the speed, the buttons and the scrolling. | Régler la vitesse, les boutons et le défilement. |  |
+| pointer;cursor;click;left-handed;trackpad;mousedrake | pointeur;curseur;clic;gaucher;touchpad;mousedrake | Keywords: nobody sees them, the search uses them |
+| Desktop effects | Effets du bureau |  |
+| Choose how the windows move, appear and disappear. | Choisir comment les fenêtres bougent, apparaissent et disparaissent. |  |
+| animation;transparency;shadow;compositing;3d;drak3d | animation;transparence;ombre;composition;3d;drak3d | Keywords: nobody sees them, the search uses them |
+| Date and time | Date et heure |  |
+| Set the clock and the time zone. | Régler l’horloge et le fuseau horaire. |  |
+| clock;hour;timezone;summer time;ntp;drakclock | horloge;fuseau;heure d’été;pendule;ntp;drakclock | Keywords: nobody sees them, the search uses them |
+| System services | Services du système |  |
+| Start, stop and check the programs that run in the background. | Démarrer, arrêter et vérifier les programmes qui tournent en arrière-plan. |  |
+| daemon;systemd;server;drakxservices | démon;daemon;systemd;serveur;drakxservices | Keywords: nobody sees them, the search uses them |
+| Computer startup | Démarrage de l’ordinateur |  |
+| Choose the system that starts by default and how long the menu waits. | Choisir le système lancé par défaut et la durée d’attente du menu. |  |
+| boot;bootloader;grub;kernel options;dual boot;drakboot | boot;amorçage;chargeur;grub;options du noyau;double démarrage;drakboot | Keywords: nobody sees them, the search uses them |
+| Users | Utilisateurs |  |
+| Add and remove accounts, and change passwords. | Ajouter et supprimer des comptes, et changer les mots de passe. |  |
+| account;password;group;family;userdrake;drakuser | compte;mot de passe;groupe;famille;userdrake;drakuser | Keywords: nobody sees them, the search uses them |
+| Language and region | Langue et région |  |
+| Choose the language of the system and the format of dates and numbers. | Choisir la langue du système et le format des dates et des nombres. |  |
+| translation;country;locale;currency;localedrake;draklocale | traduction;pays;locale;monnaie;localedrake;draklocale | Keywords: nobody sees them, the search uses them |
+| Fonts | Polices de caractères |  |
+| See the installed fonts and add new ones. | Voir les polices installées et en ajouter. |  |
+| typeface;lettering;ttf;otf;drakfont | typographie;écriture;fontes;ttf;otf;drakfont | Keywords: nobody sees them, the search uses them |
+| Login screen | Écran de connexion |  |
+| Choose its look, or open the session without a password when the computer starts. | Choisir son apparence, ou ouvrir la session sans mot de passe au démarrage. |  |
+| automatic login;autologin;display manager;sddm;drakedm;drakautologin | connexion automatique;autologin;gestionnaire de connexion;sddm;drakedm;drakautologin | Keywords: nobody sees them, the search uses them |
+| Hardware | Matériel |  |
+| See the devices of this computer and set them up. | Voir les périphériques de cet ordinateur et les régler. |  |
+| device;driver;graphics card;sound card;peripheral;nvidia;harddrake | pilote;carte graphique;carte son;composant;nvidia;harddrake | Keywords: nobody sees them, the search uses them |
+| Disks and partitions | Disques et partitions |  |
+| Create, resize and delete partitions. | Créer, redimensionner et supprimer des partitions. |  |
+| hard drive;ssd;usb stick;format;mount;partitioning;diskdrake | disque dur;ssd;clé usb;formater;monter;partitionner;partitionnement;diskdrake | Keywords: nobody sees them, the search uses them |
+| Printers | Imprimantes |  |
+| Add a printer and look at its print jobs. | Ajouter une imprimante et voir ses impressions en cours. |  |
+| print;printing;cups;ink;paper;printerdrake | imprimer;impression;cups;encre;papier;printerdrake | Keywords: nobody sees them, the search uses them |
+| Scan documents and pictures. | Numériser des documents et des images. |  |
+| scan;digitize;sane;airscan;scannerdrake | scanneur;scan;numérisation;photocopie;sane;airscan;scannerdrake | Keywords: nobody sees them, the search uses them |
+| Power | Énergie |  |
+| Choose when the screen turns off and when the computer goes to sleep. | Choisir quand l’écran s’éteint et quand l’ordinateur se met en veille. |  |
+| battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups | batterie;veille;hibernation;portable;luminosité;onduleur;drakups | Keywords: nobody sees them, the search uses them |
+| System backups | Sauvegardes du système |  |
+| Save the state of the system and go back to it after a problem. | Enregistrer l’état du système et y revenir après un problème. |  |
+| backup;restore;snapshot;undo;timeshift;draksnapshot | restaurer;restauration;instantané;revenir en arrière;timeshift;draksnapshot | Keywords: nobody sees them, the search uses them |
+| Free up space | Libérer de l’espace |  |
+| Delete caches, temporary files and other files you do not need. | Supprimer les caches, les fichiers temporaires et d’autres fichiers inutiles. |  |
+| clean;cleaner;cleanup;full disk;trash;history;bleachbit | nettoyer;nettoyage;ménage;disque plein;corbeille;historique;bleachbit | Keywords: nobody sees them, the search uses them |
+| System logs | Journaux du système |  |
+| Read what the system noted, to understand a problem. | Lire ce que le système a noté, pour comprendre un problème. |  |
+| journal;log;error;crash;syslog;logdrake | log;historique;erreur;plantage;syslog;logdrake | Keywords: nobody sees them, the search uses them |
+| Old kernels | Anciens noyaux |  |
+| kernel;boot menu;full disk;remove-old-kernels | kernel;linux;menu de démarrage;disque plein;remove-old-kernels | Keywords: nobody sees them, the search uses them |
+| Plasma System Settings | Configuration du système (Plasma) |  |
+| GNOME Settings | Paramètres (GNOME) |  |
+| Cinnamon Settings | Paramètres du système (Cinnamon) |  |
+| GNOME Files | Fichiers (GNOME) |  |
+| Xfce Display Settings | Affichage (Xfce) |  |
+| MATE Display Preferences | Affichage (MATE) |  |
+| LXQt Monitor Settings | Écran (LXQt) |  |
+| Xfce Keyboard Settings | Clavier (Xfce) |  |
+| MATE Keyboard Preferences | Clavier (MATE) |  |
+| Xfce Mouse Settings | Souris et pavé tactile (Xfce) |  |
+| MATE Mouse Preferences | Souris (MATE) |  |
+| Xfce Window Manager Tweaks | Peaufinage des fenêtres (Xfce) |  |
+| MATE Window Preferences | Fenêtres (MATE) |  |
+| GNOME Fonts | Polices (GNOME) |  |
+| KDE Partition Manager | Gestionnaire de partitions de KDE |  |
+| GNOME Disks | Disques (GNOME) |  |
+| Xfce Power Manager | Gestionnaire d’alimentation (Xfce) |  |
+| MATE Power Management | Gestionnaire d’énergie (MATE) |  |
+| LXQt Power Management | Gestion de l’énergie (LXQt) |  |
+| GNOME Logs | Journaux (GNOME) |  |
+| Alternative control center for Mageia | Centre de contrôle alternatif pour Mageia |  |
+| Find and open the settings of Mageia | Trouver et ouvrir les réglages de Mageia |  |
+| settings;configuration;system;administration; | réglages;paramètres;configuration;système;administration; |  |
+| Arcana gathers the system settings of Mageia in one window. It does not replace the tools: it finds them and opens them. | Arcana rassemble les réglages système de Mageia dans une seule fenêtre. Il ne remplace pas les outils&nbsp;: il les trouve et les ouvre. |  |
+| Arcana is an unofficial project, not made by Mageia. | Arcana est un projet non officiel, qui n’est pas réalisé par Mageia. |  |
 
 ## Done
 
@@ -250,7 +224,7 @@ Milestone M4 (branch `milestone/m4-release-candidate`), one commit for each part
 - [x] C. The acceptance test: every scenario read again after M3c and M3d, nothing to change in them. Played on 2026-12-29 in the KWin without a screen, in a Mageia 10 container: the fifteen tests of `tests/ui/test_scenarios.py`, then the ten scenarios of Plasma once more in French, as in the VM (a temporary test, not kept: the CI would take three minutes more). Two tests added for the order of a full run. Its time and what each point proves: `scripts/acceptance/README.md`.
 - [ ] D. README, CONTRIBUTING, SECURITY, AppStream, templates of the issues: one story, each command of the README tried in a container.
 - [ ] E. `docs/internal/PUBLICATION.md`, and the section 0.8.0 of `CHANGELOG.md`.
-- [ ] F. The French texts of `po/fr.po`, read again; one table, the doubtful sentences first.
+- [x] F. The French texts of `po/fr.po`, read again: four changes, one table ("French texts, read again in M4").
 - [ ] G. Cleaning: dead files, unused texts, old notes, contradictions, broken links.
 
 ## Blockers
