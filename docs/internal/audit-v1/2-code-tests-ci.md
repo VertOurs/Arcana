@@ -1,15 +1,15 @@
 # Audit V1, review 2/4: code, tests, CI and maintainability
 
-Status: in progress (report written, mutation table and counter-review still to finish)
+Status: done
 
 - Axis: code, tests, CI and maintainability
 - Commit examined: `30f01f7a028f29c21102b61cd3cc8426f63634fd` (`origin/main`, version 0.8.0)
 - Date: 2026-12-29
-- Verdict for version 1: **ready with reservations**. The program itself (1 165 lines of Python, 685 of QML) is small, correct on every edge case tried, and its tests catch deliberate breaks well. But `main` is red in CI since a package update of Mageia on 2026-12-29, the dark mode outside Plasma is wrong for every account that has opened Plasma (already known), and the acceptance tool gave one false KO and one false OK.
+- Verdict for version 1: **ready with reservations**. The program itself (1 165 lines of Python, 685 of QML) is small, showed no serious defect on the edge cases tried, and its tests catch 41 of 45 deliberate breaks. But `main` is red in CI since a package update of Mageia on 2026-12-29, the dark mode outside Plasma is wrong for an account whose `kdeglobals` names colours (already known), and the acceptance tool gave one false KO and one false OK.
 
 How to read the certainty: `verified` means run or reproduced in this session (cloud session, and two disposable `mageia:10` containers with the packages of `packaging/ci/mageia-packages.txt`); `read` means seen in the code; `hypothesis` means to confirm.
 
-## 1. Findings
+## 2. Findings
 
 | ID | Severity | V1 | Area | File:line | Title | Certainty | Effort | Already known |
 |---|---|---|---|---|---|---|---|---|
@@ -37,12 +37,12 @@ How to read the certainty: `verified` means run or reproduced in this session (c
 
 Counts: High 2, Medium 8, Low 11. Blockers: 2.
 
-## 2. Details
+## 3. Details
 
 ### ARC-COD-01 (High, blocker): `main` is red in CI
 
 - Problem: the CI run 75 on `main` at the examined commit failed (job `mageia`, 676 passed, 14 errors). Mageia 10 updates now have `qqc2-breeze-style-6.5.5-1.1.mga10`, whose changelog says "add missing runtime dependency on kguiaddons (mga#37024)". The fixture `plasma` fails on purpose when kguiaddons is installed (`tests/ui/test_window.py:55-56`), and `scripts/checks/mageia-install.sh:51` would stop the job for the same reason one step later.
-- Why it matters: the required check `test` cannot pass on any pull request, so the correction cycle cannot merge without bypassing it; a failed run uploads no `arcana-rpm`, and the README sends users to "every successful run of the CI"; the definition of done says "green locally and in CI". Nothing is wrong in Arcana: the trap that the tests guard (the Breeze style needs a module that nothing installs) was repaired by Mageia.
+- Why it matters: the required check `test` cannot pass on any pull request, so the correction cycle cannot merge without bypassing it; a failed run uploads no `arcana-rpm`, and the README sends users to "every successful run of the CI"; the definition of done says "green locally and in CI", and 1.0.0 must be built by this CI. Not lost today: the RPM of the runs 73 and 74 is still there, with the same program files. Nothing is wrong in Arcana: the trap that the tests guard (the Breeze style needs a module that nothing installs) was repaired by Mageia.
 - Evidence: `gh api repos/VertOurs/Arcana/actions/runs/52579920553/jobs` (job `mageia`: failure; the run 74 of the same day, 16:48 UTC, was green). Reproduced in a `mageia:10` container on 2026-12-29: `python3 -m pytest -q` gives "676 passed, 14 errors in 581.10s"; `rpm -q --whatrequires kguiaddons` answers `qqc2-breeze-style-6.5.5-1.1.mga10`; after `rpm -e --nodeps kguiaddons` the 14 tests pass (67 s).
 - Suggested fix: decide what "without kguiaddons" still has to prove (question 1), then either remove kguiaddons by hand in the two places before the tests of the Plasma theme, or drop the two guards. Update `docs/DEPENDENCIES.md:59`, `packaging/ci/mageia-packages.txt:21`, `scripts/acceptance/README.md:39` and the checks of `scripts/acceptance/` that call kguiaddons "unexpected". `scripts/checks/**` is locked: only VertOurs changes it.
 
@@ -165,28 +165,37 @@ Counts: High 2, Medium 8, Low 11. Blockers: 2.
 
 ### ARC-COD-18 (Low, after): names and comments
 
-- `has_choice` in Python means "the user chose a tool" (`control_center.py:49`), `hasChoice` in QML means "two tools or more can open the entry" (`EntryDelegate.qml:17`); `Main.qml:211` uses the first one next to the second.
-- The docstring of `GettextTranslator` says that "the core builds those sentences with `ngettext`" (`translator.py:15`): no code calls `ngettext`.
-- The folder of the settings of the user is computed twice, with two fallbacks: `Path.home()` in `core/settings.py:23`, `HOME` or `/` in `core/colors.py:17`.
-- A test is still named after Esperanto (`tests/core/test_search.py:35`).
-- `docs/ARCHITECTURE.md` says of the interface layer "No logic": `ui/colors.py` builds a palette and `Main.qml` holds the rules of the refresh, of the announcements and of the place of the menu.
-- No dead code was found in `src/arcana/`.
+- Problem and evidence (read in the code):
+  - `has_choice` in Python means "the user chose a tool" (`control_center.py:49`), `hasChoice` in QML means "two tools or more can open the entry" (`EntryDelegate.qml:17`); `Main.qml:211` uses the first one next to the second.
+  - The docstring of `GettextTranslator` says that "the core builds those sentences with `ngettext`" (`translator.py:15`): no code calls `ngettext`.
+  - The folder of the settings of the user is computed twice, with two fallbacks: `Path.home()` in `core/settings.py:23`, `HOME` or `/` in `core/colors.py:17`.
+  - A test is still named after Esperanto (`tests/core/test_search.py:35`).
+  - `docs/ARCHITECTURE.md` says of the interface layer "No logic": `ui/colors.py` builds a palette and `Main.qml` holds the rules of the refresh, of the announcements and of the place of the menu.
+  - No dead code was found in `src/arcana/`.
+- Why it matters: each one costs a reader a few minutes, and the first one invites a mistake in the menu.
+- Suggested fix: rename the QML property (`hasSeveralTools`, for example), correct the docstring, keep one function for the folder of the settings.
 
 ### ARC-COD-19 (Low, after): what "100 %" covers, and what the tests do not see
 
-- "100 % branch coverage" is `src/arcana/core` only (`.coveragerc:4`): 446 statements, 78 branches. `ui/*.py` (290 lines), `__main__.py` and the 685 lines of QML are not measured. Without Kirigami (a cloud session, the CI job `check`), 112 of 690 tests are skipped: all those of the window. "`check.sh` is green" then says nothing of the QML.
-- Trial of deliberate breaks (section 8, table): 27 in Python, 25 caught. Not caught: `settings.json` written straight into the file instead of next to it (the atomic write has no test), and a repeated group in a KDE file (harmless).
-- Tests that mostly repeat the code: `tests/core/test_privileges.py:10` (replaces `os.geteuid`, then checks `== 0`), the first line of `tests/core/test_i18n.py:26` (replaces `sys.prefix`, then checks the path), `tests/core/test_control_center.py:338` (counts the reads of the file). `tests/core/test_settings.py:104` ("a full disk leaves the old file") does not prove the atomic write: its stand-in for a full disk never writes half a file.
-- Tests that freeze a defect: the two of ARC-COD-02.
-- Tests that fix the content of the catalog: `tests/core/test_shipped_catalog.py:46` and `:422` (ARC-COD-06).
+- Problem and evidence:
+  - "100 % branch coverage" is `src/arcana/core` only (`.coveragerc:4`): 446 statements, 78 branches. `ui/*.py` (290 lines), `__main__.py` and the 685 lines of QML are not measured. Without Kirigami (a cloud session, the CI job `check`), 112 of 690 tests are skipped: all those of the window. "`check.sh` is green" then says nothing of the QML.
+  - Trial of deliberate breaks (tables in section 8): 45 breaks, 41 caught. Not caught: `settings.json` written straight into the file instead of next to it (the atomic write has no test); the message of a missing tool that must go away once the tool is installed (`Main.qml:53-55`); a repeated group in a KDE file (harmless); and one line of `SymbolicButton.qml` that changes nothing (`Accessible.name: text`: the button already gives its text as its name). Four more are caught only by the tests that the job `mageia` runs after those of the window (the real tools, Orca, Xfce): a session without Kirigami sees none of the 17 QML breaks.
+  - Tests that mostly repeat the code: `tests/core/test_privileges.py:10` (replaces `os.geteuid`, then checks `== 0`), the first line of `tests/core/test_i18n.py:26` (replaces `sys.prefix`, then checks the path), `tests/core/test_control_center.py:338` (counts the reads of the file). `tests/core/test_settings.py:104` ("a full disk leaves the old file") does not prove the atomic write: its stand-in for a full disk never writes half a file.
+  - Tests that freeze a defect: the two of ARC-COD-02.
+  - Tests that fix the content of the catalog: `tests/core/test_shipped_catalog.py:46` and `:422` (ARC-COD-06).
+- Why it matters: the figure is true and can be read as more than it is; the two real gaps are small.
+- Suggested fix: say "of the core" wherever the figure is quoted; add a test for the message that goes away after an installation, and one that reads the file while it is being written.
 
 ### ARC-COD-20 (Low, after): newer Qt, Kirigami, KDE Frameworks, Python
 
-- `Main.qml:265` walks the children of `Kirigami.SearchField` to find its icon and make it a mask, and `:273` empties `rightActions`. Both lean on how Kirigami 6.22 builds the field. If the icon moves, nothing fails: the icon is only dark on dark. `test_every_symbolic_icon_has_the_colour_of_the_text` would see it in the CI.
-- `KDE_COLOR_SCHEME_PATH` (`ui/colors.py:25`): read in the sources of KDE on 2026-12-29. It is set by `KColorSchemeManager::activateScheme()` with the comment "hint for plasma-integration" and "needs to be set before the palette change", in v6.22.0 and in `master` (three occurrences in `src/kcolorschememanager.cpp` in both). In Mageia 10 the name is in `libKF6ColorScheme.so.6` and in the platform theme of Plasma. So the order used by Arcana is the one of KDE, the property is internal, and it is still there today. The public way is the class `KColorSchemeManager`, which has no Python binding in Mageia 10. `tests/ui/test_other_desktops.py` would fail if it changed (already known, ADR 0010).
-- `Accessible.announce()` needs Qt 6.8. `type` statements and `TypeIs` need Python 3.13. `pyproject.toml` allows PySide6 below 7 only.
-- `tests/ui/window_probe.py` finds items by class names of Kirigami and Qt ("Icon", "PassiveNotificationsManager", "QQuickToolButton") and keeps every item alive to avoid a defect of PySide6 6.10 (`SEEN`): a newer version will more likely break the probe than the program.
-- The Mageia package of qqc2-breeze-style now requires kguiaddons: the reason for `QApplication` instead of `QGuiApplication` is gone on an updated system. The choice stays harmless (one more package, python3-pyside6-widgets).
+- Problem and evidence:
+  - `Main.qml:265` walks the children of `Kirigami.SearchField` to find its icon and make it a mask, and `:273` empties `rightActions`. Both lean on how Kirigami 6.22 builds the field. If the icon moves, nothing fails: the icon is only dark on dark. `test_every_symbolic_icon_has_the_colour_of_the_text` would see it in the CI.
+  - `KDE_COLOR_SCHEME_PATH` (`ui/colors.py:25`): read in the sources of KDE on 2026-12-29. It is set by `KColorSchemeManager::activateScheme()` with the comment "hint for plasma-integration" and "needs to be set before the palette change", in v6.22.0 and in `master` (three occurrences in `src/kcolorschememanager.cpp` in both). In Mageia 10 the name is in `libKF6ColorScheme.so.6` and in the platform theme of Plasma. So the order used by Arcana is the one of KDE, the property is internal, and it is still there today. The public way is the class `KColorSchemeManager`, which has no Python binding in Mageia 10. `tests/ui/test_other_desktops.py` would fail if it changed (already known, ADR 0010).
+  - `Accessible.announce()` needs Qt 6.8. `type` statements and `TypeIs` need Python 3.13. `pyproject.toml` allows PySide6 below 7 only.
+  - `tests/ui/window_probe.py` finds items by class names of Kirigami and Qt ("Icon", "PassiveNotificationsManager", "QQuickToolButton") and keeps every item alive to avoid a defect of PySide6 6.10 (`SEEN`): a newer version will more likely break the probe than the program.
+  - The Mageia package of qqc2-breeze-style now requires kguiaddons: the reason for `QApplication` instead of `QGuiApplication` is gone on an updated system. The choice stays harmless (one more package, python3-pyside6-widgets).
+- Why it matters: Mageia 11 will bring all of them at once, and two of these would fail without a message.
+- Suggested fix: nothing before the tag. For Mageia 11: run the job `mageia` on its image as soon as there is one, and read this list first.
 
 ### ARC-COD-21 (Low, after): the summary of `check.sh`
 
@@ -195,7 +204,7 @@ Counts: High 2, Medium 8, Low 11. Blockers: 2.
 - Evidence: output of `bash scripts/check.sh` in the cloud session (1 min 50 s, "All checks passed").
 - Suggested fix: count the skipped tests by reason in the summary. Locked file: for VertOurs.
 
-## 3. Upstream
+## 4. Upstream
 
 - Mageia: `qqc2-breeze-style-6.5.5-1.1.mga10` requires kguiaddons since 2026-12-27 (mga#37024). This repairs the trap of `docs/DEPENDENCIES.md:59` and causes ARC-COD-01.
 - Qt 6.10 with SystemdGenie 0.100.0: crash in `QQuickButtonGroup::~QQuickButtonGroup()` when accessibility is on (stack in ARC-COD-04).
@@ -205,7 +214,7 @@ Counts: High 2, Medium 8, Low 11. Blockers: 2.
 - KDE Frameworks: `KDE_COLOR_SCHEME_PATH` is an internal hint (ARC-COD-20).
 - Already known and unchanged: the firewall of Mageia; the type stubs of the PySide6 packages of Mageia without `py.typed` (not verified again: the CI job `check` uses PySide6 from PyPI).
 
-## 4. Seen outside my scope
+## 5. Seen outside my scope
 
 - The message of a missing tool is drawn as an error (red, `Kirigami.MessageType.Error`), also when it only offers "Install".
 - With `XDG_CURRENT_DESKTOP` empty or unknown (IceWM, LXDE, sway, "kde" in small letters), 8 of 28 entries and the whole category "Screen, keyboard and mouse" are not shown, without a word (20 entries, 5 categories; verified with the core).
@@ -213,14 +222,14 @@ Counts: High 2, Medium 8, Low 11. Blockers: 2.
 - The CI job `check` uses the tag `python:3.13-trixie`, not a digest, while the Mageia image is pinned.
 - `packaging/arcana.spec` and `scripts/rpm-lifecycle.sh` were not read.
 
-## 5. Root causes
+## 6. Root causes
 
 1. The tests and the acceptance tool start from a state that few real users have: an empty home (ARC-COD-02), a session whose accessibility was switched on by the test itself (ARC-COD-03). Rule that would avoid it: "A test of a desktop also runs from an account that has opened another desktop; a scenario leaves the session exactly as it found it, and a test proves it."
 2. "OK" without a measure (ARC-COD-05, and the sentences "a person looks at the picture"). Rule: "A check counts as passed only if a program measured it; what a person must judge is listed apart and never counted."
 3. An assumption about the packages of Mageia written as a hard failure, in a CI that only runs on a push (ARC-COD-01, ARC-COD-07). Rule: "A fact about a package of Mageia is checked by a scheduled run, and its failure message says what changed and which document to update."
 4. Documents written as a diary of the milestones (ARC-COD-10, ARC-COD-11), and tests that copy the data they check (ARC-COD-06). Rule: "A test must not need a change when only the catalog changes, or the contribution guide lists it; a fact is written in one document, the others point to it."
 
-## 6. Questions for the owner
+## 7. Questions for the owner
 
 1. kguiaddons: Mageia repaired its package. Should the CI still prove that the window opens without kguiaddons (a system that is not updated), which now means removing the package by force in the test, or is that guarantee dropped?
 2. SystemdGenie with a screen reader (ARC-COD-04): report it to Mageia or KDE, add a known limit, or change what Arcana says when a tool ends on a signal after its window was shown?
@@ -231,14 +240,14 @@ Counts: High 2, Medium 8, Low 11. Blockers: 2.
 7. `arcana --version` (ARC-COD-13): wanted for bug reports?
 8. Where do the "Notes for later" of `STATE.md` go when `docs/internal/` is removed (ARC-COD-10)?
 
-## 7. Coverage
+## 8. Coverage
 
 Examined:
 
 - `src/arcana/`: every Python file, every QML file and the catalog, line by line.
 - Edge cases run: empty and unknown desktops, missing locale (`LANG=C`, `xx_YY`, empty), command line options, SIGINT, SIGTERM, SIGHUP, the environment and the open files of a started tool, the list read again while the menu of a line is open (the menu closes, no error), damaged and linked settings files, cost of one list (3.4 ms for a search on a system with Plasma installed: no problem).
 - Tests: `tests/core/` (names and the files of the launcher, the colours and the catalog tables), `tests/ui/conftest.py`, `window_probe.py`, `test_backend.py`, `test_application.py`, `test_translator.py`, `test_colors.py` in full; `test_window.py`, `test_scenarios.py` and `test_other_desktops.py` in part.
-- The trial of deliberate breaks: table below.
+- The trial of deliberate breaks: tables at the end of this section.
 - `scripts/check.sh` in the cloud session (green, 578 passed, 112 skipped) and the whole suite in a Mageia 10 container.
 - Acceptance tool: `other_desktops.py` and `screen_reader.py` in full, about half of `scenarios.py` (opening and closing of the tools, the order, the screen reader, the start), its README.
 - CI: the workflow, the 80 runs of the history, the durations of every job, the two failed runs, the ruleset of `main`, Dependabot.
@@ -256,9 +265,9 @@ Not examined, and why:
 - A real virtual machine, a real graphics card, the real Orca voice.
 - That `startplasma` writes `kdeglobals` by itself (ARC-COD-02), and the state of the type stubs of Mageia.
 
-## 8. Trial of deliberate breaks
+### Trial of deliberate breaks
 
-Each break is one change in one file of the disposable copy, followed by the tests. "Caught by" is the first test that failed.
+Each break is one change in one file of the disposable copy, followed by the tests. "Caught by" is the first test that failed. In all: 45 breaks, 41 caught.
 
 Python (cloud session, `tests/core`, `tests/test_main.py`, and the tests of `tests/ui/` that need no window):
 
@@ -293,11 +302,39 @@ Python (cloud session, `tests/core`, `tests/test_main.py`, and the tests of `tes
 
 Window and QML (Mageia 10 container; the window tests first, then the real desktops, the screen reader and the real tools, then the scenarios):
 
-RESULTS-PENDING
+| File | Break | Caught by |
+|---|---|---|
+| `Main.qml` | the list is not read again after a change (`revision`) | `test_window.py::test_installs_a_missing_tool_with_the_keyboard` |
+| `Main.qml` | Enter opens a tool without a search | `test_window.py::test_searches_opens_and_clears_with_the_keyboard` |
+| `Main.qml` | no new reading when the window becomes active | only `test_real_tools.py::test_shows_what_was_installed_in_another_window` |
+| `Main.qml` | the keyboard does not come back when the menu closes | `test_window.py::test_prefers_another_tool_with_the_mouse` |
+| `Main.qml` | what was to be said behind another window is dropped | only `test_screen_reader.py::test_says_the_message_that_came_behind_another_window` |
+| `Main.qml` | no button "Install" | `test_window.py::test_installs_a_missing_tool_with_the_keyboard` |
+| `Main.qml` | Escape does nothing | `test_window.py::test_searches_opens_and_clears_with_the_keyboard` |
+| `Main.qml` | the message stays after the missing tool was installed | not caught (560, 31 and 15 tests passed) |
+| `Main.qml` | a click on a category keeps the search | `test_window.py::test_choosing_a_category_ends_the_search` |
+| `Main.qml` | the number of results is never said | only `test_screen_reader.py::test_says_how_many_results_once` |
+| `Main.qml` | the menu is always under its line | `test_window.py::test_no_button_and_no_menu_is_cut_in_the_smallest_window` |
+| `EntryDelegate.qml` | the button only with more than five tools | `test_window.py::test_the_border_shows_what_enter_opens` |
+| `EntryDelegate.qml` | the right button of the mouse does nothing | `test_window.py::test_the_right_button_of_the_mouse_opens_the_menu` |
+| `EntryDelegate.qml` | the notice "Not installed" hidden | `test_window.py::test_shows_what_an_entry_is` |
+| `LineBackground.qml` | the chosen line in the full highlight colour | `test_window.py::test_every_text_can_be_read[Dark]` |
+| `CategoryDelegate.qml` | the icon is not a mask | `test_window.py::test_every_symbolic_icon_has_the_colour_of_the_text[Adwaita-Light]` |
+| `SymbolicButton.qml` | `Accessible.name` removed | not caught: the line changes nothing |
+| `ui/application.py` | `QGuiApplication` instead of `QApplication` | `test_window.py::test_opens_with_the_style_of_arcana_on_plasma` |
+| `ui/application.py` | no icon for the window | only `test_other_desktops.py::test_the_title_bar_of_xfce_has_the_icon` |
+
+The break of `core/settings.py` that the Python tests did not catch (written straight into the file) passed these three groups too.
+
+### Counter-review
+
+The two High findings were taken again with the aim of refuting them. ARC-COD-01: the new package is in `mageia-updates` (`dnf repoquery`), so a new run cannot pass; the red run and the local run fail on the same 14 tests, and removing the package makes them pass. ARC-COD-02: reproduced in a real GNOME Shell and a real Xfce with the existing test and one more file in the home. None was withdrawn (0 of 2).
+
+Leads dropped before they became findings, because the trial contradicted them: the cost of reading the list at each key (3.4 ms); a path `/` in the field `needs` of the catalog (no error); the list read again while the menu of a line is open (the menu closes, no QML error); Arcana crashing like SystemdGenie with accessibility on (exit status 0, five times). One result of the trial was thrown away and played again alone: a test of GNOME failed while another GNOME Shell ran in the same container.
 
 ## 9. Keep
 
-- The core: plain Python without Qt, 100 % of its branches covered, and 25 of 27 deliberate breaks caught in seconds.
+- The core: plain Python without Qt, 100 % of its branches covered, and 15 of 17 deliberate breaks caught in five seconds.
 - The launcher: no shell, a session of its own, no shared output, and an environment that Arcana does not change (verified with a fake tool).
 - The catalog loader: every mistake names the file, the entry and the field; an unknown field is refused.
 - `tests/ui/window_probe.py`: the real QML driven with keys and clicks, with the contrast of each text measured.
