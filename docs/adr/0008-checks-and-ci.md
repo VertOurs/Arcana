@@ -1,6 +1,6 @@
 # ADR 0008: How the checks and the CI work
 
-Status: proposed (Claude, 2026-12-24; Plasma and real tools: 2026-12-25)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; Plasma and real tools: 2026-12-25)
 
 ## Context
 
@@ -13,7 +13,7 @@ Two jobs, both in containers, so that both can be repeated on a computer with Do
 - `check` runs `scripts/check.sh` in the official `python:3.13-trixie` image (Debian, on an Ubuntu runner), with PySide6 from PyPI. Python 3.13 is the version of Mageia 10. Packages install directly because the container runs as root.
 - `mageia` runs `scripts/checks/mageia.sh`, in two containers of the official Mageia 10 image:
   1. tests with the packages of Mageia (window included, also with the theme of Plasma), tests with real tools, full qmllint, RPM build, rpmlint;
-  2. a new container where only the RPM is installed, without optional packages. Arcana must refuse root, then keep its window open for 15 seconds as an ordinary user. This proves that the spec file asks for everything.
+  2. a new container where only the RPM is installed, without optional packages. Arcana must refuse root, then keep its window open for 15 seconds as an ordinary user, a second time with the theme of Plasma installed (2026-12-29). This proves that the spec file asks for everything.
 
 Without Kirigami, the window test is skipped and qmllint checks only the syntax. `scripts/check.sh` lists every skipped check at its end. In the job `mageia`, `ARCANA_REQUIRE_KIRIGAMI=1` turns these skips into errors.
 

@@ -88,7 +88,7 @@ KEEP=0
 
 # The order of a full run: the password window is closed before any password is kept by polkit,
 # and the scenarios that remove a tool come last, Emporium at the very end.
-SCENARIOS=(start-light start-dark cancelled keyboard other-tool tools left-open missing-tools esperanto install-button software)
+SCENARIOS=(start-light start-dark cancelled keyboard other-tool tools left-open missing-tools install-button software)
 # The points of the report: title, then the scenarios that stand for it
 POINTS=(
     "1. Démarrage par le menu, chaque catégorie, en clair puis en sombre|start-light start-dark"
@@ -97,7 +97,7 @@ POINTS=(
     "4. Vrai clavier : chercher, Entrée, fermer, flèches|keyboard"
     "5. Arcana fermé pendant que HardDrake est ouvert|left-open"
     "6. Sources de logiciels avec Emporium fermé, ouvert, puis retiré|software"
-    "7. Outils absents, puis espéranto|missing-tools esperanto"
+    "7. Outils absents|missing-tools"
     "8. Bouton « Installer » : Emporium, puis dnfdragora annulé et accepté|install-button"
     "9. Choisir un autre outil : drakclock pour la date, puis retour au choix par défaut|other-tool"
 )

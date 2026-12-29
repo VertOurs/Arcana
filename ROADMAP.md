@@ -1,10 +1,10 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-28)
+**Resume** (updated 2026-12-29)
 
-- Current work: M3b, the setting "choose another tool", is finished: branch `milestone/m3b-other-tool`, pull request to review, version 0.5.0. A small button on each entry that two installed tools can open, a menu with "Back to the default choice", the choice kept in `~/.config/arcana/settings.json`.
-- Next action (VertOurs): look at the two pictures of `docs/screenshots/`, play the scenarios `start-light start-dark keyboard other-tool` in the virtual machine (`docs/internal/STATE.md`, "M3b review"), then merge. After that: M3c, the rest of the keyboard, the screen reader, GNOME and Xfce, the other pictures of the README.
+- Current work: M3b is merged (pull request 5, version 0.5.0). Branch `chore/drop-esperanto`, pull request to review: English and French only for version 1, the RPM started with the theme of Plasma in the CI, the decisions of 2026-12-28 written down.
+- Next action (VertOurs): merge it as the administrator (`check` fails on "Safeguards (changed files)" only). After that, a stack of three pull requests: M3c, M3d, M4.
 - Blockers: none.
 <!-- RESUME:END -->
 
@@ -46,11 +46,14 @@ The first usable version: a launcher in the style of the current control center 
 
 ## M3 Polish
 
-Three parts, each with its branch and its pull request:
+Four parts, each with its branch and its pull request:
 
 - M3a: point 1, and the text "Not installed", which is hard to read with the light theme.
 - M3b: point 5.
-- M3c: points 2, 3 and 4.
+- M3c: point 2, and the title "Arcana" (VertOurs, 2026-12-28).
+- M3d: points 3 and 4.
+
+M3c, M3d and M4 are a stack of pull requests (VertOurs, 2026-12-28): each one is based on the branch of the one before, and VertOurs merges the three together, after one acceptance test on the last branch.
 
 1. Visual design pass: layout, system icon theme, light and dark, HiDPI.
 2. Accessibility: full keyboard navigation, screen reader labels, contrast.
@@ -72,6 +75,7 @@ VertOurs's ideas of 2026-12-18, unless a line gives another date.
 - "Why this tool?" bubbles in English and French, in a small separate package, loaded only if it is installed, never in the normal package.
 - A manager for NVIDIA drivers, modelled on the driver manager of Linux Mint (VertOurs, 2026-12-24; version not fixed; not studied).
 - An antivirus entry, of the ClamTk kind (VertOurs, 2026-12-24; version not fixed). Tool not chosen: the README of ClamTk says that it is no longer maintained; ClamUI (Flathub) is a candidate, not tested on Mageia.
+- Esperanto, complete until pull request 5, then left out of version 1 (VertOurs, 2026-12-28). `git log -- po/eo.po` finds the file; the new texts will need a translation.
 - A home page with the state of the system (VertOurs, 2026-12-28; not decided, not studied).
 - A Timeshift snapshot before an update or a change of driver (VertOurs, 2026-12-28; not decided, not studied).
 - A page of the kernels, above remove-old-kernels (VertOurs, 2026-12-28; not decided, not studied).

@@ -84,6 +84,13 @@ entry = "backup-firewall"
 command = "drakinvictus"
 class = "Drakinvictus"
 
+# Seen in the virtual machine, commit a980785, 2026-12-29
+
+[[tool]]
+entry = "date-time"
+command = "drakclock"
+class = "Drakclock"
+
 # Seen in a KWin without a screen, in a Mageia 10 container, 2026-12-25. Not seen in the virtual
 # machine yet. System Settings has both classes, as above.
 
@@ -199,11 +206,6 @@ class = "org.kde.konsole"
 [[tool]]
 entry = "firewall"
 command = "drakfirewall"
-class = "?"
-
-[[tool]]
-entry = "date-time"
-command = "drakclock"
 class = "?"
 
 [[tool]]

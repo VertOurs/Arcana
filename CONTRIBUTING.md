@@ -51,7 +51,7 @@ The tests never start a real tool: they use fake commands in a temporary folder.
    python3 scripts/translations.py update
    ```
 
-3. Translate it in `po/fr.po` and `po/eo.po`: both must stay complete.
+3. Translate it in `po/fr.po`, which must stay complete.
 4. Run `bash scripts/dev-setup.sh` to see the result in the window.
 
 To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` in its header, and add the code to `po/LINGUAS`. A partial translation is welcome. Please no machine translation.

@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"). What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -16,7 +16,7 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 | 4. Real keyboard: search, Enter, close, arrows | `keyboard` |
 | 5. Arcana closed while HardDrake is open | `left-open` |
 | 6. Software sources: Emporium closed, open, removed | `software` |
-| 7. Missing tools, then Esperanto | `missing-tools`, `esperanto` |
+| 7. Missing tools | `missing-tools` |
 | 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` |
 | 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` |
 
@@ -112,16 +112,26 @@ The scenario `install-button` alone, in the VM, on 2026-12-26 (commit 4861c42): 
 
 The six scenarios `start-light`, `start-dark`, `missing-tools`, `esperanto`, `keyboard` and `install-button`, in the VM, on 2026-12-28 (branch `milestone/m3a-look`, Plasma): all good, no crash. VertOurs read the 38 pictures of the report, then merged pull request 4.
 
+## After the fifth run
+
+The four scenarios `start-light`, `start-dark`, `keyboard` and `other-tool`, in the VM, on 2026-12-29 (branch `milestone/m3b-other-tool`, commit a980785, Plasma): all good, no crash, twenty-one checks for `other-tool`.
+
+- Shift+F10 and the Menu key, sent as scancodes, open the menu of the chosen line.
+- The window of drakclock has the class `Drakclock`: `windows.toml` has it.
+- In French, the menu says "Plasma System Settings", and the window that opens has the title "Configuration du système": the names of the tools are not translated.
+
+The scenario `esperanto` was then removed: Esperanto left version 1 (VertOurs, 2026-12-28). The runs above still name it. The step `install` checks that the French translation is installed, for the reason found in the first run.
+
 ## The scenario `other-tool`
 
-Added on 2026-12-28 for M3b, **not run on a VM yet**. It installs nothing: on Plasma, "Date and time" opens System Settings, and drakclock is installed by default in Mageia and asks for no password.
+Added on 2026-12-28 for M3b, seen in the VM on 2026-12-29. It installs nothing: on Plasma, "Date and time" opens System Settings, and drakclock is installed by default in Mageia and asks for no password.
 
 1. In the menu of the entry, it chooses drakclock, then opens the entry: the window must not be the one of System Settings, and Arcana must have started `drakclock`.
 2. It closes Arcana and opens it again: the mark of the menu is still on drakclock.
 3. "Back to the default choice": System Settings opens again.
 4. With real keys: "date", Down, Shift+F10, a picture of the menu, Escape; then the Menu key, a picture, Escape. A person looks at the two pictures.
 
-At the end, even after a failure, the entry is back to its default tool. The scancodes of Shift+F10 (`2a 44 c4 aa`) and of the Menu key (`e0 5d e0 dd`) are the standard ones: they were never sent to the VM. The class of the window of drakclock is still `?` in `windows.toml`: copy it from the report.
+At the end, even after a failure, the entry is back to its default tool.
 
 After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 

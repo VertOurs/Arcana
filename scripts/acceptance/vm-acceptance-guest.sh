@@ -85,18 +85,12 @@ kguiaddons() {
     fi
 }
 
-# every_language PACKAGE: installs it again with its translations in every language. The installer of
-# Mageia writes in /etc/rpm/macros the languages chosen for the system (%_install_langs): rpm skips
-# the others without an error, "rpm -V" says nothing, and Arcana would speak English in Esperanto.
-# shellcheck disable=SC2024  # the log belongs to the user on purpose
-every_language() {
-    local languages
-    languages=$(rpm --eval '%{?_install_langs}')
-    say "%_install_langs de la VM : ${languages:-non défini, donc toutes les langues}"
-    sudo -n rpm --define '_install_langs all' -U --replacepkgs "$1" >> "$RUN/install.log" 2>&1 \
-        || fail "rpm could not install the translations in every language (see install.log)"
-    [ -f /usr/share/locale/eo/LC_MESSAGES/arcana.mo ] || fail "the Esperanto translation (arcana.mo) is not installed"
-    say "traductions d'Arcana : installées dans toutes les langues, pour le scénario esperanto"
+# The VM is in French. rpm skips without an error, and without a word of "rpm -V", the languages that
+# are not in %_install_langs, which the installer of Mageia writes in /etc/rpm/macros.
+french_is_there() {
+    [ -f /usr/share/locale/fr/LC_MESSAGES/arcana.mo ] \
+        || fail "the French translation (arcana.mo) is not installed; %_install_langs is \"$(rpm --eval '%{?_install_langs}')\""
+    say "traduction française d'Arcana : installée"
 }
 
 cmd_install() {
@@ -128,7 +122,7 @@ cmd_install() {
     # As a user does, with the optional packages
     dnf_log install "$package" || fail "dnf install of the RPM failed (see install.log)"
     say "installé : $(rpm -q arcana), construit depuis $(git rev-parse HEAD)"
-    every_language "$package"
+    french_is_there
     differences=$(rpm -V arcana 2>&1) || fail "rpm -V arcana: $differences"
     say "rpm -V arcana : aucune différence"
     kguiaddons "après l'installation"
