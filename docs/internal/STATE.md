@@ -4,9 +4,7 @@ Updated: 2026-12-29
 
 ## Now
 
-Milestone M3c, version 0.6.0, on the branch `milestone/m3c-accessibility`: the name "Arcana", the chosen line, the keyboard, the screen reader, the French names of the tools. Its pull request is the first of the stack. The new scenario `screen-reader` was not run on a VM yet: one acceptance test is planned, at the end of M4.
-
-Pull request 6 (`5c6bb04`, 2026-12-29) is merged: Esperanto left version 1.
+Milestone M3d, version 0.7.0, on the branch `milestone/m3d-other-desktops`, based on `milestone/m3c-accessibility` (pull request 7): the dark mode outside Plasma, the icon on X11, the tools of Mageia that a Wayland session refuses, tests on GNOME and Xfce, two scenarios of the acceptance test, two pictures of the README. Its pull request is the second of the stack. The scenarios `screen-reader`, `gnome` and `xfce` were not run on a VM yet: one acceptance test is planned, at the end of M4.
 
 Three milestones are a stack of pull requests, each one based on the branch of the one before, merged together at the end by VertOurs: M3c (the rest of the keyboard, the screen reader, the contrast, the title "Arcana"), M3d (GNOME, Xfce, the other pictures of the README), M4 (release candidate). While the stack is open, nothing else goes into `main`, and no milestone of the stack changes a locked file.
 
@@ -32,11 +30,23 @@ From M3c, not done yet:
 - [ ] Listen to Orca in the virtual machine, or read what it said in the report (scenario `screen-reader`, not run on a VM yet).
 - [ ] On the real Plasma: the chosen line and its border, in light and in dark.
 
-Later, in M3d: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance test runs on Plasma only; their tools were opened one by one in a container, `docs/INVENTORY.md`, "Entries added in M2").
+From M3d, not done yet:
+
+- [ ] The pictures of the scenarios `gnome` and `xfce` of the acceptance test (not run on a VM yet).
+- [ ] The two new French texts, below.
+
+MATE, LXQt and Cinnamon: Arcana was opened once in a container, their tools never from their own session (`docs/INVENTORY.md`, "Seen on the other desktops").
 
 ### Texts to read again
 
 File: `po/fr.po`. The program replaces the words between braces.
+
+Added in M3d (search field, message):
+
+| English | French |
+|---|---|
+| Clear the search | Effacer la recherche |
+| {tool} cannot open in this Wayland session. Log out, choose an X11 session on the login screen, then try again. | {tool} ne peut pas s’ouvrir dans cette session Wayland. Fermez la session, choisissez une session X11 sur l’écran de connexion, puis réessayez. |
 
 Added in M3c (subtitle in the menu of the desktop, screen reader):
 
@@ -233,23 +243,21 @@ From M0, not confirmed yet:
 
 ## Current task plan
 
-Milestone M3c (branch `milestone/m3c-accessibility`), one commit for each part:
+Milestone M3d (branch `milestone/m3d-other-desktops`), one commit for each part:
 
-- [x] The name "Arcana" in every language, the subtitle in the desktop file.
-- [x] The chosen line: contrast, border, icons of the categories.
-- [x] The keyboard: no dead stop in the menu, always on something that shows.
-- [x] The screen reader: messages, openings, number of results, menu, key of the menu. Tests with the real Orca.
-- [x] The scenario `screen-reader` of the acceptance test.
-- [x] The French names of the tools (alone in its commit).
-- [x] Pictures of the README, documents, version 0.6.0.
+- [x] The dark mode outside Plasma, the icons of the small buttons, a category that was cut on GNOME. Tests in a real GNOME Shell and a real Xfce, without a screen.
+- [x] The icon of the window on X11.
+- [x] The tools of Mageia that run as root, in a Wayland session that refuses them: a message.
+- [x] The scenarios `gnome` and `xfce` of the acceptance test.
+- [x] Pictures of the README, documents, version 0.7.0.
 
-### For M3d
+The pictures `arcana.png` and `arcana-dark.png` were not taken again: compared with new ones, the window on Plasma has not changed since M3c.
 
-- The look on GNOME and Xfce, the dark mode outside Plasma, the other pictures of the README.
-- The small button "Choose another tool" keeps the dark grey of its file with Adwaita on a dark window: the style does not colour it, as it did not colour the categories (seen in a container, 2026-12-29). To do as in `CategoryDelegate.qml`, with a mask.
-- The icons of the categories follow the text only with OpenGL. The software backend of Qt Quick shows the colour of the file: a test of the icons needs a real window (`tests/ui/test_window.py`, `test_the_icon_of_a_category_has_the_colour_of_the_text`).
-- Orca was heard on Plasma only (KWin without a screen). Two Orca cannot run for the same user: the tests that start it cannot run side by side.
-- The time of the CI job `mageia`: see the pull request of M3c. Its limit of 30 minutes is locked.
+### For M4
+
+- The acceptance test, all the scenarios on the last branch. New: `screen-reader`, `gnome`, `xfce`.
+- The README, apart from its pictures. Limits to write there: a Wayland session with labwc cannot open the tools of Mageia that run as root; outside Plasma, the dark mode needs breeze-common; LXQt stays light.
+- The job `mageia` of the CI: its time is in the pull request of M3d. Its limit of 30 minutes is locked.
 
 ## Blockers
 
@@ -257,7 +265,8 @@ None.
 
 ## Decisions waiting for VertOurs
 
-None.
+- **breeze-common** (39 MB, mostly wallpapers) is now recommended by the package, for one file: the dark colours outside Plasma (ADR 0010, proposed). dnf installs it with Arcana by default, and it can be removed. The other choice: ask for nothing, and stay light outside Plasma unless Breeze is there.
+- **The field `root_window`** of the catalog and its message (ADR 0009, "Launch", "to confirm"): Arcana does not open a drak* tool in a Wayland session without `XAUTHORITY`. It never opens the access itself (`xhost`).
 
 Taken on 2026-12-28, still to do:
 
@@ -268,8 +277,11 @@ Taken on 2026-12-28, still to do:
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
 - Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then. Five of the six symbolic names of the categories are not in Mint-Y itself: it inherits them from Adwaita, or shows its own icon in colour.
 - Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).
+- Dark mode: after a change while Arcana is open, on GNOME, the icons of "Computer startup", "Users" and "System backups" keep the colour of the start (ADR 0010). Symbolic icons for these three would solve it, but would lose their colour on Xfce.
+- LXQt: its theme tells Qt neither "light" nor "dark", so Arcana stays light. Comparing the colours of its palette would solve it.
+- Cinnamon with Mint-Y: three categories are plain shapes, because Mint-Y has only a version in colour of these icons and Arcana gives them one colour (since M3c).
 - The menu "Choose another tool" only offers installed tools. Installing another tool from this menu is not decided.
-- The tools offered to the user were tried with fake commands on the six desktops (`tests/core/test_shipped_catalog.py`), never on a real GNOME, Xfce, MATE, LXQt or Cinnamon: that KDE Partition Manager, GNOME Disks, Skanpage and KSystemLog work well on every desktop is the word of VertOurs (2026-12-28), to see in M3d.
+- The tools offered to the user were tried with fake commands on the six desktops (`tests/core/test_shipped_catalog.py`). That KDE Partition Manager, GNOME Disks, Skanpage and KSystemLog work well on every desktop is the word of VertOurs (2026-12-28), not seen yet.
 - Tests of the window: PySide6 6.10 can give back an item of Kirigami as an enumeration named "Icon" when the probe looks at the window several times. `tests/ui/window_probe.py` keeps every item it has seen (`SEEN`), which avoids it.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 

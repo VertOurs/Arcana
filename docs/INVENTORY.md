@@ -209,7 +209,7 @@ Values of `XDG_CURRENT_DESKTOP`, from `DesktopNames` in the session files of the
 
 ### Entries added in M2
 
-Read on 2026-12-25 in the file lists of the official repositories (core/release and core/updates, x86_64), then opened one by one in a KWin without a screen, in a Mageia 10 container. "x" in the last column: a window came, and closing it gave status 0; the numbers are explained below. Not run on a VM yet, and never on the real GNOME, Xfce, MATE, LXQt or Cinnamon.
+Read on 2026-12-25 in the file lists of the official repositories (core/release and core/updates, x86_64), then opened one by one in a KWin without a screen, in a Mageia 10 container. "x" in the last column: a window came, and closing it gave status 0; the numbers are explained below. Since then, on Plasma, in a VM (`scripts/acceptance/README.md`). On the other desktops: "Seen on the other desktops" below.
 
 | Entry | Command | Package | Opened |
 |---|---|---|---|
@@ -256,6 +256,20 @@ Read on 2026-12-25 in the file lists of the official repositories (core/release 
 3. On Wayland, the screen settings of Xfce ended with status 1 in KWin (a protocol that KWin does not offer), and the mouse settings say that they only work on X11. The mouse settings opened on X11.
 4. At its first start, it asks to install task-printing-server with gurpmi, the tool of Mageia for urpmi. This is the choice of system-config-printer in Mageia, not of Arcana.
 5. The window of Caja and Nautilus came, but the program stayed after it closed: they also run the desktop. In their real session they are already running, and the command ends at once.
+
+### Seen on the other desktops
+
+On 2026-12-29, with the packages of Mageia 10, in containers: never on a real computer nor in a VM yet (scenarios `gnome` and `xfce` of the acceptance test, planned at the end of M4).
+
+| Desktop | How | Arcana | Tools opened from Arcana |
+|---|---|---|---|
+| GNOME Shell 49.7, Wayland | Without a screen, at each run of the CI; once, a whole session opened by sddm | Light, dark, a change while it is open, the keyboard, no message of Qt | "Date and time": the real settings of GNOME, on the right page |
+| Xfce (xfwm4 4.20.0), X11 | The same | The same, and the icon of the title bar | "Date and time": the real drakclock, in the session opened by sddm (fake in the CI) |
+| Cinnamon 6.6.7, X11 | Once, in Xvfb | Light and dark. With the icons Mint-Y, "Network and security", "Hardware and disks" and "Maintenance" are plain shapes: Mint-Y has no version in one colour of them | None |
+| LXQt 2.3 (openbox, theme `lxqt` of Qt), X11 | Once, in Xvfb | Light. It stays light with dark colours: the theme of LXQt does not tell Qt that it is dark | None |
+| MATE (marco 1.28.1), X11 | Once, in Xvfb | Light. The dark mode could not be tried: the settings of MATE did not run | None |
+
+The tools of MATE, LXQt and Cinnamon were only opened one by one, outside their desktop (table above).
 
 ### Chosen in M2
 

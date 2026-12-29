@@ -26,6 +26,7 @@ Recommended (`Recommends`), so that dnf installs it when it can, and Arcana work
 | Package | Version | Repository | Why |
 |---|---|---|---|
 | dnfdragora | 2.99.7-1 | core/updates | The button "Install" (ADR 0009, "Missing tool"). GPL-3.0-or-later (RPM tag): a separate program that Arcana starts, not linked. Checked on 2026-12-25 |
+| breeze-common | 6.5.5-1 | core/release | The file `BreezeDark.colors`, for the dark mode outside Plasma (ADR 0010). Without it, Arcana stays light. 39 MB installed, mostly wallpapers. The file is LGPL-2.0-or-later (its SPDX header): read, not copied. Checked on 2026-12-29 |
 
 dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file names neither: dnfdragora-qt supplements dnfdragora as soon as Qt 6 is installed, and Arcana needs Qt 6. On a bare Mageia 10, `dnf --assumeno install` of our RPM chooses dnfdragora-qt (checked on 2026-12-25). Emporium is not in the Mageia repositories, so the spec file does not name it.
 
@@ -34,6 +35,10 @@ dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file na
 - The Mageia packages of PySide6 do not ask for what they import: `python3-pyside6-qml` works only with `-network`, `python3-pyside6-quick` only with `-opengl`, and nothing pulls `qtdeclarative6`. Without them Arcana does not start, so our spec file asks for them.
 - `python3-pyside6-core` does not provide `python3dist(pyside6)`. The automatic dependency generator of RPM would ask for it because of `pyproject.toml`, and the package could not be installed. The spec file filters it out and names the packages instead.
 - On Plasma, the platform theme (plasma-integration 6.5.5, `KdePlatformTheme::setQtQuickControlsTheme()`) replaces the style of a program that only has a `QGuiApplication` by `org.kde.breeze`, when qqc2-breeze-style is installed. That style needs the QML module of kguiaddons, which the Mageia package of qqc2-breeze-style does not ask for: the window did not open (found by VertOurs on 2026-12-25). For a `QApplication`, Plasma keeps the style that the program chose. So Arcana creates a `QApplication`, although it uses no widget. The tests run with plasma-integration and qqc2-breeze-style, and never with kguiaddons, which would hide the error. A system may have it all the same: lib64kf6guiaddons6 recommends it, and dnf installs what a new package recommends (seen on 2026-12-25 on a bare system).
+- Outside Plasma, nothing gives its colours to Kirigami: without `kdeglobals`, it is Breeze in light, whatever the desktop. And the GTK theme of Qt says "light" at the start on GNOME, even in dark mode. Arcana asks the portal and names the dark scheme itself (ADR 0010, `src/arcana/ui/colors.py`). Checked on 2026-12-29 with GNOME Shell 49.7, xfwm4 4.20.0, Kirigami 6.22, PySide6 6.10.
+- `/etc/xdg/kdeglobals` of mageia-plasma-config names a colour scheme: it is there on a GNOME where Plasma is installed too. Only the file of the user counts.
+- The icons that the style of a button draws keep the colour of their file with Adwaita, whatever `icon.color` says. Arcana draws its own (`SymbolicButton.qml`). For the icons that Adwaita does not have, KDE's icon loader takes Breeze, and only reads the name of that spare theme once (ADR 0010).
+- Qt gives the name of the desktop file to the portal when the application starts, and only once: `setDesktopFileName()` comes before `QApplication`. After it, Qt prints "Could not register app ID".
 - The translations are marked with their language (`%lang(fr)`, by `%find_lang`), as in every package of Mageia. rpm installs only the languages of `%_install_langs`, which the installer of Mageia writes in `/etc/rpm/macros`: on a system installed without French, Arcana has no French, and nothing says so (seen on 2026-12-25 with Esperanto, which Arcana had then). To have them all: `rpm --define '_install_langs all' -U --replacepkgs` with the package.
 - Orca 49.5 does not start without `lib64louis20`, which its package does not ask for (2026-12-29). Only the tests need it. Orca writes its record (`--debug-file`) by blocks of 8 KB: `scripts/acceptance/screen_reader.py` gives it a terminal, where each line comes at once.
 - In the container, QML errors are printed only with `QT_FORCE_STDERR_LOGGING=1`.
@@ -41,7 +46,7 @@ dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file na
 
 ### Icon
 
-The desktop file and the window use the icon name `preferences-system`, from the system theme. In Mageia 10 it exists in Adwaita, Breeze, elementary-xfce, MATE and Mint-Y (checked on 2026-12-24 in the file lists of the packages).
+The desktop file and the window use the icon name `preferences-system`, from the system theme. On X11, nothing reads the desktop file for the title bar: the window gets the icon from Arcana (`setWindowIcon`). In Mageia 10 it exists in Adwaita, Breeze, elementary-xfce, MATE and Mint-Y (checked on 2026-12-24 in the file lists of the packages).
 
 ## Licences
 

@@ -11,6 +11,10 @@
 
 ![The window of Arcana, in English: a search field, six categories on the left with System selected, and seven entries on the right, from date and time to login screen, each with its icon and one sentence; four of them end with a small button to choose another tool](docs/screenshots/arcana.png)
 
+| On GNOME, in dark mode | On Xfce |
+|---|---|
+| ![The same window on a dark GNOME: white text on a dark background, under the title bar of GNOME, with the category System selected](docs/screenshots/gnome.png) | ![The same window on Xfce, in light: under the title bar of Xfce with the icon of Arcana, with the icons of the elementary-xfce theme](docs/screenshots/xfce.png) |
+
 Arcana gathers the system settings of Mageia in one window. It does not replace the tools: it finds them and opens them, and prefers widely used ones. It does not come from the Mageia project.
 
 **Status: early work.** A first launcher works, with twenty-eight entries: software, network, screen, keyboard and mouse, users, language, printers, disks, backups, logs and more. The next milestones are in [ROADMAP.md](ROADMAP.md).

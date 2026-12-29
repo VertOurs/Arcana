@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-29)
 
-- Current work: M3c, branch `milestone/m3c-accessibility`, version 0.6.0, pull request open: the name "Arcana", a chosen line that can be read, the keyboard, the screen reader, the French names of the tools. It is the first of a stack of three: M3c, M3d, M4.
-- Next action (Claude): M3d, on a branch based on `milestone/m3c-accessibility`. What is left for it: `docs/internal/STATE.md`, "For M3d". VertOurs merges the three together after one acceptance test, at the end of M4.
+- Current work: M3d, branch `milestone/m3d-other-desktops`, version 0.7.0, pull request open: Arcana on GNOME and Xfce (dark mode, icon, tests without a screen, two scenarios of the acceptance test, pictures). It is the second of a stack of three: M3c (pull request 7), M3d, M4.
+- Next action (Claude): M4, on a branch based on `milestone/m3d-other-desktops`. What is left for it: `docs/internal/STATE.md`, "For M4". VertOurs merges the three together after one acceptance test, at the end of M4.
 - Blockers: none.
 <!-- RESUME:END -->
 
