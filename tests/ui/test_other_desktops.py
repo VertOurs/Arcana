@@ -23,7 +23,7 @@ import pytest
 
 from arcana.core.catalog import load_catalog
 from arcana.core.selection import is_shown
-from arcana.ui.application import APPLICATION_ID
+from arcana.ui.application import APPLICATION_ID, ICON
 
 if TYPE_CHECKING:
     from tests.ui.conftest import Arcana
@@ -359,3 +359,18 @@ def test_arcana_on_another_desktop(
 
     # Qt and Kirigami have nothing to say.
     assert arcana.errors.read_text(encoding="utf-8") == ""
+
+
+def test_the_title_bar_of_xfce_has_the_icon(
+    open_session: Callable[[type[Session]], Session], run_arcana: Callable[[Session], Arcana]
+) -> None:
+    session = open_session(Xfce)
+    run_arcana(session)
+    session.wait_until("Arcana with the keyboard", lambda: session.active() == ("arcana", "Arcana"))
+    window = session.ask("xdotool", "getactivewindow") or ""
+    # The sizes of the pictures that Arcana gave to the window: "Icon (22 x 22):" for example.
+    found = session.ask("xprop", "-id", window, "_NET_WM_ICON") or ""
+    assert "Icon (" in found, found
+    # The same as in the menu of the desktop.
+    desktop_file = (PACKAGING / f"{APPLICATION_ID}.desktop.in").read_text(encoding="utf-8")
+    assert f"Icon={ICON}\n" in desktop_file

@@ -42,6 +42,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The icons of the categories follow the colour of the text with every icon theme. Before, those of Adwaita stayed dark on a dark window.
 - The magnifying glass of the search field and the small button "Choose another tool" also follow the colour of the text. With the icons of Adwaita, they were dark on a dark window.
 - The name of a category is never cut: with the larger letters of GNOME, "Screen, keyboard and mouse" now takes two lines.
+- On X11, the title bar and the list of the windows show the icon of Arcana. Before, on Xfce, there was an empty one.
 - In the menu "Choose another tool", every stop of the arrow keys does something. There is no separator any more, and "Back to the default choice" only shows when a tool was chosen.
 - The keyboard is always somewhere that shows: after a message is closed, in a search without any result, and on the categories during a search.
 - A screen reader says the messages of the window, "Opening...", the number of results once the search is typed, and the menu of the tools as soon as it opens. It tells which entries have such a menu, and the key that opens it. Before, it said nothing of all this. A message that comes while another window is in front is said when the user comes back.

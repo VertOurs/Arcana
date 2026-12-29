@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QUrl
+from PySide6.QtGui import QIcon
 from PySide6.QtQml import QQmlApplicationEngine, QQmlError
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication
@@ -21,6 +22,8 @@ from arcana.ui.translator import GettextTranslator
 
 # Name of the desktop file: it gives the window its icon and its place in the task bar on Wayland.
 APPLICATION_ID = "io.github.vertours.Arcana"
+# The icon of the desktop file.
+ICON = "preferences-system"
 MAIN_QML = Path(__file__).parent / "qml" / "Main.qml"
 
 
@@ -44,6 +47,8 @@ def run(
     # org.kde.breeze, which needs a package that nothing installs (docs/DEPENDENCIES.md, "Traps").
     app = QApplication(colors.arguments(argv, os.environ))
     app.setApplicationName("arcana")
+    # For X11. Wayland reads the icon in the desktop file.
+    app.setWindowIcon(QIcon.fromTheme(ICON))
     colors.follow_dark_mode(app, os.environ)
     translator = GettextTranslator(translations, app)
     app.installTranslator(translator)
