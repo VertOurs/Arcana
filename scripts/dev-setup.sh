@@ -26,17 +26,37 @@ sys.exit(not (imports / "org/kde/kirigami/qmldir").is_file())
 PYTHON
 }
 
+# The PySide6 packages of Mageia 10 have their type stubs without the file "py.typed", so mypy does
+# not read them, and fails. A folder "PySide6-stubs" in .venv, with links to these stubs, is a
+# stub-only package: mypy reads those (PEP 561).
+link_system_stubs() {
+    local source target
+    source=$("$python" -c 'import PySide6, pathlib; print(pathlib.Path(PySide6.__file__).parent)')
+    if [[ -e $source/py.typed ]]; then
+        return
+    fi
+    target=$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')/PySide6-stubs
+    mkdir -p "$target"
+    ln -sf "$source"/*.pyi "$target/"
+    touch "$target/__init__.pyi"
+}
+
 if has_system_qt; then
     echo "PySide6 and Kirigami: from the system"
     options=(--system-site-packages)
     requirements=(-r requirements-dev.txt)
+    system_qt=1
 else
     echo "PySide6: from PyPI, without Kirigami (the window cannot be opened on this system)"
     options=()
     requirements=(-r requirements-dev.txt -r requirements-qt.txt)
+    system_qt=0
 fi
 
 "$python" -m venv "${options[@]}" .venv
+if ((system_qt)); then
+    link_system_stubs
+fi
 .venv/bin/python -m pip install --quiet --disable-pip-version-check "${requirements[@]}"
 .venv/bin/python -m pip install --quiet --disable-pip-version-check --no-deps --editable .
 .venv/bin/python scripts/translations.py compile .venv/share/locale

@@ -3,9 +3,9 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-29)
 
-- Current work: M3c, branch `milestone/m3c-accessibility`, version 0.6.0, pull request open: the name "Arcana", a chosen line that can be read, the keyboard, the screen reader, the French names of the tools. It is the first of a stack of three: M3c, M3d, M4.
-- Next action (Claude): M3d, on a branch based on `milestone/m3c-accessibility`. What is left for it: `docs/internal/STATE.md`, "For M3d". VertOurs merges the three together after one acceptance test, at the end of M4.
-- Blockers: none.
+- Current work: none. M4 is written: branch `milestone/m4-release-candidate`, version 0.8.0, the release candidate, pull request open. It is the third of a stack of three, after M3c (pull request 7) and M3d (pull request 8). Stop point.
+- Next action (VertOurs): one full run of the acceptance test in the virtual machine, on the branch of M4 (`docs/internal/STATE.md`, "Now"), then the merge of the three pull requests. After that: "From the release candidate to 1.0.0", below.
+- Blockers: none. Decisions that wait: `docs/internal/STATE.md`, "Decisions waiting for VertOurs", and `docs/internal/PUBLICATION.md`.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.
@@ -22,8 +22,8 @@ A project that does almost nothing, with every safeguard working.
 6. `.github/workflows/ci.yml` on every pull request and on `main`, with `fetch-depth: 0`:
    - job `check`: Ubuntu, PyPI dependencies, `QT_QPA_PLATFORM=offscreen`, runs `scripts/check.sh`: the core without Qt, and whatever does not need Kirigami;
    - job `mageia`: Mageia 10 container, runtime dependencies from Mageia repositories, tests against the system PySide6 and Kirigami, including the window smoke test, RPM build uploaded as an artifact.
-7. Translation pipeline for English, French and Esperanto (ADR 0006), compatible with the `.po` workflow Mageia translators use if possible; a check fails on untranslated or obsolete strings.
-8. A minimal window: Kirigami window titled "Control Center" (translated), with an offscreen smoke test that runs in the job `mageia` (ADR 0007). The app refuses to start as root (tested).
+7. Translation pipeline for English, French and Esperanto (ADR 0006), compatible with the `.po` workflow Mageia translators use if possible; a check fails on untranslated or obsolete strings. (Esperanto left version 1 on 2026-12-28.)
+8. A minimal window: Kirigami window titled "Control Center" (translated), with an offscreen smoke test that runs in the job `mageia` (ADR 0007). The app refuses to start as root (tested). (Since M3c the title is "Arcana", in every language.)
 9. `packaging/` with the RPM spec, a desktop file and AppStream metainfo (validated in CI when the tools are available).
 10. README (English), CHANGELOG (Keep a Changelog), CONTRIBUTING, SECURITY, `docs/ARCHITECTURE.md`, SPDX headers on every source file.
 
@@ -63,9 +63,26 @@ M3c, M3d and M4 are a stack of pull requests (VertOurs, 2026-12-28): each one is
 
 ## M4 Release candidate (stop point at the end)
 
-1. RPM install test checklist on a fresh Mageia 10 (Plasma, GNOME, Xfce).
-2. Publication checklist ready: no personal data in files or history, internal files listed for removal, README with screenshot, CHANGELOG with a version number.
-3. STOP: VertOurs decides on tag, release and visibility.
+Version 0.8.0. No new function: what the audit and the acceptance of VertOurs look at must be finished, documented, and installable on a new Mageia 10.
+
+1. The definition of done of version 1, line by line, with its proof (`docs/internal/STATE.md`).
+2. The RPM on a new system, in containers: update from the version of `main`, removal, installation beside Plasma, GNOME or Xfce alone (`scripts/rpm-lifecycle.sh`, `docs/DEPENDENCIES.md`).
+3. The acceptance test made ready for one full run (`scripts/acceptance/README.md`, "A full run").
+4. README and public texts: what Arcana is, how to install and remove it, what was tried on each desktop, the known limits.
+5. Publication checklist for VertOurs (`docs/internal/PUBLICATION.md`): personal data, internal files, licences, the text of the release 1.0.0, the order of the steps.
+6. The French texts read again, and the cleaning.
+7. STOP: VertOurs decides.
+
+## From the release candidate to 1.0.0
+
+In this order. Each step belongs to VertOurs, except the fixes.
+
+1. The acceptance test in the virtual machine: one full run, on the branch of M4, with the scenarios of M1 to M4.
+2. The merge of the stack: the pull requests of M3c, M3d and M4.
+3. The freeze: only fixes from here.
+4. The acceptance of VertOurs and the audit.
+5. The fixes, each in its pull request.
+6. Version 1.0.0, in a pull request of its own; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
 
 ## After version 1 (ideas, not scheduled)
 

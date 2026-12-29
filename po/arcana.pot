@@ -28,6 +28,13 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid ""
+"{tool} cannot open in this Wayland session. Log out, choose an X11 session "
+"on the login screen, then try again."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} could not start. Reason given by the system: {reason}"
 msgstr ""
 
@@ -96,6 +103,10 @@ msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Search"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Clear the search"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml

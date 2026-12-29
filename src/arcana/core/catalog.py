@@ -22,7 +22,16 @@ ROOT_FIELDS = ("installer", "category", "entry")
 INSTALLER_FIELDS = ("tool", "command")
 CATEGORY_FIELDS = ("id", "name", "icon")
 ENTRY_FIELDS = ("id", "category", "name", "description", "keywords", "icon", "alternative")
-ALTERNATIVE_FIELDS = ("tool", "command", "needs", "package", "appstream", "desktops", "elsewhere")
+ALTERNATIVE_FIELDS = (
+    "tool",
+    "command",
+    "needs",
+    "package",
+    "appstream",
+    "desktops",
+    "elsewhere",
+    "root_window",
+)
 # The fields that name a tool for an installer.
 NAMES = ("package", "appstream")
 
@@ -65,6 +74,8 @@ class Alternative:
     appstream: str | None = None
     # A tool of one desktop that does the same work on the others: the user may prefer it there.
     elsewhere: bool = False
+    # Its window runs as root, on X11: some Wayland sessions refuse it.
+    root_window: bool = False
 
 
 @dataclass(frozen=True)
@@ -183,6 +194,7 @@ def _alternative(table: _Table) -> Alternative:
         needs=needs,
         appstream=table.text("appstream") if "appstream" in table.values else None,
         elsewhere=elsewhere,
+        root_window="root_window" in table.values and table.flag("root_window"),
     )
 
 

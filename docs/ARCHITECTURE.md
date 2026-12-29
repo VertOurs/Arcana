@@ -16,14 +16,16 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 3. As root, Arcana prints a message and stops, before any Qt code is loaded (`core/privileges.py`).
 4. The catalog is read and checked (`core/catalog.py`). A mistake in it stops Arcana with a message that names the entry and the field.
 5. `ui/application.py` chooses the `org.kde.desktop` style unless another one is set, creates the application (a `QApplication`, so that Plasma keeps this style: `docs/DEPENDENCIES.md`, "Traps"), installs the translator and loads `ui/qml/Main.qml`.
-6. If the window cannot be created, Arcana prints a message with the cause given by Qt, and stops with status 1.
+6. `ui/colors.py` makes the window dark when the desktop is dark, outside Plasma, and follows a change (ADR 0010). It uses `core/colors.py`, which reads the files of KDE.
+7. If the window cannot be created, Arcana prints a message with the cause given by Qt, and stops with status 1.
 
 ## From a click to a tool
 
 1. The window asks `ui/backend.py`, which only passes the questions and the answers between QML and `core/control_center.py`.
-2. `core/selection.py` chooses the tool: the one that the user prefers when it is offered (next section), otherwise the one of the current desktop if it is installed, otherwise the first installed one of the entry. Installed means: the command is in the `PATH`, and the files that the tool needs exist (field `needs`, for example the module of a page of System Settings). The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools. An entry that has no tool for the current desktop is not shown (ADR 0009).
-3. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
-4. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification; the rules are in ADR 0009.
+2. `core/selection.py` chooses the tool: the one that the user prefers when it is offered (next section), otherwise the one of the current desktop if it is installed, otherwise the first installed one of the entry. Installed means: the command is in the `PATH`, and the files that the tool needs exist (field `needs`, for example the module of a page of System Settings). The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools, with one exception: `ui/colors.py` knows Plasma, which gives its colours to Kirigami itself (ADR 0010). An entry that has no tool for the current desktop is not shown (ADR 0009).
+3. Before a tool of Mageia that runs as root, Arcana looks whether the session lets its window open (`core/privileges.py`, field `root_window`, ADR 0009, "Launch").
+4. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
+5. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification; the rules are in ADR 0009.
 
 When no tool of the entry is installed, the message has a button "Install" if one of the installers of the catalog can bring it. The installer starts like any other tool. The window reads its list again when a tool ends and when it becomes active again.
 
@@ -44,6 +46,7 @@ The search (`core/search.py`) compares the translated names, keywords and descri
 - Python objects are given to QML as `required property var`, not as context properties: qmllint can then check the files.
 - Both lists draw their lines with `LineBackground.qml`: the normal colour of the text on half of the highlight colour (contrast 4.5 at least, tested). Its border shows the line that the Enter key opens, and only that one.
 - A symbolic icon that must follow the colour of the text is a mask (`isMask`, `CategoryDelegate.qml`). Kirigami colours a mask with OpenGL: the software backend of Qt Quick shows the colour of the file.
+- A small button with an icon only is a `SymbolicButton.qml`: the style leaves the icons of Adwaita dark on a dark window.
 - A screen reader says nothing by itself of what appears in the window. What appears goes through `say()` of `Main.qml`, which waits when another window is in front. It speaks through the search field: Orca drops the second of two announcements in a row that come from a list.
 - After each action, the keyboard is on something that shows (`focusEntries()` of `Main.qml`).
 - `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets. Its steps `smallest` and `measure` look for texts that are cut and give the colours really drawn, for the contrast. It also says what the open menu shows, and whether the menu is whole and leaves its line in sight.
@@ -61,17 +64,19 @@ The search (`core/search.py`) compares the translated names, keywords and descri
 | `scripts/checks/` | Helpers of `check.sh` and scripts of the CI job `mageia` |
 | `scripts/acceptance/` | Acceptance test in a Mageia 10 virtual machine, with a report (its `README.md`) |
 | `scripts/dev-setup.sh` | Development environment |
+| `scripts/rpm-lifecycle.sh` | With Docker: the update of the RPM from an older version, its removal, and what dnf adds beside one desktop (`docs/DEPENDENCIES.md`) |
 | `scripts/translations.py` | Update, compile and merge the translations |
 | `tests/` | Same layout as `src/arcana/`, plus `tests/checks/` for the helpers and `tests/acceptance/` for the acceptance test, with a fake VBoxManage |
 | `LICENSES/` | Licence of the code taken from another project (BSD-3-Clause, Emporium: `scripts/acceptance/`) |
 
-## Four levels of tests
+## Five levels of tests
 
 | Level | What is real | Where |
 |---|---|---|
 | Core | Plain Python | `tests/core/`, everywhere |
 | Window | The window and its QML, without a screen; the tools are fake commands | `tests/ui/`, with Kirigami |
 | Real tools | KWin without a screen, the settings of Plasma, BleachBit, the screen reader Orca | `tests/ui/test_real_tools.py`, `tests/ui/test_screen_reader.py`, CI job `mageia` |
+| Other desktops | GNOME Shell and Xfce without a screen, real keys, the settings of GNOME, the light and dark modes | `tests/ui/test_other_desktops.py`, CI job `mageia` |
 | Acceptance | A whole Mageia 10 in VirtualBox: every tool, the password window, the keyboard | `scripts/acceptance/`, by hand |
 
 The acceptance test is itself tested, without a virtual machine: `tests/acceptance/` and `tests/ui/test_scenarios.py`.
@@ -82,9 +87,9 @@ The only source is `__version__` in `src/arcana/__init__.py`. `scripts/checks/ch
 
 ## Package
 
-The tools of the catalog are not dependencies of the package: Arcana shows which ones are missing. dnfdragora, which installs them, is recommended and not required (`docs/DEPENDENCIES.md`). Emporium is not in the repositories of Mageia, so the package does not name it.
+The tools of the catalog are not dependencies of the package: Arcana shows which ones are missing. dnfdragora, which installs them, and breeze-common, for the dark mode outside Plasma, are recommended and not required (`docs/DEPENDENCIES.md`). Emporium is not in the repositories of Mageia, so the package does not name it.
 
-`packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint gives no error. Its warnings, and why they stay:
+`packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint 1.11 gives no error and ten warnings (read again on 2026-12-29 with the RPM 0.8.0; `no-cleaning-of-buildroot` comes twice). The warnings, and why they stay:
 
 | Warning | Reason |
 |---|---|

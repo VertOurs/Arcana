@@ -44,7 +44,7 @@ QQC2.ItemDelegate {
             Layout.fillHeight: true
             verticalAlignment: Text.AlignVCenter
             text: delegate.text
-            elide: Text.ElideRight
+            wrapMode: Text.Wrap
         }
     }
 }

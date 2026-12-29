@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: arcana\n"
 "Report-Msgid-Bugs-To: https://github.com/VertOurs/Arcana/issues\n"
-"PO-Revision-Date: 2026-12-24 12:00+0000\n"
+"PO-Revision-Date: 2026-12-29 12:00+0000\n"
 "Last-Translator: VertOurs\n"
 "Language-Team: French\n"
 "Language: fr\n"
@@ -21,29 +21,38 @@ msgid ""
 "opens ask for the administrator password themselves."
 msgstr ""
 "Arcana ne se lance pas en tant qu’administrateur (root). Lancez-le avec un "
-"compte ordinaire : les outils qu’il ouvre demandent eux-mêmes le mot de "
+"compte ordinaire : les outils qu’il ouvre demandent eux-mêmes le mot de "
 "passe administrateur."
 
 #: src/arcana/__main__.py
 msgid "Arcana could not read its list of tools:"
-msgstr "Arcana n’a pas pu lire sa liste d’outils :"
+msgstr "Arcana n’a pas pu lire sa liste d’outils :"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "Your choice could not be saved. Reason given by the system: {reason}"
 msgstr ""
-"Votre choix n’a pas pu être enregistré. Raison donnée par le système : "
+"Votre choix n’a pas pu être enregistré. Raison donnée par le système : "
 "{reason}"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid ""
+"{tool} cannot open in this Wayland session. Log out, choose an X11 session "
+"on the login screen, then try again."
+msgstr ""
+"{tool} ne peut pas s’ouvrir dans cette session Wayland. Fermez la session, "
+"choisissez une session X11 sur l’écran de connexion, puis réessayez."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} could not start. Reason given by the system: {reason}"
-msgstr "{tool} n’a pas pu démarrer. Raison donnée par le système : {reason}"
+msgstr "{tool} n’a pas pu démarrer. Raison donnée par le système : {reason}"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "Opening {tool}..."
-msgstr "Ouverture de {tool}…"
+msgstr "Ouverture : {tool}…"
 
 #: src/arcana/core/control_center.py
 msgid "Not installed"
@@ -52,7 +61,7 @@ msgstr "Pas installé"
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "Not installed (Mageia package: {package})"
-msgstr "Pas installé (paquet Mageia : {package})"
+msgstr "Pas installé (paquet Mageia : {package})"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
@@ -63,7 +72,7 @@ msgstr "{tool} n’est pas installé."
 #, python-brace-format
 msgid "{tool} is not installed. The Mageia package to install is: {package}"
 msgstr ""
-"{tool} n’est pas installé. Le paquet Mageia à installer est : {package}"
+"{tool} n’est pas installé. Le paquet Mageia à installer est : {package}"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
@@ -77,7 +86,7 @@ msgid ""
 "command in a terminal: {command}"
 msgstr ""
 "{tool} s’est arrêté sur une erreur (code {status}). Pour voir les détails, "
-"lancez cette commande dans un terminal : {command}"
+"lancez cette commande dans un terminal : {command}"
 
 #: src/arcana/ui/application.py
 msgid ""
@@ -90,11 +99,11 @@ msgstr ""
 #: src/arcana/ui/application.py
 #, python-brace-format
 msgid "Cause given by Qt: {cause}"
-msgstr "Cause donnée par Qt : {cause}"
+msgstr "Cause donnée par Qt : {cause}"
 
 #: src/arcana/ui/qml/EntryDelegate.qml
 msgid "Menu key: other tools."
-msgstr "Touche Menu : autres outils."
+msgstr "Touche Menu : autres outils."
 
 #: src/arcana/ui/qml/EntryDelegate.qml
 msgid "Choose another tool"
@@ -102,7 +111,7 @@ msgstr "Choisir un autre outil"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Results: {count}"
-msgstr "Résultats : {count}"
+msgstr "Résultats : {count}"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Back to the default choice"
@@ -111,6 +120,10 @@ msgstr "Revenir au choix par défaut"
 #: src/arcana/ui/qml/Main.qml
 msgid "Search"
 msgstr "Rechercher"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Clear the search"
+msgstr "Effacer la recherche"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Install"
@@ -292,7 +305,7 @@ msgstr "Écran"
 #. The description of the entry "display"
 #: src/arcana/data/catalog.toml
 msgid "Set the resolution and arrange several screens."
-msgstr "Régler la définition et disposer plusieurs écrans."
+msgstr "Régler la résolution et disposer plusieurs écrans."
 
 #. The keywords of the entry "display": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
@@ -626,7 +639,7 @@ msgid ""
 "behind."
 msgstr ""
 "Supprimer les anciennes versions du cœur du système, que les mises à jour "
-"laissent."
+"laissent derrière elles."
 
 #. The keywords of the entry "old-kernels": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
@@ -958,7 +971,7 @@ msgid ""
 "replace the tools: it finds them and opens them."
 msgstr ""
 "Arcana rassemble les réglages système de Mageia dans une seule fenêtre. Il "
-"ne remplace pas les outils : il les trouve et les ouvre."
+"ne remplace pas les outils : il les trouve et les ouvre."
 
 #: packaging/io.github.vertours.Arcana.metainfo.xml.in
 msgid "Arcana is an unofficial project, not made by Mageia."

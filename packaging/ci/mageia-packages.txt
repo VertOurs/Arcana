@@ -33,6 +33,20 @@ lib64louis20
 orca
 python3-gobject
 speech-dispatcher
+# GNOME and Xfce without a screen (tests/ui/test_other_desktops.py).
+adwaita-icon-theme
+gnome-control-center
+gnome-shell
+gsettings-desktop-schemas
+xdg-desktop-portal-gtk
+elementary-xfce-icon-theme
+x11-server-xvfb
+xdotool
+xfce4-settings
+xfwm4
+xprop
+# The dark colours outside Plasma.
+breeze-common
 # The pages of System Settings that the catalog opens: the "package" of each one.
 kio-extras
 kscreen

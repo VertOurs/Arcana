@@ -8,7 +8,7 @@ This is a small project run by volunteers: expect an answer within a few days, n
 
 ## Supported versions
 
-Nothing is released yet. Only the current state of `main` gets fixes.
+Nothing is released yet: Arcana is a release candidate. Only the current state of `main` gets fixes.
 
 ## What Arcana does with privileges
 

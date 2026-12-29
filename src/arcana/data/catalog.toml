@@ -15,6 +15,10 @@
 
 # "elsewhere": a tool of one desktop that works on the others too. It stays the default tool of
 # its desktop only, and the user may prefer it anywhere (ADR 0009, "Another tool").
+
+# "root_window": a tool of Mageia whose window runs as root (pkexec). Arcana does not open it in a
+# Wayland session that refuses such a window (ADR 0009, "Launch").
+
 # "icon": a name that exists in the icon themes of every desktop, Breeze first. One colour and
 # "-symbolic" for a category (22 pixels), in colour for an entry (32 pixels), as KDE asks:
 # https://develop.kde.org/hig/icons
@@ -78,6 +82,7 @@ command = ["emporium"]
 tool = "rpmdrake"
 command = ["drakrpm"]
 package = "rpmdrake"
+root_window = true
 
 [[entry]]
 id = "software-sources"
@@ -96,6 +101,7 @@ command = ["emporium", "--mode", "sources"]
 tool = "drakrpm-editmedia"
 command = ["drakrpm-editmedia"]
 package = "rpmdrake"
+root_window = true
 
 # Network and security
 
@@ -118,6 +124,7 @@ package = "networkmanager-applet"
 tool = "draknetcenter"
 command = ["draknetcenter"]
 package = "drakx-net"
+root_window = true
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -168,6 +175,7 @@ package = "firewall-config"
 tool = "drakfirewall"
 command = ["drakfirewall"]
 package = "drakx-net-text"
+root_window = true
 
 [[entry]]
 id = "backup-firewall"
@@ -181,6 +189,7 @@ icon = "security-medium"
 tool = "drakinvictus"
 command = ["drakinvictus"]
 package = "drakx-net-text"
+root_window = true
 
 [[entry]]
 id = "proxy"
@@ -194,6 +203,7 @@ icon = "network-server"
 tool = "drakproxy"
 command = ["drakproxy"]
 package = "drakx-net-text"
+root_window = true
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -464,6 +474,7 @@ icon = "x-office-calendar"
 tool = "drakclock"
 command = ["drakclock"]
 package = "drakxtools"
+root_window = true
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -509,6 +520,7 @@ icon = "system-shutdown"
 tool = "drakboot"
 command = ["drakboot"]
 package = "drakxtools-curses"
+root_window = true
 
 [[entry]]
 id = "users"
@@ -522,6 +534,7 @@ icon = "system-users"
 tool = "drakuser"
 command = ["drakuser"]
 package = "userdrake"
+root_window = true
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -612,6 +625,7 @@ icon = "computer"
 tool = "HardDrake"
 command = ["drakhardware"]
 package = "harddrake-ui"
+root_window = true
 
 [[entry]]
 id = "disks"

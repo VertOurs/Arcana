@@ -7,7 +7,7 @@
 %global __requires_exclude ^python3(\\.[0-9]+)?dist\\(pyside6
 
 Name:           arcana
-Version:        0.6.0
+Version:        0.8.0
 Release:        %mkrel 1
 Summary:        Unofficial control center for Mageia
 Group:          System/Configuration/Other
@@ -42,6 +42,8 @@ Requires:       qtdeclarative6
 Requires:       qqc2-desktop-style >= 6.22
 # The button "Install" opens it. Its Qt interface follows by itself (docs/DEPENDENCIES.md).
 Recommends:     dnfdragora
+# The dark colours outside Plasma. Without them, Arcana stays light (ADR 0010).
+Recommends:     breeze-common
 
 %description
 Arcana gathers the system settings of Mageia in one window. It does not
