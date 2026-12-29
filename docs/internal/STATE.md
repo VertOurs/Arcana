@@ -213,6 +213,8 @@ Every text, the doubtful ones first (those with a remark, down to "LXQt Input Se
 - Esperanto out of version 1, the RPM started with the theme of Plasma in the CI (merged, pull request 6, `5c6bb04`, 2026-12-29).
 - M3b (merged, pull request 5, `5f432a3`, 2026-12-29): a button and a menu to prefer another installed tool, the choice kept in `~/.config/arcana/settings.json`, version 0.5.0. Its four scenarios passed in the virtual machine the same day.
 - M3a (merged, pull request 4, `3bbea81`, 2026-12-28): readable label "Not installed", no banner, spacing of the KDE guidelines, one style of icon in each column, version 0.4.0. Its six scenarios passed in the virtual machine the same day.
+- M3c (pull request 7, open, first of the stack): the rest of the keyboard, the screen reader, the contrast, the title "Arcana", the French names of the tools, version 0.6.0.
+- M3d (pull request 8, open, second of the stack): the dark mode outside Plasma, the icon on X11, the message of a Wayland session that refuses a tool of Mageia, tests in a real GNOME Shell and a real Xfce, version 0.7.0.
 - New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-26 for M3a, with `arcana-dark.png`).
 
 ## Current task plan
@@ -225,7 +227,7 @@ Milestone M4 (branch `milestone/m4-release-candidate`), one commit for each part
 - [x] D. README, CONTRIBUTING, SECURITY, templates of the issues: one story (unofficial, release candidate, what was tried on each desktop, known limits). The AppStream file already said the same: not changed. Each command of the README tried as it is on 2026-12-29: `dnf install ./arcana-*.noarch.rpm`, `arcana` and `dnf remove arcana` on the bare image of Mageia 10, with its own repositories; `bash scripts/dev-setup.sh` and `bash scripts/check.sh` in a Mageia 10 container with the packages of `packaging/ci/mageia-packages.txt` and git.
 - [x] E. `docs/internal/PUBLICATION.md`, and the section 0.8.0 of `CHANGELOG.md`, written again for a user: nothing was released before, so it describes the whole of Arcana.
 - [x] F. The French texts of `po/fr.po`, read again: four changes, one table ("French texts, read again in M4").
-- [ ] G. Cleaning: dead files, unused texts, old notes, contradictions, broken links.
+- [x] G. Cleaning. Looked for: dead files and dead code (vulture: none), unused texts (`check_translations.py`: none), broken links (every relative link, and the ten outside addresses: all answer), contradictions. Corrected: `docs/SPEC.md` said that version 1 reuses the translations of drakconf (ADR 0006 says "later", and nothing was taken); `docs/INVENTORY.md` pointed to this internal file, and still said "to report" for the firewall; two lines of M0 in `ROADMAP.md` (Esperanto, the old title). One defect found, of the development tools and not of Arcana: `scripts/check.sh` failed on Mageia 10 at the step of the types (`docs/DEPENDENCIES.md`, "Traps"), corrected in `scripts/dev-setup.sh`.
 
 ### The definition of done of version 1, line by line
 
@@ -265,6 +267,11 @@ Taken on 2026-12-28, still to do:
 
 ## Notes for later
 
+- For the audit, seen in M4:
+  - The CI gives the same version and release to the RPM of every commit (`0.8.0-1`). On a system that has one, `dnf install` of a newer build of the same version does nothing: `dnf reinstall` is needed. The acceptance test removes the package first for that reason. For 1.0.0 it does not matter: one build.
+  - The AppStream file has neither a picture nor a release: a software center shows Arcana without them. To fill with 1.0.0.
+  - `dnf` warns "skipped OpenPGP checks" for the RPM of the CI: it is not signed. The text of the release says so.
+  - After `dnf remove arcana`, `~/.cache/arcana` stays (the cache of Qt), beside `~/.config/arcana`. The README says so.
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
 - Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then. Five of the six symbolic names of the categories are not in Mint-Y itself: it inherits them from Adwaita, or shows its own icon in colour.
 - Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).

@@ -50,7 +50,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 
 ## Kept
 
-- msecgui, in an advanced section. Not in the catalog yet: it refuses an ordinary user (solutions in `docs/internal/STATE.md`).
+- msecgui, in an advanced section. Not in the catalog of version 1: it refuses an ordinary user ("For later" below).
 - drakfirewall and drakinvictus (Shorewall), decided on 2026-12-15: in version 1, the firewall entry opens the tool of the firewall that Mageia ships. Arcana never switches firewalls.
   - Done in M2: while firewalld runs, the entry opens manafirewall (Mageia's tool for firewalld, 0.99.2 in Mageia 10 core), otherwise firewall-config when only this one is installed. Reason: drakfirewall sets Shorewall, so it would change nothing for a firewall that firewalld runs.
 - harddrake2 and drakboot, as they are in version 1 (rewrite planned later, see below).
@@ -200,7 +200,7 @@ Facts to keep in mind:
 - `drakhardware` takes its pictures from the package harddrake-ui, which requires drakxtools. So the entry names harddrake-ui as the package to install.
 - The polkit rule of `drakclock` says `yes` for the active session: no password. The other drak* tools above ask for the password of the administrator and keep it for a few minutes (`auth_admin_keep`).
 - BleachBit has a polkit rule, used only when it is started with `pkexec bleachbit`. Arcana never does it: it cleans the files of the user only, never the system (VertOurs, 2026-12-25).
-- The firewall does not open for an ordinary user on Mageia 10, whatever starts it (seen in the virtual machine and proven in a container, 2026-12-25). In drakx-net-text 2.65, `org.mageia.drakfirewall6.policy` uses again the action name `org.mageia.drakfirewall.pkexec.run` of `org.mageia.drakfirewall.policy`. polkitd keeps one of the two, the one of `/usr/libexec/drakfirewall6`; pkexec then uses the generic action for `/usr/libexec/drakfirewall` and removes `DISPLAY`: no window after the password. To check: `pkaction --verbose --action-id org.mageia.drakfirewall.pkexec.run`. Arcana does not work around it. To report to Mageia: VertOurs decides.
+- The firewall does not open for an ordinary user on Mageia 10, whatever starts it (seen in the virtual machine and proven in a container, 2026-12-25). In drakx-net-text 2.65, `org.mageia.drakfirewall6.policy` uses again the action name `org.mageia.drakfirewall.pkexec.run` of `org.mageia.drakfirewall.policy`. polkitd keeps one of the two, the one of `/usr/libexec/drakfirewall6`; pkexec then uses the generic action for `/usr/libexec/drakfirewall` and removes `DISPLAY`: no window after the password. To check: `pkaction --verbose --action-id org.mageia.drakfirewall.pkexec.run`. Arcana does not work around it. VertOurs reported it to Mageia on 2026-12-28.
 - `gnome-control-center` refuses to run outside GNOME and Unity (message read in the program). It is the last alternative of its entries.
 
 ### Desktop names
