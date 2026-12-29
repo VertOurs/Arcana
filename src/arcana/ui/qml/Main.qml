@@ -17,12 +17,16 @@ Kirigami.ApplicationWindow {
     property string missingEntry: ""
     // Changes when the list of the entries must be read again.
     property int revision: 0
+    // What a screen reader could not say while another window was in front.
+    property list<string> unsaid: []
 
     // Without any entry, the list was empty.
     function openEntry(entry: var): void {
         if (!entry) {
             return;
         }
+        // Too late to say how many results there are.
+        resultsTimer.stop();
         showAnswer(backend.open(entry.id), entry.id);
     }
 
@@ -36,7 +40,7 @@ Kirigami.ApplicationWindow {
     function showAnswer(answer: var, entry: string): void {
         message.visible = false;
         if (answer.started) {
-            showPassiveNotification(answer.message, "short");
+            showReminder(answer.message);
         } else {
             showMessage(answer.message, answer.can_install ? entry : "");
         }
@@ -93,6 +97,25 @@ Kirigami.ApplicationWindow {
         missingEntry = entry;
         message.text = text;
         message.visible = true;
+        say(text, Accessible.Assertive);
+    }
+
+    // A short text that goes away by itself.
+    function showReminder(text: string): void {
+        showPassiveNotification(text, "short");
+        say(text, Accessible.Polite);
+    }
+
+    // Tell a text to the screen reader: it says nothing by itself of what appears in the window.
+    function say(text: string, politeness: int): void {
+        if (active) {
+            // From a text field: of two texts in a row, Orca 49 loses the second one when it comes
+            // from anything else, a list for example.
+            searchField.Accessible.announce(text, politeness);
+        } else {
+            // The screen reader only listens to the window in front.
+            unsaid.push(text);
+        }
     }
 
     // Put the keyboard in the list of the entries. An empty list would show nothing of it.
@@ -123,6 +146,21 @@ Kirigami.ApplicationWindow {
     onActiveChanged: {
         if (active) {
             refresh();
+            unsaid.forEach(text => say(text, Accessible.Assertive));
+            unsaid = [];
+        }
+    }
+
+    // The number of results, once the user no longer types: not after each letter.
+    Timer {
+        id: resultsTimer
+
+        interval: 1000
+        onTriggered: {
+            // Without any result, "Nothing found" is said (PlaceholderMessage).
+            if (root.searching && entryList.count > 0) {
+                root.say(qsTr("Results: {count}").replace("{count}", entryList.count), Accessible.Polite);
+            }
         }
     }
 
@@ -134,7 +172,7 @@ Kirigami.ApplicationWindow {
         }
 
         function onToolNotOpened(text: string): void {
-            root.showPassiveNotification(text, "short");
+            root.showReminder(text);
         }
 
         function onToolEnded(): void {
@@ -201,6 +239,9 @@ Kirigami.ApplicationWindow {
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
     pageStack.initialPage: Kirigami.Page {
         title: root.title
+        // Nothing to say: it fills the window and has the same name. Otherwise a screen reader calls
+        // it "page tab", the role that Qt gives to every page.
+        Accessible.ignored: true
         padding: 0
         Keys.onEscapePressed: root.clearSearch()
 
@@ -220,6 +261,9 @@ Kirigami.ApplicationWindow {
                 Accessible.name: qsTr("Search")
 
                 Keys.onDownPressed: root.focusEntries()
+                onTextChanged: resultsTimer.restart()
+                // Elsewhere, the screen reader reads what the keyboard is on.
+                onActiveFocusChanged: resultsTimer.stop()
                 Keys.onReturnPressed: openFirstResult()
                 Keys.onEnterPressed: openFirstResult()
 

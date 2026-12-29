@@ -9,20 +9,16 @@ Nothing here waits for a fixed time: each step waits for what must happen.
 
 from __future__ import annotations
 
-import json
-import subprocess
-import sys
-from collections.abc import Iterator
-from pathlib import Path
-from typing import IO, TYPE_CHECKING, Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import pytest
 
 from arcana.core.catalog import load_catalog
-from arcana.ui.application import APPLICATION_ID, MAIN_QML
+from arcana.ui.application import APPLICATION_ID
 
 if TYPE_CHECKING:
-    from tests.ui.conftest import Desktop
+    from tests.ui.conftest import Arcana, Desktop
 
 CATALOG = load_catalog()
 # Each entry that opens System Settings, and the title of its page.
@@ -42,55 +38,13 @@ PAGES = {
     "printers": "Printers",
     "power": "Power Management",
 }
-PROBE = Path(__file__).with_name("window_probe.py")
-
-
-class Arcana:
-    """Arcana in the desktop. Each step is a line for window_probe.py, which answers with its state."""
-
-    def __init__(self, desktop: Desktop, locale_dir: Path, folder: Path) -> None:
-        self.errors = folder / "arcana.log"
-        with self.errors.open("w") as errors:
-            self.process = subprocess.Popen(
-                [sys.executable, str(PROBE), str(locale_dir), "en", str(MAIN_QML), "stdin"],
-                env=desktop.environment,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=errors,
-                text=True,
-            )
-        self.state()
-
-    def state(self) -> dict[str, Any]:
-        line = self.pipe(self.process.stdout).readline()
-        assert line, f"Arcana ended: {self.errors.read_text(encoding='utf-8')}"
-        state = json.loads(line)
-        assert isinstance(state, dict)
-        return state
-
-    def press(self, step: str) -> dict[str, Any]:
-        keyboard = self.pipe(self.process.stdin)
-        keyboard.write(f"{step}\n")
-        keyboard.flush()
-        return self.state()
-
-    @staticmethod
-    def pipe(pipe: IO[str] | None) -> IO[str]:
-        assert pipe
-        return pipe
 
 
 @pytest.fixture
-def arcana(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Iterator[Arcana]:
+def arcana(desktop: Desktop, start_arcana: Callable[[str], Arcana]) -> Arcana:
     # Otherwise "Network connections" opens the tool of Mageia, which needs a real system.
     desktop.run_network_manager()
-    arcana = Arcana(desktop, locale_dir, tmp_path)
-    try:
-        desktop.wait_until("the window of Arcana", lambda: desktop.active() == APPLICATION_ID)
-        yield arcana
-    finally:
-        arcana.process.kill()
-        arcana.process.communicate()
+    return start_arcana("en")
 
 
 def open_tool(desktop: Desktop, arcana: Arcana, words: str, entry: str, window: str) -> None:

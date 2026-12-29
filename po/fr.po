@@ -93,8 +93,16 @@ msgid "Cause given by Qt: {cause}"
 msgstr "Cause donnée par Qt : {cause}"
 
 #: src/arcana/ui/qml/EntryDelegate.qml
+msgid "Menu key: other tools."
+msgstr "Touche Menu : autres outils."
+
+#: src/arcana/ui/qml/EntryDelegate.qml
 msgid "Choose another tool"
 msgstr "Choisir un autre outil"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "Results: {count}"
+msgstr "Résultats : {count}"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Back to the default choice"

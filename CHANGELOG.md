@@ -40,3 +40,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The icons of the categories follow the colour of the text with every icon theme. Before, those of Adwaita stayed dark on a dark window.
 - In the menu "Choose another tool", every stop of the arrow keys does something. There is no separator any more, and "Back to the default choice" only shows when a tool was chosen.
 - The keyboard is always somewhere that shows: after a message is closed, in a search without any result, and on the categories during a search.
+- A screen reader says the messages of the window, "Opening...", the number of results once the search is typed, and the menu of the tools as soon as it opens. It tells which entries have such a menu, and the key that opens it. Before, it said nothing of all this. A message that comes while another window is in front is said when the user comes back.

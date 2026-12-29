@@ -25,6 +25,14 @@ qqc2-breeze-style
 bleachbit
 kwin-wayland
 systemsettings
+# The screen reader (tests/ui/test_screen_reader.py). Orca does not start without lib64louis20, and its
+# package does not ask for it.
+at-spi2-core
+lib64atspi-gir2.0
+lib64louis20
+orca
+python3-gobject
+speech-dispatcher
 # The pages of System Settings that the catalog opens: the "package" of each one.
 kio-extras
 kscreen

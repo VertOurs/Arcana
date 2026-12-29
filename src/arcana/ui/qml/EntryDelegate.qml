@@ -15,6 +15,9 @@ QQC2.ItemDelegate {
     required property bool current
     // Two installed tools or more can open the entry.
     readonly property bool hasChoice: modelData.choices.length > 1
+    // The Tab key does not stop on the button: the screen reader names the key that opens the menu.
+    // Nobody else needs this text, so it is not displayed.
+    readonly property string spokenDescription: hasChoice ? `${modelData.description} ${qsTr("Menu key: other tools.")}` : modelData.description
 
     // The user asks for the menu of the tools, at this distance from the left of the line.
     signal menuRequested(x: real)
@@ -31,7 +34,9 @@ QQC2.ItemDelegate {
     padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
     // The list takes the focus of the Tab key, not each of its entries.
     focusPolicy: Qt.ClickFocus
-    Accessible.description: [modelData.description, modelData.notice].join(" ")
+    // What a screen reader hears of the line. Orca reads the texts and the button inside it instead
+    // of its description, when they say the same thing: the sentence has the same end below.
+    Accessible.description: [spokenDescription, modelData.notice].join(" ")
 
     background: LineBackground {
         selected: delegate.highlighted || delegate.down
@@ -69,6 +74,7 @@ QQC2.ItemDelegate {
             QQC2.Label {
                 Layout.fillWidth: true
                 text: delegate.modelData.description
+                Accessible.name: delegate.spokenDescription
                 font: Kirigami.Theme.smallFont
                 wrapMode: Text.Wrap
             }

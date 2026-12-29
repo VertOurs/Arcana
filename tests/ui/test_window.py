@@ -609,12 +609,17 @@ def test_a_line_has_a_button_when_two_tools_can_open_it(locale_dir: Path, tools:
         "Numériseur (scanner)": [],
         "Énergie": [],
     }
-    # The line itself reads as before.
-    _, disks, *_ = lines(state, "tools")
+    # Only a screen reader hears of the key that opens the menu, and only where there is one.
+    hardware, disks, *_ = lines(state, "tools")
     assert disks["reader"] == [
+        "Disques et partitions",
+        "Créer, redimensionner et supprimer des partitions. Touche Menu : autres outils.",
+    ]
+    assert disks["texts"] == [
         "Disques et partitions",
         "Créer, redimensionner et supprimer des partitions.",
     ]
+    assert "Touche Menu" not in str(hardware["reader"])
 
 
 @pytest.mark.usefixtures("kirigami")
