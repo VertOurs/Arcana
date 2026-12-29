@@ -4,6 +4,7 @@ from __future__ import annotations
 import gettext
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -41,6 +42,7 @@ CATALOG = Catalog(
 FRENCH = {
     "Clock": "Horloge",
     "Set the date.": "Régler la date.",
+    "Disk Tool": "Outil de disques",
     "System": "Système",
     "Not installed": "Pas installé",
     "{tool} is not installed.": "{tool} n’est pas installé.",
@@ -90,7 +92,8 @@ def test_translates_what_it_displays(install: Callable[..., Path], settings: Pat
     assert center.categories()[0].name == "Système"
     assert center.entries("system") == [Item("clock", "Horloge", "Régler la date.", "clock", "")]
     assert center.entries("disks")[0].notice == "Pas installé"
-    assert center.open("disks").message == "Disk Tool n’est pas installé."
+    # The name of the tool too: it is the one that its window has.
+    assert center.open("disks").message == "Outil de disques n’est pas installé."
 
 
 @pytest.mark.parametrize(
@@ -348,3 +351,31 @@ def test_reads_the_file_once_for_a_list(
     assert len(reads) == 1
     assert len(center.entries("system")) == 1
     assert len(reads) == 2
+
+
+def test_does_not_open_a_window_of_root_that_the_session_refuses(
+    install: Callable[..., Path], settings: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tools = (
+        Alternative("Root Tool", ("root-tool",), root_window=True),
+        Alternative("Own Tool", ("own-tool",)),
+    )
+    entry = Entry("disks", "disks", "Partitions", "Create partitions.", "drive-harddisk", tools)
+    center = ControlCenter(replace(CATALOG, entries=(entry,)), gettext.NullTranslations(), (), settings)
+    for tool in tools:
+        install(tool.command[0])
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    monkeypatch.delenv("XAUTHORITY", raising=False)
+    answer = center.open("disks")
+    assert not answer.started
+    assert answer.message.startswith("Root Tool cannot open in this Wayland session.")
+    # Nothing was started, and there is nothing to install.
+    assert not center.is_waiting
+    assert not answer.can_install
+    # Another tool of the entry opens, and the first one too when the session lets it.
+    center.prefer("disks", "own-tool")
+    assert center.open("disks").started
+    center.prefer("disks", "")
+    monkeypatch.setenv("XAUTHORITY", "/run/key")
+    assert center.open("disks").started
+    endings(center)

@@ -184,8 +184,13 @@ def test_a_full_run(computer: Computer) -> None:
 def test_each_point_of_the_report_has_its_scenarios(computer: Computer) -> None:
     run = computer.run("tools", "cancelled")
     assert run.status == 0
-    points = re.findall(r'<tr><td>(\d)\. [^<]*</td><td class="(\w+)">', run.report)
-    assert points == [("1", "none"), ("2", "ok"), ("3", "ok"), *[(number, "none") for number in "456789"]]
+    points = re.findall(r'<tr><td>(\d+)\. [^<]*</td><td class="(\w+)">', run.report)
+    assert points == [
+        ("1", "none"),
+        ("2", "ok"),
+        ("3", "ok"),
+        *[(str(number), "none") for number in range(4, 12)],
+    ]
 
 
 @pytest.mark.parametrize(("layout", "letters"), [("fr", "20 10 14 12"), ("us", "20 1e 14 12")])
@@ -216,7 +221,8 @@ def test_requests_that_are_not_allowed(computer: Computer) -> None:
 
 def test_the_keys_of_the_scenarios_are_known() -> None:
     """A key that the host does not know makes the scenario fail, and only a real run would tell."""
-    scenarios = SCRIPT.with_name("scenarios.py").read_text(encoding="utf-8")
+    files = ("scenarios.py", "other_desktops.py")
+    scenarios = "".join(SCRIPT.with_name(name).read_text(encoding="utf-8") for name in files)
     asked = " ".join(re.findall(r'(?:host\.keys\(|ACCEPT = )"([^"]+)"', scenarios)).split()
     known = re.findall(r'\[(\w+)\]="(?:[0-9a-f]{2} ?)+"', SCRIPT.read_text(encoding="utf-8"))
     assert "Space" in asked
@@ -234,6 +240,21 @@ def test_a_scenario_that_fails(computer: Computer) -> None:
     assert run.status == 0
     assert verdict(run, "left-open") == "KO"
     assert "<li>1 échec(s) sur 2 vérifications : HardDrake ne se ferme pas</li>" in run.report
+    # The next one is played all the same.
+    assert re.findall(r" start ([\w-]+)$", run.calls, re.MULTILINE) == ["left-open", "tools"]
+    assert verdict(run, "tools") == "KO"
+
+
+def test_the_order_of_a_full_run() -> None:
+    """Emporium is removed once nothing needs it any more, and Plasma ends last."""
+    listed = subprocess.run(
+        [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
+    ).stdout.split()
+    assert listed[-3:] == ["software", "gnome", "xfce"]
+    # The button "Install" opens Emporium: before "software", which removes it.
+    assert listed.index("install-button") < listed.index("software")
+    # The password window is closed before polkit keeps a password.
+    assert listed.index("cancelled") < listed.index("tools")
 
 
 def test_a_password_that_leaks_into_a_log(computer: Computer) -> None:
@@ -391,6 +412,33 @@ def test_the_same_password_on_a_us_keyboard(tmp_path: Path) -> None:
     assert Computer(tmp_path, "azerty12").run("tools", MOCK_LAYOUT="us").status == 0
 
 
+def test_the_other_desktops_come_last(computer: Computer) -> None:
+    run = computer.run("gnome", "tools", "xfce")
+    assert run.status == 0
+    assert re.findall(r" prepare ([\w-]+)$", run.calls, re.MULTILINE) == ["tools", "gnome", "xfce"]
+    assert [verdict(run, name) for name in ("tools", "gnome", "xfce")] == ["OK", "OK", "OK"]
+    # The new session is read again, and its lock before a password.
+    assert "session c3: Desktop=GNOME Type=wayland" in run.events
+    assert "session c3: Desktop=XFCE Type=x11" in run.events
+    assert "show-session c3 --property=LockedHint" in run.calls
+
+
+@pytest.mark.parametrize(
+    ("fault", "reason"),
+    [
+        ("refused", "il manque de la place pour task-gnome-minimal"),
+        ("lost", "la session de gnome ne s'est pas ouverte en 1 s"),
+    ],
+)
+def test_a_desktop_that_does_not_come(computer: Computer, fault: str, reason: str) -> None:
+    """The other scenarios are played, and the VM is off at the end."""
+    run = computer.run("tools", "gnome", "xfce", MOCK_DESKTOP=fault, ARCANA_VM_BOOT_TIMEOUT="1")
+    assert run.status == 0
+    assert [verdict(run, name) for name in ("tools", "gnome", "xfce")] == ["OK", "KO", "OK"]
+    assert reason in run.report
+    assert " start gnome" not in run.calls
+
+
 def test_interrupted(computer: Computer) -> None:
     """Ctrl-C while a scenario runs: the VM is powered off, and the report is there."""
     process = computer.start("tools", MOCK_SCENARIO="hang")
@@ -423,4 +471,9 @@ def test_the_host_and_the_vm_know_the_same_scenarios() -> None:
         [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
     ).stdout.split()
     source = SCRIPT.with_name("scenarios.py").read_text(encoding="utf-8")
-    assert sorted(re.findall(r'^ +"([a-z-]+)": self\.\w+,$', source, re.MULTILINE)) == sorted(listed)
+    other = SCRIPT.with_name("other_desktops.py").read_text(encoding="utf-8")
+    known = re.findall(r'^ +"([a-z-]+)": self\.\w+,$', source, re.MULTILINE)
+    known += re.findall(r'^    "([a-z-]+)": Session\(', other, re.MULTILINE)
+    assert sorted(known) == sorted(listed)
+    # Those that end the session of Plasma are the last ones.
+    assert listed[-2:] == ["gnome", "xfce"]

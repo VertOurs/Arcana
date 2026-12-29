@@ -482,3 +482,23 @@ def test_every_text_is_translated(locale_dir: Path) -> None:
     for text in texts:
         translations.gettext(text)
     assert missing == []
+
+
+def test_the_translated_name_of_a_tool_still_tells_its_desktop(locale_dir: Path) -> None:
+    translate = load_translations(locale_dir, ["fr"]).gettext
+    names = {tool.tool for entry in CATALOG.entries for tool in entry.alternatives}
+    translated = {name: translate(name) for name in names if translate(name) != name}
+    # The name of its own window, on the desktop that most users of Mageia have.
+    assert translated["Plasma System Settings"] == "Configuration du système (Plasma)"
+    # "GNOME Disks" and "Xfce Display Settings" start with their desktop.
+    assert [name for name, french in translated.items() if name.split()[0] not in french] == []
+    # Two tools of one menu never have the same name.
+    assert len({translate(name) for name in names}) == len(names)
+
+
+def test_the_tools_of_mageia_that_run_as_root_are_declared() -> None:
+    """Their scripts call pkexec for an ordinary user, except the one of draklocale (docs/INVENTORY.md)."""
+    tools = {tool for entry in CATALOG.entries for tool in entry.alternatives}
+    declared = {tool.command[0] for tool in tools if tool.root_window}
+    of_mageia = {tool.command[0] for tool in tools if tool.command[0].startswith("drak")}
+    assert declared == of_mageia - {"draklocale"}

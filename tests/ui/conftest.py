@@ -7,14 +7,19 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO, Any, Protocol
 
 import pytest
 from PySide6.QtCore import QLibraryInfo
 
+from arcana.ui.application import APPLICATION_ID, MAIN_QML
+
+PROBE = Path(__file__).with_name("window_probe.py")
 SOCKET = "arcana-test-0"
 PATIENCE = 60
 
@@ -58,6 +63,45 @@ def qml_module() -> Callable[[str], bool]:
 @pytest.fixture
 def kirigami(require: Callable[[bool, str], None], qml_module: Callable[[str], bool]) -> None:
     require(qml_module("org.kde.kirigami"), "window test: Kirigami is not installed for this Qt")
+
+
+def _luminance(color: str) -> float:
+    """How bright a colour is, from 0 to 1, by the formula of WCAG 2.2."""
+    parts = [int(color[place : place + 2], 16) / 255 for place in (1, 3, 5)]
+    red, green, blue = (
+        part / 12.92 if part <= 0.04045 else ((part + 0.055) / 1.055) ** 2.4 for part in parts
+    )
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+@pytest.fixture
+def luminance() -> Callable[[str], float]:
+    return _luminance
+
+
+@pytest.fixture
+def contrast() -> Callable[[str, str], float]:
+    """The contrast of two colours, from 1 to 21, by the formula of WCAG 2.2."""
+
+    def measure(color: str, behind: str) -> float:
+        dark, light = sorted((_luminance(color), _luminance(behind)))
+        return (light + 0.05) / (dark + 0.05)
+
+    return measure
+
+
+def wait_until[T](what: str, ask: Callable[[], T | None]) -> T:
+    """Ask again until the answer is true, and return it."""
+    deadline = time.monotonic() + PATIENCE
+    while not (answer := ask()):
+        assert time.monotonic() < deadline, f"after {PATIENCE} seconds, still waiting for: {what}"
+        time.sleep(0.1)
+    return answer
+
+
+@pytest.fixture(name="wait_until")
+def wait_until_fixture() -> Callable[..., Any]:
+    return wait_until
 
 
 @dataclass(frozen=True)
@@ -118,26 +162,23 @@ class Desktop:
             "QT_QPA_PLATFORMTHEME": "kde",
             "QT_QUICK_BACKEND": "software",
             "WAYLAND_DISPLAY": SOCKET,
+            # As the real Plasma. No X server runs here: nothing reads the file.
+            "XAUTHORITY": str(folder / "xauthority"),
             "XDG_CURRENT_DESKTOP": "KDE",
             "XDG_SESSION_TYPE": "wayland",
         }
 
-    @staticmethod
-    def wait_until[T](what: str, ask: Callable[[], T | None]) -> T:
-        """Ask again until the answer is true, and return it."""
-        deadline = time.monotonic() + PATIENCE
-        while not (answer := ask()):
-            assert time.monotonic() < deadline, f"after {PATIENCE} seconds, still waiting for: {what}"
-            time.sleep(0.1)
-        return answer
+    wait_until = staticmethod(wait_until)
 
     def run_network_manager(self) -> None:
         """Let NetworkManager look as if it was running. The catalog looks for this folder."""
         self.root.joinpath("sys/fs/cgroup/system.slice/NetworkManager.service").mkdir(parents=True)
 
-    def add_command(self, name: str) -> None:
-        """Install a command that does nothing."""
-        self.commands.joinpath(name).symlink_to("/usr/bin/true")
+    def add_command(self, name: str, script: str = "exit 0") -> None:
+        """Install a fake command, which does nothing without a script."""
+        command = self.commands / name
+        command.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
+        command.chmod(0o755)
 
     def is_ready(self) -> bool:
         assert self.kwin.poll() is None, self.log.read_text(encoding="utf-8")
@@ -206,6 +247,48 @@ class Desktop:
         self.wait_until(f"the end of {name}", close_and_look)
 
 
+class HasArcana(Protocol):
+    """What Arcana needs of a desktop: a folder for its messages, and the variables of the session."""
+
+    folder: Path
+    environment: dict[str, str]
+
+
+class Arcana:
+    """Arcana in the desktop. Each step is a line for window_probe.py, which answers with its state."""
+
+    def __init__(self, desktop: HasArcana, locale_dir: Path, language: str) -> None:
+        self.errors = desktop.folder / "arcana.log"
+        with self.errors.open("w") as errors:
+            self.process = subprocess.Popen(
+                [sys.executable, str(PROBE), str(locale_dir), language, str(MAIN_QML), "stdin"],
+                env=desktop.environment,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=errors,
+                text=True,
+            )
+        self.state()
+
+    def state(self) -> dict[str, Any]:
+        line = self.pipe(self.process.stdout).readline()
+        assert line, f"Arcana ended: {self.errors.read_text(encoding='utf-8')}"
+        state = json.loads(line)
+        assert isinstance(state, dict)
+        return state
+
+    def press(self, step: str) -> dict[str, Any]:
+        keyboard = self.pipe(self.process.stdin)
+        keyboard.write(f"{step}\n")
+        keyboard.flush()
+        return self.state()
+
+    @staticmethod
+    def pipe(pipe: IO[str] | None) -> IO[str]:
+        assert pipe
+        return pipe
+
+
 @pytest.fixture
 def desktop(kirigami: None, require: Callable[[bool, str], None], tmp_path: Path) -> Iterator[Desktop]:
     for command in ("kwin_wayland", "dbus-daemon", "gdbus", "systemsettings", "bleachbit"):
@@ -216,3 +299,33 @@ def desktop(kirigami: None, require: Callable[[bool, str], None], tmp_path: Path
         yield desktop
     finally:
         desktop.stop()
+
+
+@pytest.fixture
+def run_arcana(locale_dir: Path) -> Iterator[Callable[..., Arcana]]:
+    """A function that starts Arcana in a desktop, in English without another language."""
+    started: list[Arcana] = []
+
+    def start(desktop: HasArcana, language: str = "en") -> Arcana:
+        arcana = Arcana(desktop, locale_dir, language)
+        started.append(arcana)
+        return arcana
+
+    try:
+        yield start
+    finally:
+        for arcana in started:
+            arcana.process.kill()
+            arcana.process.communicate()
+
+
+@pytest.fixture
+def start_arcana(desktop: Desktop, run_arcana: Callable[..., Arcana]) -> Callable[[str], Arcana]:
+    """A function that starts Arcana in a language, and waits for its window."""
+
+    def start(language: str) -> Arcana:
+        arcana = run_arcana(desktop, language)
+        desktop.wait_until("the window of Arcana", lambda: desktop.active() == APPLICATION_ID)
+        return arcana
+
+    return start

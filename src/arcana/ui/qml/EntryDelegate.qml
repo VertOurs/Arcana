@@ -11,10 +11,13 @@ QQC2.ItemDelegate {
     id: delegate
 
     required property var modelData
-    readonly property bool selected: highlighted || down
-    readonly property color textColor: selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+    // Whether the Enter key opens this line now.
+    required property bool current
     // Two installed tools or more can open the entry.
     readonly property bool hasChoice: modelData.choices.length > 1
+    // The Tab key does not stop on the button: the screen reader names the key that opens the menu.
+    // Nobody else needs this text, so it is not displayed.
+    readonly property string spokenDescription: hasChoice ? `${modelData.description} ${qsTr("Menu key: other tools.")}` : modelData.description
 
     // The user asks for the menu of the tools, at this distance from the left of the line.
     signal menuRequested(x: real)
@@ -31,7 +34,15 @@ QQC2.ItemDelegate {
     padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
     // The list takes the focus of the Tab key, not each of its entries.
     focusPolicy: Qt.ClickFocus
-    Accessible.description: [modelData.description, modelData.notice].join(" ")
+    // What a screen reader hears of the line. Orca reads the texts and the button inside it instead
+    // of its description, when they say the same thing: the sentence has the same end below.
+    Accessible.description: [spokenDescription, modelData.notice].join(" ")
+
+    background: LineBackground {
+        selected: delegate.highlighted || delegate.down
+        hovered: delegate.hovered
+        current: delegate.current
+    }
 
     // The right button of the mouse opens the menu too.
     TapHandler {
@@ -48,7 +59,6 @@ QQC2.ItemDelegate {
             Layout.preferredHeight: Kirigami.Units.iconSizes.medium
             source: delegate.modelData.icon
             fallback: "preferences-system"
-            selected: delegate.selected
         }
 
         ColumnLayout {
@@ -58,14 +68,13 @@ QQC2.ItemDelegate {
             QQC2.Label {
                 Layout.fillWidth: true
                 text: delegate.text
-                color: delegate.textColor
                 wrapMode: Text.Wrap
             }
 
             QQC2.Label {
                 Layout.fillWidth: true
                 text: delegate.modelData.description
-                color: delegate.textColor
+                Accessible.name: delegate.spokenDescription
                 font: Kirigami.Theme.smallFont
                 wrapMode: Text.Wrap
             }
@@ -91,23 +100,18 @@ QQC2.ItemDelegate {
         }
 
         // Always there, not only under the mouse: a touch screen has no mouse.
-        QQC2.ToolButton {
+        SymbolicButton {
             id: menuButton
 
             // Not taller than the icon of the entry: every line keeps the same height.
-            Layout.maximumHeight: Kirigami.Units.iconSizes.medium
+            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
             visible: delegate.hasChoice
             text: qsTr("Choose another tool")
-            display: QQC2.AbstractButton.IconOnly
-            icon.name: "view-more-symbolic"
-            // On the selected line, the icon follows the text: dark on blue cannot be read.
-            icon.color: delegate.textColor
+            symbol: "view-more-symbolic"
+            symbolSize: Kirigami.Units.iconSizes.smallMedium
             // The keyboard has the Menu key on the line: Tab still goes from one list to the other.
             focusPolicy: Qt.NoFocus
-            Accessible.name: text
-            QQC2.ToolTip.text: text
-            QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: delegate.openMenu()
         }
     }

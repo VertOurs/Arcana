@@ -40,10 +40,10 @@ def test_reports_a_text_added_to_the_sources(project: Path) -> None:
 @pytest.mark.parametrize(
     ("old", "new", "expected"),
     [
-        ('msgstr "Centre de contrôle"', 'msgstr ""', "untranslated: Control Center"),
-        ('msgid "Control Center"', '#, fuzzy\nmsgid "Control Center"', "uncertain (fuzzy): Control Center"),
-        ('msgid "Nothing found"', 'msgid "Old text"', "differs from arcana.pot: Old text"),
-        ('msgstr "Centre de contrôle"', "msgstr Centre", "fr.po"),
+        ('msgstr "Aucun résultat"', 'msgstr ""', "untranslated: Nothing found"),
+        ('msgid "Nothing found"', '#, fuzzy\nmsgid "Nothing found"', "uncertain (fuzzy): Nothing found"),
+        ('msgid "Try another word."', 'msgid "Old text"', "differs from arcana.pot: Old text"),
+        ('msgstr "Aucun résultat"', "msgstr Aucun", "fr.po"),
     ],
 )
 def test_reports_a_bad_translation(project: Path, old: str, new: str, expected: str) -> None:

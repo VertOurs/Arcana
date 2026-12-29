@@ -8,19 +8,23 @@ First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM
 
 It restores a snapshot, starts the VM, checks out the commit in the VM, builds the RPM with `packaging/arcana.spec`, installs it with dnf, runs `rpm -V arcana`, plays the scenarios, powers the VM off, and writes the report.
 
-| Point of the report | Scenarios |
-|---|---|
-| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` |
-| 2. Each tool: open, recognise its window, close, no message | `tools` |
-| 3. Password window closed: HardDrake, then KDE Partition Manager | `cancelled` |
-| 4. Real keyboard: search, Enter, close, arrows | `keyboard` |
-| 5. Arcana closed while HardDrake is open | `left-open` |
-| 6. Software sources: Emporium closed, open, removed | `software` |
-| 7. Missing tools | `missing-tools` |
-| 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` |
-| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` |
+| Point of the report | Scenarios | What it proves |
+|---|---|---|
+| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` | The menu entry starts the installed RPM, the window opens without kguiaddons, and a person can read every category on the pictures, with the light colours and the dark ones |
+| 2. Each tool: open, recognise its window, close, no message | `tools` | Each entry of the catalog opens its real tool on Plasma: the expected window comes, closes with the status 0, and Arcana says nothing. The firewall is the known exception |
+| 3. Password window closed: HardDrake, then KDE Partition Manager | `cancelled` | Closing the real password window of Plasma leaves a short reminder, never an error message |
+| 4. Real keyboard: search, Enter, close, arrows | `keyboard` | The keys of a real keyboard, not those of a test: the cursor is in the search field, Enter opens the first result, the arrows go from one list to the other, Alt+F4 closes |
+| 5. Arcana closed while HardDrake is open | `left-open` | Arcana closes at once, and the tool that it opened stays |
+| 6. Software sources: Emporium closed, open, removed | `software` | Emporium shows its page of the sources, closed or already open. Then, without Emporium, the two entries open rpmdrake and drakrpm-editmedia: what everybody has as long as Emporium is not published |
+| 7. Missing tools | `missing-tools` | Without any tool, each entry says "Not installed", and opening one names the package to install |
+| 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` | The button opens the page of the application in the real Emporium, then the real dnfdragora. Cancelled: nothing is installed, and Arcana says nothing. Accepted: the package comes, and the entry is up to date |
+| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` | The menu of a line changes the tool that opens, the choice is still there after Arcana is closed, and "Back to the default choice" undoes it. Shift+F10 and the Menu key open the menu |
+| 10. Screen reader: what Orca says of a search, a menu and a missing tool | `screen-reader` | The real Orca says, in French, the number of results, the line and the key of its menu, each line of the menu, and the message of a missing tool |
+| 11. GNOME and Xfce: each category, the tool for the date, the dark mode | `gnome`, `xfce` | The same RPM in a real session of GNOME (Wayland) and of Xfce (X11), opened by sddm: the window, each category, the tool for the date, the dark colours. Until this run, these two desktops were only seen in containers |
 
-What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `snapshot restore` drops the current state of the VM: keep nothing in it.
+Before the scenarios, the step `install` proves that the RPM builds from the commit, that dnf installs it on a real system with its optional packages, that `rpm -V` finds no difference, and that the French translation is there.
+
+What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `screen-reader` turns on the setting "a screen reader is on" of the session, and puts it back at the end, even after a failure. `gnome` and `xfce` install a desktop and open its session in the place of Plasma: the next restore forgets them too. `snapshot restore` drops the current state of the VM: keep nothing in it.
 
 ## Before the first run
 
@@ -62,6 +66,19 @@ git archive --format=tar.gz --prefix=arcana-acceptance/ -o arcana-acceptance.tar
 
 Unpacked there, it needs `--branch` or `--commit`.
 
+## A full run
+
+Without the name of a scenario, the thirteen scenarios are played, in this order:
+
+`start-light`, `start-dark`, `cancelled`, `keyboard`, `other-tool`, `screen-reader`, `tools`, `left-open`, `missing-tools`, `install-button`, `software`, `gnome`, `xfce`.
+
+- `cancelled` comes before any password is typed: polkit keeps a password for a few minutes, and its window would not come.
+- `software` is the last scenario of Plasma. At its end it removes Emporium, then opens "Install and remove software" and "Software sources" again: they must open rpmdrake and drakrpm-editmedia. `install-button` needs Emporium: it comes before.
+- `gnome` and `xfce` end the session of Plasma: they always come last.
+- A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played.
+
+Time: about fifty minutes. It is an estimate, a full run was never timed. The second run took twenty-four minutes for nine of these scenarios and one that no longer exists; `other-tool` and `screen-reader` add about five minutes; `gnome` about ten, with 650 MB to download and install; `xfce` about six, with 240 MB. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
+
 ## After the first run
 
 Confirmed in the VM on 2026-12-25 (Plasma, service `network`, NetworkManager not installed):
@@ -92,6 +109,7 @@ Added since the first run:
 Confirmed in the VM on 2026-12-26 (commit dd20f79, Plasma, NetworkManager not installed):
 
 - 27 of the 28 entries open and close with the exit status 0, without a message in Arcana. For "Old kernels", the password is refused on purpose. The last one is the firewall: the known defect of Mageia, named in the report;
+- the tools behind these 27 entries were those of Plasma: thirteen pages of System Settings, Emporium for the two entries of the software, Dolphin, SystemdGenie, KDE Partition Manager, Skanpage, Timeshift, BleachBit, KSystemLog, and five tools of Mageia (draknetcenter, drakinvictus, drakboot, HardDrake, remove-old-kernels). rpmdrake and drakrpm-editmedia opened in the scenario `software`, once Emporium was removed. Read on 2026-12-29 in the catalog and the scenarios of the commit dd20f79, not in the report. What Plasma replaces was not opened: drakuser, drakproxy, draklocale, nm-connection-editor, GParted, Simple Scan, system-config-printer, GNOME Fonts and GNOME Logs, nor any tool of another desktop;
 - without NetworkManager, "Network connections" opens `draknetcenter`;
 - Arcana is in Esperanto, although `%_install_langs` of the VM only has English and French;
 - the button "Install" shows the page of KDE Partition Manager in Emporium, with "Installer à partir de Mageia" (install from Mageia). Flathub is off in this VM: nothing is proved with Flathub on;
@@ -118,7 +136,7 @@ The four scenarios `start-light`, `start-dark`, `keyboard` and `other-tool`, in 
 
 - Shift+F10 and the Menu key, sent as scancodes, open the menu of the chosen line.
 - The window of drakclock has the class `Drakclock`: `windows.toml` has it.
-- In French, the menu says "Plasma System Settings", and the window that opens has the title "Configuration du système": the names of the tools are not translated.
+- In French, the menu says "Plasma System Settings", and the window that opens has the title "Configuration du système": the names of the tools are not translated. Since 0.6.0, they are.
 
 The scenario `esperanto` was then removed: Esperanto left version 1 (VertOurs, 2026-12-28). The runs above still name it. The step `install` checks that the French translation is installed, for the reason found in the first run.
 
@@ -133,13 +151,48 @@ Added on 2026-12-28 for M3b, seen in the VM on 2026-12-29. It installs nothing: 
 
 At the end, even after a failure, the entry is back to its default tool.
 
-After each run, copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
+## The scenario `screen-reader`
+
+Added on 2026-12-29 for M3c, not run on a VM yet. Played in a KWin without a screen, with the real Orca 49.5.
+
+`dnf` installs `orca` and `lib64louis20` (Orca does not start without it, and its package does not ask for it): the next restore of the snapshot forgets them. Orca is loud: the sound of the VM can stay off, the scenario reads the record of Orca and not the sound.
+
+1. Orca starts, then the installed Arcana, used with real keys. "date": the number of results. Down: the line, and the key of its menu.
+2. Shift+F10, Down, Escape, twice: the second menu must speak as the first one.
+3. Arcana again, without any tool in its `PATH`: Enter on the same entry, and the message of the missing tool.
+
+The report shows every sentence of Orca, in the order ("Orca, sur la ligne : ..."). The role names, "button" for example, are in the language of Orca. At the end, even after a failure, Orca is stopped and the setting is as before.
+
+## The scenarios `gnome` and `xfce`
+
+Added on 2026-12-29 for M3d, not run on a VM yet. They come last, whatever the order asked for, because they end the session of Plasma.
+
+1. `dnf` installs `task-gnome-minimal` (about 650 MB) or `task-xfce-minimal` (about 240 MB), without the optional packages. With less than 3 GB free, without the network or without sddm, the scenario is KO with the reason, and Plasma stays.
+2. As root, outside the session: `/etc/sddm.conf.d/zz-arcana-vm-acceptance.conf` asks sddm for an automatic login into the new session, the lines `User` and `Session` of `/etc/sddm.conf` are set aside (this file wins), sddm stops, the session of the user ends with its `systemd --user`, sddm starts. The session is `gnome-wayland.desktop`: `gnome.desktop` exists for X11 too.
+3. The host waits for the new session (`loginctl`, property `Desktop`). When it does not come, the scenario is KO with a picture, and the next one is played.
+4. `other_desktops.py` takes the variables of a program of the session, starts Arcana, then asks the host for keys and pictures: the six categories, "Date and time", Alt+F4, the dark mode, Alt+F4. There is no KWin to list the windows: it checks the programs that run. A person looks at the pictures.
+
+The word that finds "Date and time" has only letters that are at the same place on a French keyboard and on a US one: the keyboard of the new session may not be the one of Plasma.
+
+What was tried, on 2026-12-29:
+
+- in a container with systemd, logind and the real sddm 0.21.0: the change of session, to GNOME then from GNOME to Xfce, eight to ten seconds each, then both scenarios to the end, with the real settings of GNOME and the real drakclock. The screens were fake: Xvfb for sddm, `gnome-shell --headless` for GNOME, and a polkit rule in the place of an active session for drakclock;
+- in the CI, at each run: `other_desktops.py` in a GNOME Shell and an Xfce without a screen (`tests/ui/test_other_desktops.py`);
+- the host script, with the fake VBoxManage.
+
+Not tried: the commands that need `sudo` in the VM, a graphics card, the guest additions during the change of session.
+
+## After a run
+
+Copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
 
 ## The files
 
 - `vm-acceptance.sh`: on the computer that hosts the VM. bash, coreutils, grep, sed, find and tar; ImageMagick makes the report smaller when it is there.
 - `vm-acceptance-guest.sh`: in the VM, started by the first one.
+- `screen_reader.py`: starts Orca and reads what it says, for `scenarios.py` and `tests/ui/test_screen_reader.py`.
 - `scenarios.py`: the scenarios, in the session of the VM. It drives the installed Arcana, and asks the host for pictures, keys and the password.
+- `other_desktops.py`: the scenarios `gnome` and `xfce`, in the session of that desktop.
 - `windows.toml`: the class of the window of each tool.
 
 The two shell scripts come from Emporium, by the same author, under BSD-3-Clause (`LICENSES/BSD-3-Clause.txt`), and were changed. Their headers name the commit.
@@ -148,5 +201,6 @@ The two shell scripts come from Emporium, by the same author, under BSD-3-Clause
 
 - `tests/acceptance/`: the host script with a fake VBoxManage: the report, the refusals, the stops, the VM powered off, the password in no file, and no other command of VBoxManage.
 - `tests/ui/test_scenarios.py`: every scenario in a real KWin without a screen, with the real window of Arcana, one page of System Settings and BleachBit. The password window, the other tools (Emporium and dnfdragora included) and the host are fake.
+- `tests/ui/test_other_desktops.py`: the scenarios `gnome` and `xfce` in a real GNOME Shell and a real Xfce without a screen, with real keys. The session is already open, and drakclock is fake.
 - `tests/ui/test_real_tools.py`: every page of System Settings of the catalog, really opened from Arcana and closed, in the CI.
 - By hand, on 2026-12-25, in a container: the step `install` with the packages of Mageia (build, dnf, `rpm -V`).

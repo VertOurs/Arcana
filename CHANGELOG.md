@@ -6,33 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-29
+
+The release candidate of version 1. Nothing was released before it, so this section describes the whole of Arcana. Its known limits are in the [README](README.md#known-limits).
+
 ### Added
 
-- The `arcana` command. It opens a window titled "Control Center" and refuses to start as root.
-- Twenty-eight entries in six categories. Each one opens an existing tool: the one of the desktop when there is one, a neutral tool elsewhere.
+- The `arcana` command, and "Arcana" in the menu of the desktop. It opens one window. It refuses to start as root: the tools ask for the administrator password themselves.
+- Twenty-eight entries in six categories, each with an everyday name and one sentence. Each one opens an existing tool: the one of the desktop when there is one, a widely used tool elsewhere.
 - The settings of the desktop on Plasma, GNOME, Xfce, MATE, LXQt and Cinnamon. An entry that a desktop has no tool for is not shown there.
-- Search by name, everyday words ("wifi", "clean", "diskdrake") and description, in the language of the user, without regard to capital letters and accents. The whole window works with the keyboard.
-- A tool that is not installed stays visible, with the name of its Mageia package.
-- A button "Install" for a missing tool. It opens the page of the application in Emporium, or dnfdragora with the package. The entry is up to date as soon as the tool is installed.
-- A message when a tool cannot start or stops with an error. When the user closes the password window, only a short notification.
-- A small button on each entry that two installed tools or more can open: the user may prefer another tool, GParted instead of KDE Partition Manager for example, and go back to the default choice. The right button of the mouse, the Menu key and Shift+F10 open the same menu. The choice is kept in `~/.config/arcana/settings.json`.
-- English and French.
-- An RPM package for Mageia 10, with a menu entry.
-
-### Changed
-
-- "Software sources" opens the page "Sources" of Emporium when it is installed.
-- "Network connections" opens the network center of Mageia when NetworkManager does not run. The other settings are empty in that case.
-- "Disks and partitions" opens KDE Partition Manager on Plasma and GNOME Disks on GNOME, GParted elsewhere.
-- The window no longer repeats its title above the search field. Two entries are easier to tell apart, and nothing is cut in the smallest window.
-- The categories have icons in one colour, the entries icons in colour when the theme has a good one. "Proxy" and "Network folders" no longer share the same picture.
+- Search by name, everyday words ("wifi", "clean", "nvidia", "diskdrake") and description, in the language of the user, without regard to capital letters and accents. The entries whose name matches come first.
+- A tool that is not installed stays visible, with the name of its Mageia package and a button "Install". The button opens the page of the application in Emporium, or dnfdragora with the package. The entry is up to date as soon as the tool is installed.
+- A small button on each entry that two installed tools or more can open: prefer another tool, GParted instead of KDE Partition Manager for example, and go back to the default choice. The right button of the mouse, the Menu key and Shift+F10 open the same menu. The choice is kept in `~/.config/arcana/settings.json`: an update keeps it, and so does a removal of the package.
+- A message when a tool cannot start or stops with an error, with the reason. When the password window is closed, only a short reminder.
+- The keyboard alone is enough: the cursor starts in the search field, the arrows go through both lists, Enter opens, and the keyboard is always on something that shows.
+- A screen reader says the lines, the messages, the number of results once the search is typed, and the menu of the tools. It tells which entries have such a menu, and the key that opens it.
+- Light and dark: the window follows the desktop, and a change while it is open. Outside Plasma, the dark mode needs the package `breeze-common`, installed with Arcana by default; without it, the window stays light.
+- Easy to read with every theme: the chosen line, the label "Not installed", and the icons of the categories and of the small buttons, which follow the colour of the text. Nothing is cut in the smallest window, also with the larger letters of GNOME.
+- English and French. In French, a tool has the name of its own window: "Configuration du système (Plasma)", "Disques (GNOME)".
+- "Install and remove software" and "Software sources" open Emporium when it is installed, rpmdrake and its media manager otherwise.
+- "Network connections" opens the network center of Mageia when NetworkManager does not run: the other settings are empty in that case.
+- "Disks and partitions" opens KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere.
+- A page of System Settings whose module is missing counts as not installed, with the package of the module.
+- A tool of Mageia that runs as root cannot open its window in some Wayland sessions (Xfce and LXQt). Arcana says so, and to use an X11 session.
+- On Plasma, the window opens without the package `kguiaddons`.
+- An RPM package for Mageia 10. dnf installs it on a system that only has Plasma, GNOME or Xfce, updates it from an older version, and removes it without leaving a file of the package (tried in containers).
 
 ### Fixed
 
-- The word "nvidia" finds "Hardware", which leads to the settings of the graphics card. Before, the search found nothing.
-- Search puts the entries whose name matches first: "services" then Enter opens the services, not the firewall.
-- A page of System Settings whose module is missing counts as not installed, with the package of the module. Before, System Settings opened on its first page.
-- On Plasma, closing the password window no longer shows an error message.
-- On Plasma, the window opens without the package `kguiaddons`, and the terminal no longer fills with "Binding loop" warnings.
-- When the window cannot open, the message gives the cause found by Qt.
-- "Not installed" is easy to read with every theme, also on the selected line. Before, it was pale orange on light grey.
+- In French, a no-break space comes before each colon, "Ouverture" no longer reads wrong before a name that starts with a vowel, and two sentences are clearer ("Écran", "Anciens noyaux").

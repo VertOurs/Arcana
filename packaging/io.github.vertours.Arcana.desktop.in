@@ -2,7 +2,7 @@
 [Desktop Entry]
 Type=Application
 Name=Arcana
-GenericName=Control Center
+GenericName=Alternative control center for Mageia
 Comment=Find and open the settings of Mageia
 Keywords=settings;configuration;system;administration;
 Exec=arcana

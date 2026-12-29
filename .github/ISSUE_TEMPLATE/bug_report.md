@@ -4,6 +4,8 @@ about: Arcana, or a tool it opens, does not behave as expected
 labels: bug
 ---
 
+Arcana is unofficial: please do not report its problems to Mageia. The known limits are in the README: the firewall of Mageia 10 does not open, for example, and Arcana cannot change that.
+
 **What happened, and what did you expect?**
 
 **Steps to see it again**
@@ -15,7 +17,7 @@ labels: bug
 
 - Version of Mageia (`cat /etc/os-release`):
 - Version of Arcana (`rpm -q arcana`):
-- Desktop (`echo $XDG_CURRENT_DESKTOP`):
+- Desktop and session (`echo $XDG_CURRENT_DESKTOP $XDG_SESSION_TYPE`):
 - The entry of Arcana, if one is involved:
 - Does the tool work when you start it without Arcana? (yes, no, not tried):
 

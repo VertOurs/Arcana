@@ -50,7 +50,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 
 ## Kept
 
-- msecgui, in an advanced section. Not in the catalog yet: it refuses an ordinary user (solutions in `docs/internal/STATE.md`).
+- msecgui, in an advanced section. Not in the catalog of version 1: it refuses an ordinary user ("For later" below).
 - drakfirewall and drakinvictus (Shorewall), decided on 2026-12-15: in version 1, the firewall entry opens the tool of the firewall that Mageia ships. Arcana never switches firewalls.
   - Done in M2: while firewalld runs, the entry opens manafirewall (Mageia's tool for firewalld, 0.99.2 in Mageia 10 core), otherwise firewall-config when only this one is installed. Reason: drakfirewall sets Shorewall, so it would change nothing for a firewall that firewalld runs.
 - harddrake2 and drakboot, as they are in version 1 (rewrite planned later, see below).
@@ -200,7 +200,7 @@ Facts to keep in mind:
 - `drakhardware` takes its pictures from the package harddrake-ui, which requires drakxtools. So the entry names harddrake-ui as the package to install.
 - The polkit rule of `drakclock` says `yes` for the active session: no password. The other drak* tools above ask for the password of the administrator and keep it for a few minutes (`auth_admin_keep`).
 - BleachBit has a polkit rule, used only when it is started with `pkexec bleachbit`. Arcana never does it: it cleans the files of the user only, never the system (VertOurs, 2026-12-25).
-- The firewall does not open for an ordinary user on Mageia 10, whatever starts it (seen in the virtual machine and proven in a container, 2026-12-25). In drakx-net-text 2.65, `org.mageia.drakfirewall6.policy` uses again the action name `org.mageia.drakfirewall.pkexec.run` of `org.mageia.drakfirewall.policy`. polkitd keeps one of the two, the one of `/usr/libexec/drakfirewall6`; pkexec then uses the generic action for `/usr/libexec/drakfirewall` and removes `DISPLAY`: no window after the password. To check: `pkaction --verbose --action-id org.mageia.drakfirewall.pkexec.run`. Arcana does not work around it. To report to Mageia: VertOurs decides.
+- The firewall does not open for an ordinary user on Mageia 10, whatever starts it (seen in the virtual machine and proven in a container, 2026-12-25). In drakx-net-text 2.65, `org.mageia.drakfirewall6.policy` uses again the action name `org.mageia.drakfirewall.pkexec.run` of `org.mageia.drakfirewall.policy`. polkitd keeps one of the two, the one of `/usr/libexec/drakfirewall6`; pkexec then uses the generic action for `/usr/libexec/drakfirewall` and removes `DISPLAY`: no window after the password. To check: `pkaction --verbose --action-id org.mageia.drakfirewall.pkexec.run`. Arcana does not work around it. VertOurs reported it to Mageia on 2026-12-28.
 - `gnome-control-center` refuses to run outside GNOME and Unity (message read in the program). It is the last alternative of its entries.
 
 ### Desktop names
@@ -209,7 +209,7 @@ Values of `XDG_CURRENT_DESKTOP`, from `DesktopNames` in the session files of the
 
 ### Entries added in M2
 
-Read on 2026-12-25 in the file lists of the official repositories (core/release and core/updates, x86_64), then opened one by one in a KWin without a screen, in a Mageia 10 container. "x" in the last column: a window came, and closing it gave status 0; the numbers are explained below. Not run on a VM yet, and never on the real GNOME, Xfce, MATE, LXQt or Cinnamon.
+Read on 2026-12-25 in the file lists of the official repositories (core/release and core/updates, x86_64), then opened one by one in a KWin without a screen, in a Mageia 10 container. "x" in the last column: a window came, and closing it gave status 0; the numbers are explained below. Since then, on Plasma, in a VM (`scripts/acceptance/README.md`). On the other desktops: "Seen on the other desktops" below.
 
 | Entry | Command | Package | Opened |
 |---|---|---|---|
@@ -256,6 +256,20 @@ Read on 2026-12-25 in the file lists of the official repositories (core/release 
 3. On Wayland, the screen settings of Xfce ended with status 1 in KWin (a protocol that KWin does not offer), and the mouse settings say that they only work on X11. The mouse settings opened on X11.
 4. At its first start, it asks to install task-printing-server with gurpmi, the tool of Mageia for urpmi. This is the choice of system-config-printer in Mageia, not of Arcana.
 5. The window of Caja and Nautilus came, but the program stayed after it closed: they also run the desktop. In their real session they are already running, and the command ends at once.
+
+### Seen on the other desktops
+
+On 2026-12-29, with the packages of Mageia 10, in containers: never on a real computer nor in a VM yet (scenarios `gnome` and `xfce` of the acceptance test, planned at the end of M4).
+
+| Desktop | How | Arcana | Tools opened from Arcana |
+|---|---|---|---|
+| GNOME Shell 49.7, Wayland | Without a screen, at each run of the CI; once, a whole session opened by sddm | Light, dark, a change while it is open, the keyboard, no message of Qt | "Date and time": the real settings of GNOME, on the right page |
+| Xfce (xfwm4 4.20.0), X11 | The same | The same, and the icon of the title bar | "Date and time": the real drakclock, in the session opened by sddm (fake in the CI) |
+| Cinnamon 6.6.7, X11 | Once, in Xvfb | Light and dark. With the icons Mint-Y, "Network and security", "Hardware and disks" and "Maintenance" are plain shapes: Mint-Y has no version in one colour of them | None |
+| LXQt 2.3 (openbox, theme `lxqt` of Qt), X11 | Once, in Xvfb | Light. It stays light with dark colours: the theme of LXQt does not tell Qt that it is dark | None |
+| MATE (marco 1.28.1), X11 | Once, in Xvfb | Light. The dark mode could not be tried: the settings of MATE did not run | None |
+
+The tools of MATE, LXQt and Cinnamon were only opened one by one, outside their desktop (table above).
 
 ### Chosen in M2
 

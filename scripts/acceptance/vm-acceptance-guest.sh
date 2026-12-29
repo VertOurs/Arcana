@@ -24,10 +24,12 @@
 #   crashes                      the crashes of the boot, with their time
 #   theme restore                the colour scheme of the start again
 #   show install.log             prints that file
+#   open-session USER SESSION    as root, by "prepare" of the scenarios gnome and xfce: ends the
+#                                session of USER, then sddm opens the session of this file
 #
 # Everything it writes goes to <tree>/build/vm-acceptance/. Root (sudo -n) is used for: dnf, rpm,
 # journalctl, the level of polkitd, the recorder of the password windows (busctl monitor of the
-# system bus) and the tools that a scenario could not close.
+# system bus), the tools that a scenario could not close, and the change of session.
 
 set -euo pipefail
 
@@ -35,9 +37,12 @@ PROTOCOL=1
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 RUN=$ROOT/build/vm-acceptance
 SCENARIOS_PY=$ROOT/scripts/acceptance/scenarios.py
+OTHER_DESKTOPS_PY=$ROOT/scripts/acceptance/other_desktops.py
 MONITOR_UNIT=arcana-vm-acceptance-monitor
 # Arcana itself, when a scenario starts the installed command (scenarios.py)
 ARCANA_UNIT=arcana-vm-acceptance-app
+# The change of session, as root
+SESSION_UNIT=arcana-vm-acceptance-session
 
 # guestcontrol gives a short environment: what the commands below need
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
@@ -163,6 +168,76 @@ prepare_missing() {
     dnf_tools install dnfdragora dnfdragora-qt || fail "dnf install dnfdragora failed (see install.log)"
 }
 
+# The screen reader. Orca does not start without lib64louis20, and its package does not ask for it.
+prepare_screen_reader() {
+    dnf_tools install orca lib64louis20 || fail "dnf install orca failed (see install.log)"
+    say "screen reader: $(rpm -q orca lib64louis20 | tr '\n' ' ')"
+    screen_reader_setting get-property > "$RUN/screen-reader-start" || fail "the setting of the screen reader could not be read"
+}
+
+# screen_reader_setting get-property | set-property b VALUE: "a screen reader is on", for the session
+screen_reader_setting() {
+    local verb=$1
+    shift
+    busctl --user "$verb" org.a11y.Bus /org/a11y/bus org.a11y.Status ScreenReaderEnabled "$@"
+}
+
+# As before the scenario, even when it was stopped before its end. Orca ends with its service.
+restore_screen_reader() {
+    local start
+    [ -f "$RUN/screen-reader-start" ] || return 0
+    start=$(cat "$RUN/screen-reader-start")
+    [[ $start =~ ^b\ (true|false)$ ]] || fail "not a setting of the screen reader: $start"
+    screen_reader_setting set-property b "${BASH_REMATCH[1]}" || fail "the setting of the screen reader was not restored"
+    rm "$RUN/screen-reader-start"
+    say "screen reader: the setting is ${BASH_REMATCH[1]} again"
+}
+
+# --- Another desktop ----------------------------------------------------------------
+
+# prepare_desktop PACKAGE SESSION: installs a small desktop (the next restore of the snapshot
+# forgets it), then opens its session in the place of the one of Plasma. Until the packages are
+# there, nothing has changed. The host waits for the new session.
+prepare_desktop() {
+    local package=$1 session=$2 free
+    systemctl is-active --quiet sddm.service || fail "la session de cette VM n'est pas ouverte par sddm : elle n'est pas changée"
+    free=$(df --output=avail -k /usr | tail -n 1 | tr -dc '0-9')
+    [ "${free:-0}" -ge $((3 * 1024 * 1024)) ] || fail "il manque de la place pour $package : $((${free:-0} / 1024)) Mio libres, 3072 demandés"
+    dnf_tools install "$package" || fail "$package n'a pas pu être installé (réseau ?) : $(tail -n 3 "$RUN/install.log" | tr '\n' ' ')"
+    say "bureau installé : $(rpm -q "$package")"
+    find /usr/share/wayland-sessions /usr/share/xsessions -name "$session" 2> /dev/null | grep -q . || fail "le fichier de session $session n'existe pas"
+    # Not a child of this command, which belongs to the session that ends
+    sudo -n systemctl reset-failed "$SESSION_UNIT.service" > /dev/null 2>&1 || true
+    sudo -n systemd-run --unit="$SESSION_UNIT" --collect --quiet \
+        -- /bin/bash "$ROOT/scripts/acceptance/vm-acceptance-guest.sh" open-session "$USER_NAME" "$session" \
+        || fail "le changement de session n'a pas pu être lancé"
+    say "session demandée : $session"
+}
+
+# As root. Read in the package sddm 0.21.0 of Mageia 10: the files of sddm.conf.d are read first and
+# /etc/sddm.conf wins (sddm.conf(5)); the automatic login only happens at the start of the service.
+cmd_open_session() {
+    local user=${1:-} session=${2:-} uid
+    [ "$USER_ID" = 0 ] || fail "open-session: not root"
+    [[ $user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || fail "not a user name: $user"
+    [[ $session =~ ^[a-z-]{1,40}\.desktop$ ]] || fail "not a session: $session"
+    uid=$(id -u "$user")
+    # The command that started this one has the time to end
+    sleep 3
+    mkdir -p /etc/sddm.conf.d
+    printf '[Autologin]\nUser=%s\nSession=%s\n' "$user" "$session" > /etc/sddm.conf.d/zz-arcana-vm-acceptance.conf
+    [ ! -f /etc/sddm.conf ] || sed -i -E '/^\[Autologin\]/,/^\[[^A]/ s/^(User|Session)[ =]/#&/' /etc/sddm.conf
+    systemctl stop sddm.service
+    # systemd --user too: it would give the variables of the old session to the new one
+    loginctl terminate-user "$user" || true
+    for _ in $(seq 60); do
+        systemctl is-active --quiet "user@$uid.service" || break
+        sleep 0.5
+    done
+    systemctl reset-failed sddm.service || true
+    systemctl start sddm.service
+}
+
 cmd_prepare() {
     local name
     name=$(scenario_name "${1:-}")
@@ -172,6 +247,10 @@ cmd_prepare() {
         start-dark) theme_save; apply_scheme BreezeDark ;;
         cancelled | tools | left-open | software | keyboard) install_tools ;;
         install-button) prepare_missing ;;
+        screen-reader) prepare_screen_reader ;;
+        # Not gnome.desktop: it exists for X11 too
+        gnome) prepare_desktop task-gnome-minimal gnome-wayland.desktop ;;
+        xfce) prepare_desktop task-xfce-minimal xfce.desktop ;;
         *) say "nothing to prepare" ;;
     esac
     say "prepared: $name"
@@ -301,11 +380,12 @@ cmd_start() {
 
 # Run by systemd --user (cmd_start): the scenario, its output in its log, its exit code in a file
 cmd_run_scenario() {
-    local name dir rc=0
+    local name dir rc=0 program=$SCENARIOS_PY
     name=$(scenario_name "${1:-}")
     dir=$RUN/$name
+    case $name in gnome | xfce) program=$OTHER_DESKTOPS_PY ;; esac
     # /usr/bin/python3 and the installed package: never the sources of the tree
-    env -u PYTHONPATH /usr/bin/python3 "$SCENARIOS_PY" run "$name" "$dir" "$RUN/ack" > "$dir/scenario.log" 2>&1 || rc=$?
+    env -u PYTHONPATH /usr/bin/python3 "$program" run "$name" "$dir" "$RUN/ack" > "$dir/scenario.log" 2>&1 || rc=$?
     echo "$rc" > "$dir/exit-code"
 }
 
@@ -351,6 +431,7 @@ cmd_stop() {
     name=$(scenario_name "${1:-}")
     systemctl --user stop "$(unit_of "$name").service" "$ARCANA_UNIT.service" > /dev/null 2>&1 || true
     sudo -n systemctl stop "$MONITOR_UNIT.service" > /dev/null 2>&1 || true
+    [ "$name" != screen-reader ] || restore_screen_reader
     say "stopped: $name"
 }
 
@@ -426,6 +507,7 @@ case ${1:-} in
     stop) shift; cmd_stop "$@" ;;
     after) shift; cmd_after "$@" ;;
     crashes) crash_list ;;
+    open-session) shift; cmd_open_session "$@" ;;
     theme) shift; cmd_theme "$@" ;;
     show) shift; cmd_show "$@" ;;
     -h | --help) sed -n '7,/^$/{/^$/!p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;

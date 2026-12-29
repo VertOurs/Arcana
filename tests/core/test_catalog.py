@@ -86,6 +86,11 @@ def test_a_tool_stays_on_its_desktop_unless_the_catalog_says_so(tmp_path: Path) 
     assert [tool.elsewhere for tool in entry.alternatives] == [False, False]
 
 
+def test_a_window_of_root_is_declared(tmp_path: Path) -> None:
+    (entry,) = load(tmp_path, VALID.replace("elsewhere = true\n", "root_window = true\n")).entries
+    assert [tool.root_window for tool in entry.alternatives] == [False, True]
+
+
 def test_the_installers_are_optional(tmp_path: Path) -> None:
     without = VALID[: VALID.index("[[installer]]")]
     assert load(tmp_path, without).installers == ()

@@ -10,7 +10,7 @@ ADR 0004 decides that a TOML catalog drives Arcana, and `docs/SPEC.md` decides h
 
 ### Schema
 
-One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `keywords`, `needs`, `package`, `appstream`, `desktops` and `elsewhere`.
+One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `keywords`, `needs`, `package`, `appstream`, `desktops`, `elsewhere` and `root_window`.
 
 ```toml
 [[installer]]                        # optional, in order of preference: what installs a missing tool
@@ -31,17 +31,19 @@ keywords = "hard drive;diskdrake"    # optional, translated: other words that fi
 icon = "drive-harddisk"
 
 [[entry.alternative]]
-tool = "GParted"                     # name shown in the messages, never translated
+tool = "GParted"                     # name shown in the menu and the messages, translated
 command = ["gparted"]                # argument list; the first item is found in the PATH
 needs = ["/usr/lib*/page.so"]        # optional: files or folders that must exist too
 package = "gparted"                  # optional: Mageia package to install to get the tool
 appstream = "gparted.desktop"        # optional: its name for Emporium, see "Missing tool"
 desktops = ["KDE"]                   # optional: values of XDG_CURRENT_DESKTOP
 elsewhere = true                     # optional, only with "desktops": see "Another tool"
+root_window = true                   # optional: its window runs as root, see "Launch"
 ```
 
 - Loading stops at the first mistake, with the file, the entry and the field. An unknown field is a mistake, so that a typing error does not go unseen.
 - The names of desktops live only in this file. The code compares texts.
+- `tool` is translated when it is displayed, and only then (Claude, 2026-12-29, to confirm by VertOurs; before, it was never translated). In French, the menu said "Plasma System Settings" and the window had the title "Configuration du système". A translation is the `Name` of the desktop file of the tool in that language, with the desktop in brackets when the English name tells it. The settings of the user and the choice of the tool use the command, never this name.
 - In one entry, no two alternatives start with the same command (the first item of `command`): the settings of the user name a tool by it ("Another tool").
 - The alternatives without `desktops` go first in their entry. The rule of `docs/SPEC.md` ("the first installed one, in catalog order") then never opens the settings of another desktop when the neutral tool is there.
 
@@ -104,13 +106,15 @@ The id of the entry, then the first item of `command` of the tool. JSON, because
 - A preferred tool that is removed, or not offered any more: the default tool opens, and the choice stays written. It serves again when the tool comes back.
 - "Back to the default choice" removes the line of the entry.
 
-**In the window.** A small button without text at the end of the line, always visible, only when there is a choice. Its menu lists the offered tools with a round mark on the one that opens now, then "Back to the default choice", which is disabled as long as nothing is chosen. Choosing opens nothing, and counts at once. The right button of the mouse on a line, and the Menu key or Shift+F10 on the current line, open the same menu. No settings page.
+**In the window.** A small button without text at the end of the line, always visible, only when there is a choice. Its menu lists the offered tools with a round mark on the one that opens now, then "Back to the default choice", which is there only when a tool was chosen. Every line does something: no separator (2026-12-29). Choosing opens nothing, and counts at once. The right button of the mouse on a line, and the Menu key or Shift+F10 on the current line, open the same menu. No settings page.
 
 ### Launch
 
 - The tool starts without a shell, in a session of its own (`start_new_session`), without any link to the input and output of Arcana. It goes on when Arcana closes.
 - While Arcana is open, it looks once per second whether the tools it started have ended. It never waits for them.
 - A second activation of the same entry within one second is ignored: a double click opens one tool, not two.
+
+- A tool with `root_window` is not opened in a Wayland session that refuses the windows of root (Claude, 2026-12-29, to confirm by VertOurs). Arcana says so, and to use an X11 session. See below.
 
 | What happens | What Arcana shows |
 |---|---|
@@ -122,6 +126,8 @@ The id of the entry, then the first item of `command` of the tool. JSON, because
 By the manual page of `pkexec` (polkit 127, read on 2026-12-24 in `polkit-127-3.1.mga10`), 126 means that the user closed the password window, and 127 that the permission was refused or that an error happened. The scripts of the drak* tools, `gparted` and `timeshift-launcher` pass them on.
 
 On Plasma, closing the password window gives 127, not 126. Seen by VertOurs on 2026-12-17 in a Mageia 10 virtual machine (Escape in the window of `pkexec true`: "Not authorized", status 127), and read in the sources: `PolicyKitListener::dialogCanceled()` of polkit-kde-agent-1 6.5.5 ends without an error, so polkitd does not mark the request as dismissed. The two statuses cannot be told apart from "the user changed their mind", and that is by far the most common case: the user is told what happened, without an alarm.
+
+**Windows of root on Wayland.** The drak* tools run as root through `pkexec` and use X11. In a Wayland session, the X server (Xwayland) lets in the user, and root only with the key in the file that the variable `XAUTHORITY` names. Plasma and GNOME set it. A session with the compositor labwc does not (Xfce on Wayland, LXQt on Wayland). Tried in containers on 2026-12-29, as root, with and without the variable: with it (KWin), drakclock, drakboot, drakrpm, drakproxy, drakinvictus, drakuser and draknetcenter open their window; without it (labwc), none does, "Authorization required, but no authorization protocol specified". They then end with status 0, except drakboot and drakproxy, which stay without a window: Arcana saw nothing wrong, and the user saw nothing at all. So it looks at the variable just before, only for the tools that the catalog names. GParted is not one of them: its script opens the access by itself (`xhost`). Arcana does not do the same for the drak* tools: letting root in is a decision about security, not one for a launcher. A user who ran `xhost` alone is refused too, although the tool would open.
 
 ## Alternatives
 
