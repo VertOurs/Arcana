@@ -1,6 +1,6 @@
 # Publication checklist (internal, remove before publication)
 
-For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner.
+For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner. Updated the same day, after the merge of the stack, with the sixth run of the acceptance test and the decisions of the owner on points 2 and 5.
 
 One fact first: **the repository is already public** (GitHub answers `visibility: public`, 2026-12-29). So the internal files below can be read by anyone today, and "publication" means the release 1.0.0, not the visibility.
 
@@ -15,6 +15,8 @@ One fact first: **the repository is already public** (GitHub answers `visibility
 
 ## 2. Internal files: keep or remove
 
+**Decision (VertOurs, 2026-12-29): the recommendations below are accepted.** In the pull request of 1.0.0: `docs/internal/` goes, and the section "Central state" of `CLAUDE.md`. Everything else stays, `.claude/hooks/` included, with the name that they hold. Nothing is removed before that pull request.
+
 Recommendation of Claude and its reason. Removing a file from `main` does not remove it from the history: these files hold no personal data and no secret, so the history can stay.
 
 | File | Recommendation | Reason |
@@ -23,9 +25,9 @@ Recommendation of Claude and its reason. Removing a file from `main` does not re
 | `docs/internal/PROPOSALS.md` | Remove | The same. The decisions it led to are in the code and in the ADRs |
 | `docs/internal/LAUNCH_PROMPT.md` | Remove | The prompts of the first sessions, in French. Nothing a reader of the project uses |
 | `docs/internal/PUBLICATION.md` | Remove, last | This file, once ticked. The text of the release (point 4) goes to the page of the release |
-| `CLAUDE.md` | Keep, without its section "Central state" | ADR 0005 presents the autonomous agent and its safeguards as a part of the project, and `scripts/check.sh` tests them. But "Central state" names a private repository of the owner, and its file. Protected: only VertOurs can change it. It also points to `docs/internal/STATE.md` and `docs/internal/PROPOSALS.md`: to rewrite if they go |
+| `CLAUDE.md` | Keep, without its section "Central state" | ADR 0005 presents the autonomous agent and its safeguards as a part of the project, and `scripts/check.sh` tests them. But "Central state" names a private repository of the owner, and its file. Protected: only VertOurs can change it (`docs/internal/PROPOSALS.md`, 5). It also points to `docs/internal/STATE.md` and `docs/internal/PROPOSALS.md`: to rewrite when they go |
 | `.claude/settings.json`, `.claude/locked-paths.txt` | Keep | The rules that ADR 0005 and `CONTRIBUTING.md` describe. The CI reads the list of the locked files |
-| `.claude/hooks/guard.py`, `test_hooks.py` | Keep, and decide about one name | `scripts/check.sh` runs them at each commit. They name the private repository of the state (the only push to a `main` that the agent may do): the name tells that the repository exists, nothing of its content |
+| `.claude/hooks/guard.py`, `test_hooks.py` | Keep as they are | `scripts/check.sh` runs them at each commit. They name the private repository of the state (the only push to a `main` that the agent may do): the name tells that the repository exists, nothing of its content. Decided on 2026-12-29: the name stays |
 | `.claude/hooks/session_start.py`, `stop_check.py` | Keep | Same folder, same reason |
 | `docs/adr/0005-autonomous-agent-with-safeguards.md` | Keep | A decision of the project, public like the others |
 | `ROADMAP.md` | Keep, with a new resume block | Its block "Resume" speaks to the agent ("Next action (Claude)"). After 1.0.0: the state of the release, and the ideas for later |
@@ -46,7 +48,7 @@ Public files that point to an internal one, to change in the same pull request i
 
 ## 4. The text of the release 1.0.0
 
-For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. The name of the file follows the version.
+For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. Its line of Plasma is the one of the sixth run (2026-12-29, version 0.8.0), the same as in `README.md`: to write again once "System services" is understood. The line of GNOME and Xfce waits for their run in the virtual machine. The name of the file follows the version.
 
 ```markdown
 Arcana is an unofficial control center for Mageia 10: one native window that finds and opens the settings of the system. It is not made, supported or endorsed by the Mageia project: please report its problems here, not to Mageia.
@@ -78,7 +80,7 @@ To remove it: `dnf remove arcana`, as root. Your choices stay in `~/.config/arca
 
 | Desktop | How |
 |---|---|
-| Plasma | <after the acceptance test: in a Mageia 10 virtual machine, every scenario> |
+| Plasma | In a Mageia 10 virtual machine: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed (cause not known yet) |
 | GNOME, Xfce | <after the acceptance test: in a virtual machine, or in containers only> |
 | MATE, LXQt, Cinnamon | In containers only: Arcana opened once on each, their tools one by one |
 
@@ -95,15 +97,16 @@ Licence: GPL-2.0-or-later. The changes: `CHANGELOG.md`.
 
 ## 5. The steps of the owner, in order
 
-1. [ ] **The acceptance test in the virtual machine**, once, on the branch of M4, with every scenario (`scripts/acceptance/README.md`, "A full run"). Read the report.
-2. [ ] **Merge the stack**: the pull requests of M3c, M3d and M4.
-3. [ ] **Freeze**: from here, only fixes.
-4. [ ] **The acceptance of the owner** ("Review" in `docs/internal/STATE.md`) **and the audit.**
-5. [ ] **The fixes**, each in its pull request.
-6. [ ] **The pull request of 1.0.0**: the version in `src/arcana/__init__.py` and `packaging/arcana.spec`; a section `[1.0.0]` with its date in `CHANGELOG.md`; in `README.md`, the status, the table of the desktops and the address of the download (the page of the releases); "Supported versions" in `SECURITY.md` and "Versions" in `CONTRIBUTING.md`; the internal files of point 2. `scripts/checks/check_versions.py` tells when one of them disagrees.
-7. [ ] **Before the tag**, with Docker: `bash scripts/rpm-lifecycle.sh` (the update from the last version, the removal, the three desktops), unless the CI runs it by then (`docs/internal/PROPOSALS.md`, 4).
-8. [ ] **Merge it**, and wait for the CI of that commit on `main`: the job `test` green.
-9. [ ] **The tag** `v1.0.0`, signed, on that commit. A tag starts no CI: the RPM is the one of the commit.
-10. [ ] **The RPM**: download the file `arcana-rpm` of that run of the CI, unzip it, check `rpm -qp` (`arcana-1.0.0-1.mga10`), and compute `sha256sum`. The CI keeps its files for a limited time: the release keeps them for good.
-11. [ ] **The page of the release**, from the tag: title "Arcana 1.0.0", the text of point 4 with the sum, the two files of `arcana-rpm` attached (the package and its source package). Not a pre-release.
-12. [ ] **After**: nothing is sent to Mageia by this project without a decision of the owner (forum, mailing list, bug tracker).
+1. [x] **The acceptance test in the virtual machine**, on the branch of M4 (`scripts/acceptance/README.md`, "After the sixth run"): done on 2026-12-29 for the scenarios of Plasma. `gnome` and `xfce` were not played: step 3.
+2. [x] **Merge the stack**: the pull requests of M3c, M3d and M4. Done on 2026-12-29.
+3. [ ] **`gnome` and `xfce` in the virtual machine**, once the pull request that repairs the acceptance test for them is merged (`docs/internal/STATE.md`, "Now"). Read the report.
+4. [ ] **Freeze**: from here, only fixes.
+5. [ ] **The acceptance of the owner** ("Review" in `docs/internal/STATE.md`) **and the audit.**
+6. [ ] **The fixes**, each in its pull request.
+7. [ ] **The pull request of 1.0.0**: the version in `src/arcana/__init__.py` and `packaging/arcana.spec`; a section `[1.0.0]` with its date in `CHANGELOG.md`; in `README.md`, the status, the table of the desktops and the address of the download (the page of the releases); "Supported versions" in `SECURITY.md` and "Versions" in `CONTRIBUTING.md`; the internal files of point 2 (`docs/internal/` goes, and the section "Central state" of `CLAUDE.md`, a protected file: `docs/internal/PROPOSALS.md`, 5). `scripts/checks/check_versions.py` tells when one of them disagrees.
+8. [ ] **Before the tag**: a Claude session runs `bash scripts/rpm-lifecycle.sh`, with Docker, on the commit of that pull request (the update from the last version, the removal, the three desktops), and gives its result. It is not in the CI (VertOurs, 2026-12-29; `docs/internal/PROPOSALS.md`, 4).
+9. [ ] **Merge it**, and wait for the CI of that commit on `main`: the job `test` green.
+10. [ ] **The tag** `v1.0.0`, signed, on that commit. A tag starts no CI: the RPM is the one of the commit.
+11. [ ] **The RPM**: download the file `arcana-rpm` of that run of the CI, unzip it, check `rpm -qp` (`arcana-1.0.0-1.mga10`), and compute `sha256sum`. The CI keeps its files for a limited time: the release keeps them for good.
+12. [ ] **The page of the release**, from the tag: title "Arcana 1.0.0", the text of point 4 with the sum, the two files of `arcana-rpm` attached (the package and its source package). Not a pre-release.
+13. [ ] **After**: nothing is sent to Mageia by this project without a decision of the owner (forum, mailing list, bug tracker).

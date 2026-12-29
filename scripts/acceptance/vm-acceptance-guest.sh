@@ -230,12 +230,24 @@ cmd_open_session() {
     systemctl stop sddm.service
     # systemd --user too: it would give the variables of the old session to the new one
     loginctl terminate-user "$user" || true
+    # Until it is really over, 30 seconds at most: "is-active --quiet" fails for "deactivating" too
     for _ in $(seq 60); do
-        systemctl is-active --quiet "user@$uid.service" || break
+        case $(systemctl is-active "user@$uid.service" || true) in
+            inactive | failed) break ;;
+        esac
         sleep 0.5
     done
     systemctl reset-failed sddm.service || true
     systemctl start sddm.service
+    # The guest additions answer the host from inside the sessions of the user. For each command of
+    # guestcontrol, VBoxService opens a PAM session (service "login") in its own process: pam_systemd
+    # moves that process out of vboxguest.service, into a scope of the user, and "terminate-user"
+    # above stops it with the rest. It ends without an error, and the unit of Mageia 10 only has
+    # Restart=on-failure: nothing starts it again, and the host gets no answer any more (sixth run,
+    # 2026-12-29). Not before this line: the host asks every 3 seconds, each question opens a session
+    # of the user, and user@UID.service starts again before the wait above has seen it stop.
+    systemctl restart vboxguest.service \
+        || fail "vboxguest.service could not be started again: the host gets no answer from the VM any more"
 }
 
 cmd_prepare() {
@@ -451,6 +463,13 @@ cmd_after() {
         fi
         echo "== polkitd since the start of the scenario"
         sudo -n journalctl -b --since "@$start" -u polkit.service -o short-iso --no-pager 2>&1 | grep -E 'successfully authenticated|FAILED to authenticate' || true
+        case $name in
+            gnome | xfce)
+                # Its output is in the journal only: the unit is forgotten when it ends
+                echo "== the change of session (journal of $SESSION_UNIT)"
+                sudo -n journalctl -b -u "$SESSION_UNIT.service" -o short-iso --no-pager 2>&1 | tail -n 12 || true
+                ;;
+        esac
         crash_list
         echo "== the scenario (start and now, seconds since 1970, clock of the VM)"
         echo "WINDOW $start $(date +%s)"

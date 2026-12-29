@@ -1,6 +1,6 @@
 # ADR 0010: Dark mode outside Plasma
 
-Status: proposed (Claude, 2026-12-29)
+Status: accepted (VertOurs, 2026-12-29; written by Claude on 2026-12-29)
 
 ## Context
 
@@ -17,7 +17,7 @@ Outside Plasma (`src/arcana/ui/colors.py`):
 3. The spare icon theme of Qt is then `breeze-dark`. Kirigami takes some icons in Breeze even when the desktop has its own (seen with Adwaita), and three of the catalog are in one colour there: computer startup, users, system backups. With `breeze`, they were black on a dark window.
 4. Nothing changes on Plasma, nor for a user who has colours in their own `kdeglobals`: they chose them in the settings of KDE. The file of the system (`/etc/xdg/kdeglobals`, from mageia-plasma-config) does not count: it is there as soon as Plasma is installed next to GNOME.
 
-The file comes from the package breeze-common, recommended and not required: without it, Arcana stays light and works.
+The file comes from the package breeze-common, recommended and not required: without it, Arcana stays light and works. It stays recommended by the package (VertOurs, 2026-12-29).
 
 This is the only place where the code names a desktop, `KDE`. It is not about a tool: the question is who gives the colours to Kirigami.
 

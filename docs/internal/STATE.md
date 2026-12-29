@@ -4,26 +4,26 @@ Updated: 2026-12-29
 
 ## Now
 
-Milestone M4 is written: version 0.8.0, the release candidate, on the branch `milestone/m4-release-candidate`, based on `milestone/m3d-other-desktops` (pull request 8). Its pull request is the third of the stack. It is a stop point: Claude starts nothing else.
+The stack is merged (pull requests 9, 8 and 7, 2026-12-29): `main` is at version 0.8.0, the release candidate, commit `8a961d7`, and its CI is green. The sixth run of the acceptance test was made before the merge, on the last commit of the branch of M4, `ebfc7c8`, which has the same files as `main`.
 
-What M4 did, no new function: the proof of the definition of done (table below), the RPM updated, removed and measured in containers, the acceptance test ready for one full run, the README and the public texts, the publication checklist, the French texts, the cleaning.
+What the sixth run says (2026-12-29, Plasma on Wayland, twenty-one minutes; `scripts/acceptance/README.md`, "After the sixth run"): the eleven scenarios of Plasma were played, all good, except two entries of `tools`, the firewall (the defect of Mageia, reported to Mageia on 2026-12-28) and "System services" (SystemdGenie crashed when its window was closed, cause not known). `gnome` and `xfce` were not played: the session of GNOME opened, then the VM gave no answer. Nothing is proved on GNOME and Xfce in a VM, neither good nor bad.
 
-What waits for VertOurs, in this order: the acceptance test in the virtual machine, once, on this branch (the scenarios `screen-reader`, `gnome` and `xfce` were not run on a VM yet, and no version after 0.5.0 was); the merge of the three pull requests; then `ROADMAP.md`, "From the release candidate to 1.0.0". On the computer that hosts the VM, in its clone of this repository:
+The branch `chore/acceptance-other-desktops` changes the acceptance test and the documents only, nothing in `src/`, `po/` or `packaging/`: the cause of the silent VM is corrected (the guest additions stop with the session, and are now started again), tried in a container with a stand-in for the guest additions, not run on a VM yet. Its pull request is a stop point: Claude starts nothing else.
+
+What waits for VertOurs, in this order: the merge of that pull request; then `gnome` and `xfce` in the virtual machine; then `ROADMAP.md`, "From the release candidate to 1.0.0". On the computer that hosts the VM, in its clone of this repository (before the merge; after it, `main` in the place of the branch):
 
 ```bash
-git fetch origin && git switch --detach origin/milestone/m4-release-candidate
-bash scripts/acceptance/vm-acceptance.sh --branch milestone/m4-release-candidate
+git fetch origin && git switch --detach origin/chore/acceptance-other-desktops
+bash scripts/acceptance/vm-acceptance.sh --branch chore/acceptance-other-desktops gnome xfce
 ```
-
-Three milestones are a stack of pull requests, each one based on the branch of the one before, merged together at the end by VertOurs: M3c (the rest of the keyboard, the screen reader, the contrast, the title "Arcana"), M3d (GNOME, Xfce, the other pictures of the README), M4 (release candidate). While the stack is open, nothing else goes into `main`, and no milestone of the stack changes a locked file.
-
-What each run of the acceptance test confirmed and found: `scripts/acceptance/README.md`. One defect is left, the firewall: it comes from Mageia, and it was reported to Mageia on 2026-12-28.
 
 On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
 ## Review
 
 For VertOurs. Only what no automatic test checks.
+
+What the sixth run already shows (2026-12-29, version 0.8.0, Plasma on Wayland; its report and its 89 pictures were read again): the start from the menu and each category in light and in dark, the password window closed, the real keyboard, the choice of another tool, the button "Install", the software sources with and without Emporium, the missing tools, a tool left open, and 26 of the 28 entries opened and closed. The screen reader: 17 checks, all good, and every sentence of Orca is in the report. Not good: the firewall (Mageia) and "System services" (below, "Notes for later"). Not shown at all: GNOME and Xfce.
 
 From M3b, not done yet:
 
@@ -35,22 +35,22 @@ From M2, not done yet:
 
 From M3c, not done yet:
 
-- [ ] Listen to Orca in the virtual machine, or read what it said in the report (scenario `screen-reader`, not run on a VM yet).
-- [ ] On the real Plasma: the chosen line and its border, in light and in dark.
+- [ ] Listen to Orca in the virtual machine, or read what it said in the report of the sixth run (scenario `screen-reader`: 17 checks, all good).
+- [ ] On the real Plasma: the chosen line and its border, in light and in dark. The pictures of `start-light` and `start-dark` of the sixth run show each category chosen in its turn.
 
 From M3d, not done yet:
 
-- [ ] The pictures of the scenarios `gnome` and `xfce` of the acceptance test (not run on a VM yet).
+- [ ] The pictures of the scenarios `gnome` and `xfce` of the acceptance test (not run on a VM yet: the sixth run has one picture, the session of GNOME open, without Arcana).
 
 From M4:
 
-- [ ] The French texts: the table below, its first ten lines above all.
+- [x] The French texts, and the French names of the tools: confirmed by VertOurs on 2026-12-29 (the table below).
 
 MATE, LXQt and Cinnamon: Arcana was opened once in a container, their tools never from their own session (`docs/INVENTORY.md`, "Seen on the other desktops").
 
 ### French texts, read again in M4
 
-File: `po/fr.po`, read again as a whole on 2026-12-29, for VertOurs to confirm: a test knows that a translation exists, not that it is right. The program replaces the words between braces. `&nbsp;` stands for a no-break space.
+File: `po/fr.po`, read again as a whole on 2026-12-29, and confirmed by VertOurs the same day: a test knows that a translation exists, not that it is right. The program replaces the words between braces. `&nbsp;` stands for a no-break space.
 
 What was looked at: everyday words, one word for one thing, French typography, and nothing cut in the smallest window (540 by 360, `tests/ui/test_window.py`, in French, at three scales: passed on 2026-12-29 in a Mageia 10 container).
 
@@ -222,40 +222,40 @@ Every text, the doubtful ones first (those with a remark, down to "LXQt Input Se
 - Esperanto out of version 1, the RPM started with the theme of Plasma in the CI (merged, pull request 6, `5c6bb04`, 2026-12-29).
 - M3b (merged, pull request 5, `5f432a3`, 2026-12-29): a button and a menu to prefer another installed tool, the choice kept in `~/.config/arcana/settings.json`, version 0.5.0. Its four scenarios passed in the virtual machine the same day.
 - M3a (merged, pull request 4, `3bbea81`, 2026-12-28): readable label "Not installed", no banner, spacing of the KDE guidelines, one style of icon in each column, version 0.4.0. Its six scenarios passed in the virtual machine the same day.
-- M3c (pull request 7, open, first of the stack): the rest of the keyboard, the screen reader, the contrast, the title "Arcana", the French names of the tools, version 0.6.0.
-- M3d (pull request 8, open, second of the stack): the dark mode outside Plasma, the icon on X11, the message of a Wayland session that refuses a tool of Mageia, tests in a real GNOME Shell and a real Xfce, version 0.7.0.
+- M3c, M3d and M4, a stack of three pull requests (9 into 8, 8 into 7, 7 into `main`: `8a961d7`, 2026-12-29), after the sixth run of the acceptance test:
+  - M3c (pull request 7): the rest of the keyboard, the screen reader, the contrast, the title "Arcana", the French names of the tools, version 0.6.0.
+  - M3d (pull request 8): the dark mode outside Plasma, the icon on X11, the message of a Wayland session that refuses a tool of Mageia, tests in a real GNOME Shell and a real Xfce, version 0.7.0.
+  - M4 (pull request 9): the release candidate, version 0.8.0. No new function: the proof of the definition of done, the RPM updated, removed and measured in containers, the README and the public texts, the publication checklist, the French texts, the cleaning.
 - New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-26 for M3a, with `arcana-dark.png`).
 
 ## Current task plan
 
-Milestone M4 (branch `milestone/m4-release-candidate`), finished on 2026-12-29:
+Branch `chore/acceptance-other-desktops`, from `main` (2026-12-29). The acceptance test and the documents only; the version stays 0.8.0, and `CHANGELOG.md` does not change: a user sees no difference.
 
-- [x] A. The definition of done, line by line, with its proof (table below). `docs/SPEC.md`, "Open questions": the tools of the second run checked in the commit dd20f79; the sentence was right, one fact was missing (the type of the session of the VM is not in the repository).
-- [x] B. The RPM in a container: update from 0.5.0, removal, GNOME alone, Xfce alone and Plasma alone, rpmlint and `rpm -V`. Script `scripts/rpm-lifecycle.sh` (not locked, not in the CI), run on 2026-12-29: every step passed. Figures in `docs/DEPENDENCIES.md`, "What dnf adds, and what it leaves".
-- [x] C. The acceptance test: every scenario read again after M3c and M3d, nothing to change in them. Played on 2026-12-29 in the KWin without a screen, in a Mageia 10 container: the fifteen tests of `tests/ui/test_scenarios.py`, then the ten scenarios of Plasma once more in French, as in the VM (a temporary test, not kept: the CI would take three minutes more). Two tests added for the order of a full run. Its time and what each point proves: `scripts/acceptance/README.md`.
-- [x] D. README, CONTRIBUTING, SECURITY, templates of the issues: one story (unofficial, release candidate, what was tried on each desktop, known limits). The AppStream file already said the same: not changed. Each command of the README tried as it is on 2026-12-29: `dnf install ./arcana-*.noarch.rpm`, `arcana` and `dnf remove arcana` on the bare image of Mageia 10, with its own repositories; `bash scripts/dev-setup.sh` and `bash scripts/check.sh` in a Mageia 10 container with the packages of `packaging/ci/mageia-packages.txt` and git.
-- [x] E. `docs/internal/PUBLICATION.md`, and the section 0.8.0 of `CHANGELOG.md`, written again for a user: nothing was released before, so it describes the whole of Arcana.
-- [x] F. The French texts of `po/fr.po`, read again: four changes, one table ("French texts, read again in M4").
-- [x] G. Cleaning. Looked for: dead files and dead code (vulture: none), unused texts (`check_translations.py`: none), broken links (every relative link, and the ten outside addresses: all answer), contradictions. Corrected: `docs/SPEC.md` said that version 1 reuses the translations of drakconf (ADR 0006 says "later", and nothing was taken); `docs/INVENTORY.md` pointed to this internal file, and still said "to report" for the firewall; two lines of M0 in `ROADMAP.md` (Esperanto, the old title). One defect found, of the development tools and not of Arcana: `scripts/check.sh` failed on Mageia 10 at the step of the types (`docs/DEPENDENCIES.md`, "Traps"), corrected in `scripts/dev-setup.sh`.
+- [x] A. The cause of the silent VM and its correction: `scripts/acceptance/vm-acceptance-guest.sh` (the guest additions started again at the end of the change of session, the wait for the user manager), `vm-acceptance.sh` (a silent VM told from a session that does not come, the scenarios that were not played), `tests/acceptance/` (three tests, the fake VBoxManage). Tried in a container with systemd and logind: `scripts/acceptance/README.md`, "The scenarios `gnome` and `xfce`".
+- [x] B. The result of the sixth run: `scripts/acceptance/README.md`, this file, `README.md` and `docs/internal/PUBLICATION.md` (the line of Plasma).
+- [x] C. The decisions of VertOurs of 2026-12-29: ADR 0009 and 0010, `docs/internal/PUBLICATION.md`, `docs/internal/PROPOSALS.md`, `ROADMAP.md`.
+
+What M4 did, kept for the table below: A, the definition of done with its proofs; B, `scripts/rpm-lifecycle.sh`, run on 2026-12-29, every step passed (`docs/DEPENDENCIES.md`, "What dnf adds, and what it leaves"); C, the scenarios played in a KWin without a screen; D, the README and each of its commands tried as it is; E, the publication checklist and the section 0.8.0 of `CHANGELOG.md`; F, the French texts; G, the cleaning (vulture, unused texts, links). One defect of the development tools was found there and corrected in `scripts/dev-setup.sh` (`docs/DEPENDENCIES.md`, "Traps").
 
 ### The definition of done of version 1, line by line
 
-The lines are those of `docs/SPEC.md`. Each proof was played again or read again on 2026-12-29, in this session, unless the line says otherwise. "CI" is the job `test` of the last commit pushed on this branch: its state is in the pull request of M4.
+The lines are those of `docs/SPEC.md`. Each proof was played again or read again on 2026-12-29, in the session of M4, unless the line says otherwise. "Sixth run" is the full run of the acceptance test of 2026-12-29 in the VM (commit `ebfc7c8`, the same files as `main`, version 0.8.0, Plasma on Wayland), added to the table after it. "CI" is the job `test`.
 
 | Line of the definition | Proof | Missing |
 |---|---|---|
-| The RPM installs on a fresh Mageia 10 | Played again: `scripts/rpm-lifecycle.sh` (containers, RPM 0.8.0): installed on the bare image, beside Plasma alone, GNOME alone and Xfce alone, `rpm -V` silent each time; updated from 0.5.0; removed. The command of the README, as it is, on the bare image with its own repositories. CI: `scripts/checks/mageia-install.sh`, at each commit. In a VM: step `install` of the fifth run (2026-12-29, commit a980785, version 0.5.0, Plasma) | The version 0.8.0 on a real installation: not run on a VM yet |
-| and the control center opens on Plasma | Played again in a container: 672 tests and the 15 tests of the scenarios, all passed, on the commit ea8977f; the window with the theme of Plasma and without kguiaddons (`tests/ui/test_window.py`, `mageia-install.sh`). In a VM: `start-light` and `start-dark` of the fifth run (0.5.0) | 0.8.0: not run on a VM yet |
-| on GNOME and Xfce | Played again in a container: `tests/ui/test_other_desktops.py`, in a real GNOME Shell (Wayland) and a real Xfce (X11) without a screen: the window, real keys, light and dark, the icon of the title bar. Read again: a whole session opened by sddm, once, in a container (`docs/INVENTORY.md`, "Seen on the other desktops") | **Missing**: never on a real GNOME nor a real Xfce. Scenarios `gnome` and `xfce`: not run on a VM yet |
-| Every catalog entry that is installed launches correctly | Read again, in the catalog and the scenarios of the commit dd20f79: the second run (2026-12-26, version 0.3.0, Plasma) opened 27 entries of 28 with the tools of Plasma; rpmdrake and drakrpm-editmedia in `software`; drakclock in the fifth run. Played again in a container: every page of System Settings of the catalog and BleachBit, really opened from Arcana (`tests/ui/test_real_tools.py`); every tool of every desktop with fake commands (`tests/core/test_shipped_catalog.py`) | The firewall: defect of Mageia, a known limit. The 28 entries with 0.8.0: not run on a VM yet. The tools that Plasma replaces and those of the other desktops: opened one by one in containers only (`docs/INVENTORY.md`), never from Arcana in their session, except "Date and time" on GNOME and Xfce |
-| (manual checklist run by VertOurs) | The pictures of the fourth run were read by VertOurs (2026-12-28, 38 pictures) | **Missing**: the acceptance of VertOurs on the release candidate. The list: "Review" above |
-| English and French are complete | Played again: `scripts/checks/check_translations.py` (in `scripts/check.sh`): no text without a French translation, none obsolete. The French file is in the package: `mageia-install.sh` reads the French refusal of root. Every French text read again in M4 (table above) | The reading of VertOurs |
-| `scripts/check.sh` is green locally and in CI | Locally: played at each commit of this branch by the git hook, "All checks passed" (in the cloud session, without Kirigami: the tests of the window are skipped there, and played in the container, line 2) | CI: see the pull request of M4 |
+| The RPM installs on a fresh Mageia 10 | Played again: `scripts/rpm-lifecycle.sh` (containers, RPM 0.8.0): installed on the bare image, beside Plasma alone, GNOME alone and Xfce alone, `rpm -V` silent each time; updated from 0.5.0; removed. The command of the README, as it is, on the bare image with its own repositories. CI: `scripts/checks/mageia-install.sh`, at each commit. In a VM: step `install` of the sixth run (0.8.0, Plasma): built from the commit, installed with dnf, `rpm -V` | Nothing |
+| and the control center opens on Plasma | Played again in a container: 672 tests and the 15 tests of the scenarios, all passed, on the commit ea8977f; the window with the theme of Plasma and without kguiaddons (`tests/ui/test_window.py`, `mageia-install.sh`). In a VM: `start-light` and `start-dark` of the sixth run (0.8.0), started from the menu, in light and in dark | Nothing |
+| on GNOME and Xfce | Played again in a container: `tests/ui/test_other_desktops.py`, in a real GNOME Shell (Wayland) and a real Xfce (X11) without a screen: the window, real keys, light and dark, the icon of the title bar. Read again: a whole session opened by sddm, once, in a container (`docs/INVENTORY.md`, "Seen on the other desktops") | **Missing**: never on a real GNOME nor a real Xfce. Scenarios `gnome` and `xfce`: not run on a VM yet. In the sixth run the session of GNOME opened, then the VM gave no answer: the cause is in the acceptance test, corrected since and tried in a container only (`scripts/acceptance/README.md`, "After the sixth run") |
+| Every catalog entry that is installed launches correctly | Read again, in the catalog and the scenarios of the commit dd20f79: the second run (2026-12-26, version 0.3.0, Plasma) opened 27 entries of 28 with the tools of Plasma; rpmdrake and drakrpm-editmedia in `software`; drakclock in the fifth run. Played again in a container: every page of System Settings of the catalog and BleachBit, really opened from Arcana (`tests/ui/test_real_tools.py`); every tool of every desktop with fake commands (`tests/core/test_shipped_catalog.py`). In a VM, with 0.8.0: the scenario `tools` of the sixth run, 26 entries of 28 opened and closed without an error | The firewall: defect of Mageia, a known limit. "System services": in the sixth run SystemdGenie crashed (SIGSEGV) when its window was closed, and Arcana showed the right message; it was good on 2026-12-26; cause not known, for the audit. The tools that Plasma replaces and those of the other desktops: opened one by one in containers only (`docs/INVENTORY.md`), never from Arcana in their session, except "Date and time" on GNOME and Xfce |
+| (manual checklist run by VertOurs) | The pictures of the fourth run were read by VertOurs (2026-12-28, 38 pictures). The 89 pictures of the sixth run were read again (2026-12-29) | **Missing**: the acceptance of VertOurs on the release candidate. The list: "Review" above |
+| English and French are complete | Played again: `scripts/checks/check_translations.py` (in `scripts/check.sh`): no text without a French translation, none obsolete. The French file is in the package: `mageia-install.sh` reads the French refusal of root. Every French text read again in M4 (table above), and confirmed by VertOurs on 2026-12-29 | Nothing |
+| `scripts/check.sh` is green locally and in CI | Locally: played at each commit of this branch by the git hook, "All checks passed" (in the cloud session, without Kirigami: the tests of the window are skipped there, and played in the container, line 2). CI: the three jobs of the commit `8a961d7` of `main` are green (read on 2026-12-29) | Nothing |
 | README with a screenshot | Read again: `README.md` has three pictures, taken in containers with fake commands, without personal data and without metadata. The window on Plasma has not changed since they were taken (M3d) | Nothing |
 | CHANGELOG with a version number | `CHANGELOG.md`, section 0.8.0; `scripts/checks/check_versions.py` compares it with the code | Nothing. 1.0.0 comes in another pull request |
 | VertOurs creates the tag and the release | Not for Claude. The text of the release and the order of the steps: `docs/internal/PUBLICATION.md` | **Missing** on purpose: after the audit |
 
-What the table says in one sentence: everything that a container can prove is proved on 0.8.0; what only a real system proves was last seen on 0.5.0 for Plasma, and never for GNOME and Xfce.
+What the table says in one sentence: everything that a container can prove is proved on 0.8.0; what only a real system proves was seen on 0.8.0 for Plasma, with two entries that were not good, and never for GNOME and Xfce.
 
 ## Blockers
 
@@ -263,12 +263,15 @@ None.
 
 ## Decisions waiting for VertOurs
 
-- **breeze-common** (39 MB, mostly wallpapers) is now recommended by the package, for one file: the dark colours outside Plasma (ADR 0010, proposed). dnf installs it with Arcana by default, and it can be removed. The other choice: ask for nothing, and stay light outside Plasma unless Breeze is there.
-- **The field `root_window`** of the catalog and its message (ADR 0009, "Launch", "to confirm"): Arcana does not open a drak* tool in a Wayland session without `XAUTHORITY`. It never opens the access itself (`xhost`).
+None.
 
-- **The French names of the tools** (ADR 0009, field `tool`, "to confirm"): added by Claude in M3c, not asked by VertOurs. They are alone in the commit 68f269a, "feat: show the French names of the tools", easy to revert.
-- **ADR 0010** (dark mode outside Plasma) has the status `proposed`.
-- **The internal files in a public repository**: `docs/internal/PUBLICATION.md`, one by one.
+Taken on 2026-12-29 (VertOurs):
+
+1. **breeze-common** stays recommended by the package, for the dark colours outside Plasma: ADR 0010 is accepted.
+2. **The field `root_window`** of the catalog and its message are confirmed (ADR 0009, "Launch"): Arcana does not open a drak* tool in a Wayland session without `XAUTHORITY`, and never opens the access itself (`xhost`).
+3. **The French names of the tools** are confirmed (ADR 0009, field `tool`), and the French texts read again in M4.
+4. **The internal files** (`docs/internal/PUBLICATION.md`, point 2): the recommendations are accepted. In the pull request of 1.0.0, `docs/internal/` and the section "Central state" of `CLAUDE.md` go; everything else stays, `.claude/hooks/` included. Nothing is removed before.
+5. **`scripts/rpm-lifecycle.sh`** does not go into the CI (`docs/internal/PROPOSALS.md`, 4): a session runs it before the tag.
 
 Taken on 2026-12-28, still to do:
 
@@ -276,6 +279,7 @@ Taken on 2026-12-28, still to do:
 
 ## Notes for later
 
+- For the audit, seen in the sixth run of the acceptance test (2026-12-29, version 0.8.0, Plasma on Wayland): "System services" was KO. The window of SystemdGenie opened; when the scenario closed it, its process stopped on SIGSEGV (exit status -11), and Arcana showed the right message ("stopped with an error"). The same entry was good in the second run (2026-12-26). In a container, SystemdGenie opened and closed 24 times in a row did not crash. The cause is not known, and nothing was ruled out: SystemdGenie itself, the way the scenario closes its window, the session. To look at first: the trace of the crash in the VM (`coredumpctl`), and the same entry opened and closed by hand.
 - For the audit, seen in M4:
   - The CI gives the same version and release to the RPM of every commit (`0.8.0-1`). On a system that has one, `dnf install` of a newer build of the same version does nothing: `dnf reinstall` is needed. The acceptance test removes the package first for that reason. For 1.0.0 it does not matter: one build.
   - The AppStream file has neither a picture nor a release: a software center shows Arcana without them. To fill with 1.0.0.
@@ -294,4 +298,4 @@ Taken on 2026-12-28, still to do:
 
 ## Proposals for protected or locked files
 
-`docs/internal/PROPOSALS.md`: one proposal waits for a decision, the fourth (run `scripts/rpm-lifecycle.sh update remove` in the job `mageia`).
+`docs/internal/PROPOSALS.md`: none waits for a decision. The fourth (run `scripts/rpm-lifecycle.sh` in the CI) was refused on 2026-12-29. The fifth is accepted, for the pull request of 1.0.0: the section "Central state" of `CLAUDE.md`, a protected file.

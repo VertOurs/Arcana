@@ -40,6 +40,11 @@ case $1 in
         ;;
     guestcontrol)
         [ "$(cat "$state/vmstate")" = running ] || exit 1
+        # The file "silent": the guest additions stopped with the session that "prepare gnome" ended
+        if [ -f "$state/silent" ]; then
+            echo "VBoxManage: error: The guest execution service is not ready (yet)" >&2
+            exit 1
+        fi
         shift 3
         passwordfile=
         while [ $# -gt 0 ] && [ "$1" != -- ]; do
@@ -193,10 +198,12 @@ case $1 in
                     ;;
                 show) echo "the log of dnf and rpmbuild" ;;
                 prepare)
-                    # MOCK_DESKTOP=refused: the packages of gnome are not there; lost: its session never opens
+                    # MOCK_DESKTOP=refused: the packages of gnome are not there; lost: its session never
+                    # opens; silent: the VM gives no answer once the session of Plasma has ended
                     case ${MOCK_DESKTOP:-}/$2 in
                         refused/gnome) echo "vm-acceptance-guest: il manque de la place pour task-gnome-minimal" >&2; return 1 ;;
                         lost/gnome) ;;
+                        silent/gnome) : > "$state/silent" ;;
                         */gnome | */xfce) echo "${2^^}" > "$state/desktop" ;;
                     esac
                     echo "prepared: $2"

@@ -56,7 +56,7 @@ dnf removes with it the packages that only Arcana needed. Your choices stay in `
 
 | Desktop | What was tried |
 |---|---|
-| Plasma | In a Mageia 10 virtual machine, version 0.5.0 and before: started from the menu, each entry opened and closed, the password window, the keyboard, the button "Install". The versions since then: not run on a VM yet |
+| Plasma | In a Mageia 10 virtual machine, version 0.8.0: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed (cause not known yet) |
 | GNOME, Xfce | In containers only, not run on a VM yet. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark. Once, in a whole session opened by the login screen: "Date and time" opened the tool of the desktop |
 | MATE, LXQt, Cinnamon | In containers only: Arcana was opened once on each, and their tools one by one, outside their own session |
 
