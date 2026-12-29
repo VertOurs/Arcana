@@ -103,7 +103,8 @@ Kirigami.ApplicationWindow {
         searchField.forceActiveFocus();
     }
 
-    title: qsTr("Control Center")
+    // The name of the application: the same in every language, never translated.
+    title: "Arcana"
     width: Kirigami.Units.gridUnit * 50
     height: Kirigami.Units.gridUnit * 32
     minimumWidth: Kirigami.Units.gridUnit * 30

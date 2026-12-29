@@ -172,13 +172,12 @@ def states(
 
 
 @pytest.mark.usefixtures("kirigami")
-@pytest.mark.parametrize(("language", "title"), [("en", "Control Center"), ("fr", "Centre de contrôle")])
-def test_opens_with_the_cursor_in_the_search_field(
-    locale_dir: Path, tools: Path, language: str, title: str
-) -> None:
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_opens_with_the_cursor_in_the_search_field(locale_dir: Path, tools: Path, language: str) -> None:
     (state,) = states(locale_dir, tools, language)
     expected = {
-        "title": title,
+        # The name of the application, in every language.
+        "title": "Arcana",
         # The window manager shows the title: the window itself does not repeat it.
         "title_shown_again": False,
         "style": "org.kde.desktop",

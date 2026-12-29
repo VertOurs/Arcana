@@ -83,10 +83,6 @@ msgid "Choose another tool"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
-msgid "Control Center"
-msgstr ""
-
-#: src/arcana/ui/qml/Main.qml
 msgid "Back to the default choice"
 msgstr ""
 
@@ -597,6 +593,10 @@ msgstr ""
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
 msgid "kernel;boot menu;full disk;remove-old-kernels"
+msgstr ""
+
+#: packaging/io.github.vertours.Arcana.desktop.in
+msgid "Alternative control center for Mageia"
 msgstr ""
 
 #: packaging/io.github.vertours.Arcana.desktop.in

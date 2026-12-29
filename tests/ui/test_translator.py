@@ -19,7 +19,7 @@ class WithContext(gettext.NullTranslations):
 
 def test_translates_known_texts(locale_dir: Path) -> None:
     translator = GettextTranslator(load_translations(locale_dir, ["fr"]))
-    assert translator.translate("Main", "Control Center") == "Centre de contrôle"
+    assert translator.translate("Main", "Nothing found") == "Aucun résultat"
 
 
 def test_leaves_unknown_texts_to_qt(locale_dir: Path) -> None:
@@ -37,7 +37,7 @@ def test_qt_accepts_the_translator(locale_dir: Path) -> None:
     translator = GettextTranslator(load_translations(locale_dir, ["fr"]))
     assert app.installTranslator(translator)
     try:
-        assert QCoreApplication.translate("Main", "Control Center") == "Centre de contrôle"
+        assert QCoreApplication.translate("Main", "Nothing found") == "Aucun résultat"
         assert QCoreApplication.translate("Main", "Not a text of Arcana") == "Not a text of Arcana"
     finally:
         app.removeTranslator(translator)

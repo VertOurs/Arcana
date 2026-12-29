@@ -97,10 +97,6 @@ msgid "Choose another tool"
 msgstr "Choisir un autre outil"
 
 #: src/arcana/ui/qml/Main.qml
-msgid "Control Center"
-msgstr "Centre de contrôle"
-
-#: src/arcana/ui/qml/Main.qml
 msgid "Back to the default choice"
 msgstr "Revenir au choix par défaut"
 
@@ -629,6 +625,10 @@ msgstr ""
 #: src/arcana/data/catalog.toml
 msgid "kernel;boot menu;full disk;remove-old-kernels"
 msgstr "kernel;linux;menu de démarrage;disque plein;remove-old-kernels"
+
+#: packaging/io.github.vertours.Arcana.desktop.in
+msgid "Alternative control center for Mageia"
+msgstr "Centre de contrôle alternatif pour Mageia"
 
 #: packaging/io.github.vertours.Arcana.desktop.in
 msgid "Find and open the settings of Mageia"
