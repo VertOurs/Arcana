@@ -172,9 +172,7 @@ def states(
 
 
 @pytest.mark.usefixtures("kirigami")
-@pytest.mark.parametrize(
-    ("language", "title"), [("en", "Control Center"), ("fr", "Centre de contrôle"), ("eo", "Stircentro")]
-)
+@pytest.mark.parametrize(("language", "title"), [("en", "Control Center"), ("fr", "Centre de contrôle")])
 def test_opens_with_the_cursor_in_the_search_field(
     locale_dir: Path, tools: Path, language: str, title: str
 ) -> None:
@@ -359,7 +357,7 @@ def test_every_text_can_be_read(
 
 
 @pytest.mark.parametrize("scale", ["1", "2"])
-@pytest.mark.parametrize("language", ["fr", "eo"])
+@pytest.mark.parametrize("language", ["en", "fr"])
 def test_no_text_is_cut_in_the_smallest_window(
     locale_dir: Path, tools: Path, plasma: dict[str, str], language: str, scale: str
 ) -> None:
@@ -773,7 +771,7 @@ def test_the_icon_of_the_button_has_the_colour_of_the_text(
 
 
 @pytest.mark.parametrize("scale", ["1", "2"])
-@pytest.mark.parametrize("language", ["fr", "eo"])
+@pytest.mark.parametrize("language", ["en", "fr"])
 def test_no_button_and_no_menu_is_cut_in_the_smallest_window(
     locale_dir: Path,
     tools: Path,

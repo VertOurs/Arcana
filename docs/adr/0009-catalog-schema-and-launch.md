@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: proposed (Claude, 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28)
 
 ## Context
 

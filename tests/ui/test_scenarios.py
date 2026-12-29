@@ -77,14 +77,14 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
                 # The probe reads one step at a time.
                 desktop.wait_until("the key", lambda: not key_is_waiting(keyboard))
 
-    def play(name: str, faults: str = "", locales: Path = locale_dir, path: str = "") -> list[str]:
+    def play(name: str, faults: str = "", path: str = "") -> list[str]:
         folder.joinpath("faults").write_text(faults)
         environment = desktop.environment | {
-            "ARCANA_VM_LOCALES": str(locales),
+            "ARCANA_VM_LOCALES": str(locale_dir),
             "ARCANA_VM_PATIENCE": "40",
             "ARCANA_VM_SETTLE": "0.6",
             "FAKE_FOLDER": str(folder),
-            "FAKE_LOCALES": str(locales),
+            "FAKE_LOCALES": str(locale_dir),
             "FAKE_QML": str(MAIN_QML),
             "PATH": path or f"{commands}:{os.environ['PATH']}",
             "PYTHONPATH": str(MAIN_QML.parents[3]),
@@ -229,8 +229,8 @@ def test_other_tool(play: Play, desktop: Desktop) -> None:
     assert of(said, "TYPE") == ["date"]
     assert of(said, "KEYS") == ["Down ShiftF10", "Escape Menu", "Escape"]
     facts = "\n".join(of(said, "INFO"))
-    # The window of drakclock is not known yet, and is not the one of System Settings.
-    assert "drakclock : fenêtre {'fake-drakclock'}, classe à écrire dans windows.toml" in facts
+    # The window of each of the two tools is known (windows.toml).
+    assert "classe à écrire dans windows.toml" not in facts
     assert "« Date and time » a ouvert drakclock : [['drakclock', 0]]" in facts
     assert "« Date and time » a ouvert Plasma System Settings : [['systemsettings', 0]]" in facts
     # At the end, the entry is back to its default tool.
@@ -262,18 +262,10 @@ def test_left_open(play: Play) -> None:
     assert of(said, "SHOT") == ["tool-open", "arcana-closed"]
 
 
-@pytest.mark.parametrize("name", ["missing-tools", "esperanto"])
-def test_other_starts(play: Play, name: str) -> None:
-    said = play(name)
+def test_missing_tools(play: Play) -> None:
+    said = play("missing-tools")
     assert passed(said), said
     assert of(said, "SHOT")[:6] == CATEGORIES
-
-
-def test_esperanto_not_installed(play: Play, tmp_path: Path) -> None:
-    """rpm skipped arcana.mo: the window is in English, and the report must say so."""
-    said = play("esperanto", locales=tmp_path / "no-locales")
-    assert not passed(said), said
-    assert "l'espéranto n'est pas installé" in of(said, "RESULT")[-1]
 
 
 def test_software(play: Play) -> None:

@@ -45,7 +45,7 @@ When you stop: summary in 5 lines at most, what VertOurs must check, and ONE act
 - Never rewrite an existing tool. The control center finds and launches existing tools; Mageia-specific tools without an equivalent stay as they are.
 - Prefer widely supported, desktop-neutral tools. Keep one tool per desktop only when no neutral one exists. Never duplicate the desktop's own settings.
 - Maintainable without a guru: boring, standard, documented choices win over clever ones.
-- Translations from the first visible string: English, French, Esperanto.
+- Translations from the first visible string: English and French. Esperanto left version 1 (VertOurs, 2026-12-28).
 - The control center never runs as root (it refuses to start as root). Launched tools handle their own privileges.
 - Runtime dependencies come only from the official Mageia 10 repositories (package names recorded in `docs/DEPENDENCIES.md`). Development tools may come from PyPI.
 

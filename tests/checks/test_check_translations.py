@@ -65,12 +65,12 @@ def test_accepts_a_partial_translation_from_volunteers(project: Path) -> None:
     text = (project / "po/arcana.pot").read_text(encoding="utf-8")
     (project / "po/de.po").write_text(text.replace("Language: ", "Language: de"), encoding="utf-8")
     assert check_translations.find_problems(project) == ["de.po: not listed in po/LINGUAS"]
-    replace(project / "po/LINGUAS", "eo\n", "de\neo\n")
+    replace(project / "po/LINGUAS", "fr\n", "de\nfr\n")
     assert check_translations.find_problems(project) == []
 
 
 def test_reports_a_missing_language(project: Path) -> None:
-    (project / "po/eo.po").unlink()
-    assert check_translations.find_problems(project) == ["po/eo.po: missing file"]
-    replace(project / "po/LINGUAS", "eo\n", "")
-    assert check_translations.find_problems(project) == ["po/LINGUAS: eo is missing"]
+    (project / "po/fr.po").unlink()
+    assert check_translations.find_problems(project) == ["po/fr.po: missing file"]
+    replace(project / "po/LINGUAS", "fr\n", "")
+    assert check_translations.find_problems(project) == ["po/LINGUAS: fr is missing"]

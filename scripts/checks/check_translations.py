@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-COMPLETE = ("eo", "fr")
+COMPLETE = ("fr",)
 EXTRACTOR = Path("scripts/translations.py")
 UPDATE = f"run: python3 {EXTRACTOR} update"
 

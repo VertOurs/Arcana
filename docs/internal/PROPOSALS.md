@@ -25,4 +25,11 @@ The agent writes here what it cannot change itself. VertOurs decides.
   opens_window QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE
   ```
 
-- Decision: waiting for VertOurs. Nothing depends on it.
+- Decision (VertOurs, 2026-12-28): accepted.
+- Tried on 2026-12-28 in a Mageia 10 container with the RPM 0.4.0: the window stays open with the theme. With a `QGuiApplication` put back for a moment, it still opens on the bare system, and fails with the theme (`module "org.kde.guiaddons" is not installed`): only the new step sees it.
+
+## 3. Take Esperanto out of version 1 (2026-12-28)
+
+- Files: `scripts/checks/check_translations.py` (locked, `COMPLETE`), `CLAUDE.md` (protected, "Product rules").
+- Reason: VertOurs keeps English and French for version 1.
+- Decision (VertOurs, 2026-12-28): accepted.

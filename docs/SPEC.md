@@ -52,12 +52,12 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
   - An entry that has nothing to open on the current desktop, installed or not, is not shown there (VertOurs, 2026-12-25; ADR 0009).
   - The code knows no desktop: it compares strings that come from the catalog.
   - `XDG_CURRENT_DESKTOP` is a colon-separated list, read in order ([Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest-single/), checked on 2026-12-23). The registered names are `KDE` (not "Plasma"), `GNOME` and `XFCE` ([registry](https://specifications.freedesktop.org/menu/1.0/onlyshowin-registry.html)). Values of each desktop on Mageia 10: `docs/INVENTORY.md`, "Desktop names".
-  - The exact TOML schema is proposed in ADR 0009. "Desktop-neutral tools first" (principle 3) does not change.
+  - The exact TOML schema is in ADR 0009. "Desktop-neutral tools first" (principle 3) does not change.
 - Another tool: when two installed tools or more can open an entry, a small button on its line lets the user prefer another one, GParted instead of KDE Partition Manager for example, and go back to the default choice. The choice is kept in a file of the user (`~/.config/arcana/settings.json`); the shared catalog does not change (VertOurs, 2026-12-25 and 2026-12-28; ADR 0009, "Another tool").
 - Launching a tool starts it as a separate process; launch errors are shown clearly.
 - Full keyboard navigation, screen reader labels, light and dark themes, HiDPI.
 - Translations:
-  - English, French and Esperanto are complete.
+  - English and French are complete. Esperanto left version 1 (VertOurs, 2026-12-28): `git log -- po/eo.po` finds its translation.
   - The 81 `.po` files of drakconf are reused for the strings kept word for word (same msgid; GPL-2.0-or-later, compatible). Only titles and obscure labels are rewritten.
   - Never AI-generated translations for the other languages: too much review work for Mageia's volunteers.
 - An RPM package for Mageia 10, built in CI.
@@ -80,14 +80,17 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 - The RPM installs on a fresh Mageia 10 and the control center opens on Plasma, GNOME and Xfce.
 - Every catalog entry that is installed launches correctly (manual checklist run by VertOurs).
-- English, French and Esperanto are complete.
+- English and French are complete.
 - `scripts/check.sh` is green locally and in CI.
 - README with a screenshot, CHANGELOG with a version number. VertOurs creates the tag and the release.
 
 ## Open questions
 
-- The choices marked "proposed" in `docs/INVENTORY.md`, "Proposed in M2": VertOurs decides.
-- msecgui refuses an ordinary user: how to open it? Solutions in `docs/internal/STATE.md`.
 - Do the drak* tools launch correctly from Arcana on Wayland? Yes for those of the first run of the acceptance test (2026-12-25, Plasma): drakrpm, drakboot and drakhardware. drakfirewall does not, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Those added in M2 (draknetcenter, drakuser, drakproxy, drakinvictus, draklocale) were not run on a VM yet.
-- What replaces the contextual help of the current control center?
-- How does Arcana live next to an installed drakconf (two menu entries)?
+
+Answered by VertOurs on 2026-12-28:
+
+- The choices of `docs/INVENTORY.md`, "Chosen in M2": accepted.
+- msecgui has no entry in version 1. After it, ask Mageia to let an ordinary user open it (a small script and a polkit rule in the package msec-gui, as drakxtools does for its tools).
+- Nothing replaces the contextual help of the current control center in version 1.
+- Arcana and an installed drakconf keep their two menu entries.

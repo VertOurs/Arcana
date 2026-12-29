@@ -1,6 +1,6 @@
 # Inventory of the current control center
 
-Status: VertOurs's decisions, December 2026. Commands and Mageia package names were checked on 2026-12-12 in a clean, up-to-date Mageia 10 virtual machine (see "Packages" below). Milestone M2 built the catalog from it, and marked "proposed" what VertOurs has not decided.
+Status: VertOurs's decisions, December 2026. Commands and Mageia package names were checked on 2026-12-12 in a clean, up-to-date Mageia 10 virtual machine (see "Packages" below). Milestone M2 built the catalog from it, with choices that VertOurs accepted on 2026-12-28 ("Chosen in M2").
 
 ## Rules
 
@@ -25,7 +25,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 | drakfont | The desktop's font manager, otherwise GNOME Fonts (VertOurs, 2026-12-25: Font Manager is not in Mageia 10); option to get the Windows fonts (from a Windows partition, or by downloading the Microsoft core fonts) |
 | logdrake | KSystemLog on Plasma, GNOME Logs elsewhere |
 | Printers | The desktop's page on Plasma and GNOME, system-config-printer elsewhere (VertOurs, 2026-12-25). No web interface |
-| Samba shares (draksambashare) | The file manager of each desktop. Proposed: the entry "Network folders" opens it on the network (see "Proposed in M2") |
+| Samba shares (draksambashare) | The file manager of each desktop. The entry "Network folders" opens it on the network (see "Chosen in M2") |
 | diskdrake (partitions) | KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere (VertOurs, 2026-12-25; see "Disks and scanners") |
 | scannerdrake | Skanpage on Plasma, Simple Scan ("Document Scanner") elsewhere, with sane-airscan (see "Disks and scanners") |
 | Network shares in diskdrake (Samba, NFS, WebDAV) | The file manager and its bookmarks, or `fstab` by hand |
@@ -52,7 +52,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 
 - msecgui, in an advanced section. Not in the catalog yet: it refuses an ordinary user (solutions in `docs/internal/STATE.md`).
 - drakfirewall and drakinvictus (Shorewall), decided on 2026-12-15: in version 1, the firewall entry opens the tool of the firewall that Mageia ships. Arcana never switches firewalls.
-  - Proposed, and done this way in M2: while firewalld runs, the entry opens manafirewall (Mageia's tool for firewalld, 0.99.2 in Mageia 10 core), otherwise firewall-config when only this one is installed. Reason: drakfirewall sets Shorewall, so it would change nothing for a firewall that firewalld runs.
+  - Done in M2: while firewalld runs, the entry opens manafirewall (Mageia's tool for firewalld, 0.99.2 in Mageia 10 core), otherwise firewall-config when only this one is installed. Reason: drakfirewall sets Shorewall, so it would change nothing for a firewall that firewalld runs.
 - harddrake2 and drakboot, as they are in version 1 (rewrite planned later, see below).
 - Kept only on desktops without a matching setting: drakproxy, userdrake (for example on Xfce), drakclock, localedrake.
 - Any other Mageia-specific tool without an equivalent.
@@ -63,7 +63,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 - A "Maintenance" category (VertOurs, 2026-12-15):
   - Timeshift (see "Replaced").
   - BleachBit, for cleaning (source package bleachbit 5.0.2 in Mageia 10 core).
-  - remove-old-kernels, for old kernels (Mageia's tool, source package 1.0.6 in core). It is a command-line tool with a menu entry. In the 1.0.6 source, read on 2026-12-23, that entry opens a terminal and asks for authentication through pkexec. Seen in a container on 2026-12-25: `gio launch` on its desktop file opens Konsole with it (see "Proposed in M2").
+  - remove-old-kernels, for old kernels (Mageia's tool, source package 1.0.6 in core). It is a command-line tool with a menu entry. In the 1.0.6 source, read on 2026-12-23, that entry opens a terminal and asks for authentication through pkexec. Seen in a container on 2026-12-25: `gio launch` on its desktop file opens Konsole with it (see "Chosen in M2").
 - Night light (VertOurs, 2026-12-25): the entry opens the setting of the desktop on Plasma, GNOME and Cinnamon. Xfce, MATE and LXQt have none: the entry is not shown there.
 
 ## Not decided
@@ -257,9 +257,9 @@ Read on 2026-12-25 in the file lists of the official repositories (core/release 
 4. At its first start, it asks to install task-printing-server with gurpmi, the tool of Mageia for urpmi. This is the choice of system-config-printer in Mageia, not of Arcana.
 5. The window of Caja and Nautilus came, but the program stayed after it closed: they also run the desktop. In their real session they are already running, and the command ends at once.
 
-### Proposed in M2
+### Chosen in M2
 
-Choices that VertOurs has not made yet, with their reason:
+Choices accepted by VertOurs on 2026-12-28, with their reason:
 
 - **"Network folders"** opens the file manager of the desktop on its page of the network. Reason: `draksambashare` and the network shares of diskdrake are replaced by the file manager, and a retired tool keeps its entry.
 - **"Desktop effects"** opens the effects of the window manager. Reason: it is what `drak3d` set. GNOME and LXQt have no such setting: no entry there.
@@ -270,7 +270,7 @@ Choices that VertOurs has not made yet, with their reason:
 
 ### For later
 
-- msecgui stops at once for an ordinary user ("you must be root"), and has neither a pkexec script nor a polkit rule. Arcana cannot open it as it is.
+- msecgui stops at once for an ordinary user ("you must be root"), and has neither a pkexec script nor a polkit rule. Arcana cannot open it as it is. Not in version 1; after it, ask Mageia (VertOurs, 2026-12-28).
 
 ## Later (after version 1)
 

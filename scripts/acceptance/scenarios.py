@@ -623,12 +623,10 @@ class Scenarios:
         ]
         say("TOOL", " | ".join(cell.replace("|", "/") or "-" for cell in cells))
 
-    def start_installed(self, *command: str, language: str = "") -> Window:
+    def start_installed(self, *command: str) -> Window:
         """Start the installed command as a service of the session, and wait for its window."""
         # ExitType=cgroup: otherwise systemd ends the open tools when Arcana closes (systemd.service(5)).
         options = [f"--unit={ARCANA_UNIT}", "--collect", "--quiet", "--property=ExitType=cgroup"]
-        if language:
-            options.append(f"--setenv=LANGUAGE={language}")
         said = output("systemd-run", "--user", *options, "--", *(command or (COMMAND,)))
         return self.wait_for_arcana(lambda: said)
 
@@ -1116,20 +1114,6 @@ class Scenarios:
         say("JUDGE", "chaque entrée dit « Pas installé », et la dernière capture montre le message d'un clic")
         self.close_arcana(window)
 
-    def esperanto(self) -> None:
-        window = self.start_installed(language="eo")
-        english = "Control Center"
-        title = load_translations(LOCALES, ["eo"]).gettext(english)
-        # gettext gives the English text back when the translation is not installed.
-        self.report.check(
-            title != english, "l'espéranto n'est pas installé (arcana.mo absent) : la fenêtre est en anglais"
-        )
-        found = self.desktop.arcana() or window
-        self.report.check(title in found.caption, f"titre « {found.caption} » au lieu de « {title} »")
-        self.browse(window)
-        say("JUDGE", "les textes en espéranto tiennent dans la fenêtre et rien n'est resté en anglais")
-        self.close_arcana(window)
-
     def play(self, name: str) -> None:
         scenarios: dict[str, Callable[[], None]] = {
             "start-light": self.start,
@@ -1140,7 +1124,6 @@ class Scenarios:
             "tools": self.tools,
             "left-open": self.left_open,
             "missing-tools": self.missing_tools,
-            "esperanto": self.esperanto,
             "install-button": self.install_button,
             "software": self.software,
         }

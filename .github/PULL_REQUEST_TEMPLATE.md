@@ -14,7 +14,7 @@ Source (address and commit or tag), licence, and what was taken. Otherwise: none
 
 - [ ] `bash scripts/check.sh` passes
 - [ ] A new behaviour or a fixed bug has a test
-- [ ] New visible texts are translated in `po/fr.po` and `po/eo.po`
+- [ ] New visible texts are translated in `po/fr.po`
 - [ ] Commands and packages were checked in the official Mageia 10 repositories, with the date in `docs/INVENTORY.md`
 - [ ] `CHANGELOG.md` is updated when users see the change
 - [ ] No personal data, not even in a screenshot

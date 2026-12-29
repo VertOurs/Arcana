@@ -442,13 +442,12 @@ def test_a_name_comes_before_a_description(
         ("fr", "lumière bleue", "night-light"),
         ("en", "redshift", "night-light"),
         ("fr", "mot de passe", "users"),
-        ("eo", "purigi", "free-space"),
         # The tools of the current control center.
-        *((language, "diskdrake", "disks") for language in ("en", "fr", "eo")),
-        *((language, "drakfont", "fonts") for language in ("en", "fr", "eo")),
-        *((language, "drakxservices", "services") for language in ("en", "fr", "eo")),
+        *((language, "diskdrake", "disks") for language in ("en", "fr")),
+        *((language, "drakfont", "fonts") for language in ("en", "fr")),
+        *((language, "drakxservices", "services") for language in ("en", "fr")),
         # HardDrake leads to the settings of the graphics card.
-        *((language, "nvidia", "hardware") for language in ("en", "fr", "eo")),
+        *((language, "nvidia", "hardware") for language in ("en", "fr")),
     ],
 )
 def test_finds_with_everyday_words(
@@ -458,7 +457,7 @@ def test_finds_with_everyday_words(
     assert center.search(query)[0].id == expected
 
 
-@pytest.mark.parametrize("language", ["en", "fr", "eo"])
+@pytest.mark.parametrize("language", ["en", "fr"])
 def test_the_keywords_are_a_clean_list(locale_dir: Path, language: str) -> None:
     translate = load_translations(locale_dir, [language]).gettext
     for entry in CATALOG.entries:
@@ -468,8 +467,18 @@ def test_the_keywords_are_a_clean_list(locale_dir: Path, language: str) -> None:
 
 
 def test_every_text_is_translated(locale_dir: Path) -> None:
-    # In Esperanto no text is the same as in English, so a text left out of po/arcana.pot shows here.
-    translate = load_translations(locale_dir, ["eo"]).gettext
+    class Missing(NullTranslations):
+        """Asked only for a text that the French file does not have: left out of po/arcana.pot."""
+
+        def gettext(self, message: str) -> str:
+            missing.append(message)
+            return message
+
+    missing: list[str] = []
+    translations = load_translations(locale_dir, ["fr"])
+    translations.add_fallback(Missing())
     texts = [category.name for category in CATALOG.categories]
     texts += [text for entry in CATALOG.entries for text in (entry.name, entry.description, entry.keywords)]
-    assert [text for text in texts if translate(text) == text] == []
+    for text in texts:
+        translations.gettext(text)
+    assert missing == []
