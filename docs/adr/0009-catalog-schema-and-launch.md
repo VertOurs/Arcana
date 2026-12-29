@@ -10,7 +10,7 @@ ADR 0004 decides that a TOML catalog drives Arcana, and `docs/SPEC.md` decides h
 
 ### Schema
 
-One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `keywords`, `needs`, `package`, `appstream`, `desktops` and `elsewhere`.
+One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `keywords`, `needs`, `package`, `appstream`, `desktops`, `elsewhere` and `root_window`.
 
 ```toml
 [[installer]]                        # optional, in order of preference: what installs a missing tool
@@ -38,6 +38,7 @@ package = "gparted"                  # optional: Mageia package to install to ge
 appstream = "gparted.desktop"        # optional: its name for Emporium, see "Missing tool"
 desktops = ["KDE"]                   # optional: values of XDG_CURRENT_DESKTOP
 elsewhere = true                     # optional, only with "desktops": see "Another tool"
+root_window = true                   # optional: its window runs as root, see "Launch"
 ```
 
 - Loading stops at the first mistake, with the file, the entry and the field. An unknown field is a mistake, so that a typing error does not go unseen.
@@ -113,6 +114,8 @@ The id of the entry, then the first item of `command` of the tool. JSON, because
 - While Arcana is open, it looks once per second whether the tools it started have ended. It never waits for them.
 - A second activation of the same entry within one second is ignored: a double click opens one tool, not two.
 
+- A tool with `root_window` is not opened in a Wayland session that refuses the windows of root (Claude, 2026-12-29, to confirm by VertOurs). Arcana says so, and to use an X11 session. See below.
+
 | What happens | What Arcana shows |
 |---|---|
 | The system refuses to start the command | An error with the name of the tool and the reason given by the system |
@@ -123,6 +126,8 @@ The id of the entry, then the first item of `command` of the tool. JSON, because
 By the manual page of `pkexec` (polkit 127, read on 2026-12-24 in `polkit-127-3.1.mga10`), 126 means that the user closed the password window, and 127 that the permission was refused or that an error happened. The scripts of the drak* tools, `gparted` and `timeshift-launcher` pass them on.
 
 On Plasma, closing the password window gives 127, not 126. Seen by VertOurs on 2026-12-17 in a Mageia 10 virtual machine (Escape in the window of `pkexec true`: "Not authorized", status 127), and read in the sources: `PolicyKitListener::dialogCanceled()` of polkit-kde-agent-1 6.5.5 ends without an error, so polkitd does not mark the request as dismissed. The two statuses cannot be told apart from "the user changed their mind", and that is by far the most common case: the user is told what happened, without an alarm.
+
+**Windows of root on Wayland.** The drak* tools run as root through `pkexec` and use X11. In a Wayland session, the X server (Xwayland) lets in the user, and root only with the key in the file that the variable `XAUTHORITY` names. Plasma and GNOME set it. A session with the compositor labwc does not (Xfce on Wayland, LXQt on Wayland). Tried in containers on 2026-12-29, as root, with and without the variable: with it (KWin), drakclock, drakboot, drakrpm, drakproxy, drakinvictus, drakuser and draknetcenter open their window; without it (labwc), none does, "Authorization required, but no authorization protocol specified". They then end with status 0, except drakboot and drakproxy, which stay without a window: Arcana saw nothing wrong, and the user saw nothing at all. So it looks at the variable just before, only for the tools that the catalog names. GParted is not one of them: its script opens the access by itself (`xhost`). Arcana does not do the same for the drak* tools: letting root in is a decision about security, not one for a launcher. A user who ran `xhost` alone is refused too, although the tool would open.
 
 ## Alternatives
 

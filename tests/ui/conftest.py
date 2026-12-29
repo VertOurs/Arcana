@@ -162,6 +162,8 @@ class Desktop:
             "QT_QPA_PLATFORMTHEME": "kde",
             "QT_QUICK_BACKEND": "software",
             "WAYLAND_DISPLAY": SOCKET,
+            # As the real Plasma. No X server runs here: nothing reads the file.
+            "XAUTHORITY": str(folder / "xauthority"),
             "XDG_CURRENT_DESKTOP": "KDE",
             "XDG_SESSION_TYPE": "wayland",
         }

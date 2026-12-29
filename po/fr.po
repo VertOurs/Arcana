@@ -37,6 +37,15 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid ""
+"{tool} cannot open in this Wayland session. Log out, choose an X11 session "
+"on the login screen, then try again."
+msgstr ""
+"{tool} ne peut pas s’ouvrir dans cette session Wayland. Fermez la session, "
+"choisissez une session X11 sur l’écran de connexion, puis réessayez."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} could not start. Reason given by the system: {reason}"
 msgstr "{tool} n’a pas pu démarrer. Raison donnée par le système : {reason}"
 

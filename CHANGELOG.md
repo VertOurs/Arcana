@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A page of System Settings whose module is missing counts as not installed, with the package of the module. Before, System Settings opened on its first page.
 - On Plasma, closing the password window no longer shows an error message.
 - On Plasma, the window opens without the package `kguiaddons`, and the terminal no longer fills with "Binding loop" warnings.
+- A tool of Mageia that runs as root cannot open its window in some Wayland sessions (Xfce and LXQt with labwc). Arcana now says so, and to use an X11 session. Before, nothing happened.
 - When the window cannot open, the message gives the cause found by Qt.
 - "Not installed" is easy to read with every theme, also on the selected line. Before, it was pale orange on light grey.
 - The chosen line is easy to read: the normal colour of the text on a softer background. Before, it was white on light blue. A thin border shows the line that the Enter key opens.

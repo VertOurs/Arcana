@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import gettext
+import os
 import shlex
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -11,6 +12,7 @@ from pathlib import Path
 
 from arcana.core.catalog import Alternative, Catalog, Category, Entry
 from arcana.core.launcher import Launcher
+from arcana.core.privileges import can_show_root_window
 from arcana.core.search import matches
 from arcana.core.selection import choose, installation, is_shown, offered, suggest
 from arcana.core.settings import prefer_tool, preferred_tools
@@ -152,6 +154,13 @@ class ControlCenter:
         return next(entry for entry in self._shown if entry.id == entry_id)
 
     def _start(self, tool: Alternative) -> Answer:
+        # The tool gets the same variables. It would end with status 0, or stay without a window.
+        if tool.root_window and not can_show_root_window(os.environ):
+            message = self._translations.gettext(
+                "{tool} cannot open in this Wayland session. "
+                "Log out, choose an X11 session on the login screen, then try again."
+            )
+            return Answer(False, message.format(tool=self._name(tool)))
         try:
             self._launcher.start(tool)
         except OSError as error:
