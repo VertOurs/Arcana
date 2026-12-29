@@ -4,7 +4,7 @@ Updated: 2026-12-29
 
 ## Now
 
-Milestone M3d, version 0.7.0, on the branch `milestone/m3d-other-desktops`, based on `milestone/m3c-accessibility` (pull request 7): the dark mode outside Plasma, the icon on X11, the tools of Mageia that a Wayland session refuses, tests on GNOME and Xfce, two scenarios of the acceptance test, two pictures of the README. Its pull request is the second of the stack. The scenarios `screen-reader`, `gnome` and `xfce` were not run on a VM yet: one acceptance test is planned, at the end of M4.
+Milestone M4, version 0.8.0, the release candidate, on the branch `milestone/m4-release-candidate`, based on `milestone/m3d-other-desktops` (pull request 8). No new function: the proof of the definition of done, the RPM on a new system, the acceptance test made safe, the public texts, the publication checklist, the French texts, the cleaning. Its pull request is the third of the stack. The scenarios `screen-reader`, `gnome` and `xfce` were not run on a VM yet: one acceptance test is planned, on this branch.
 
 Three milestones are a stack of pull requests, each one based on the branch of the one before, merged together at the end by VertOurs: M3c (the rest of the keyboard, the screen reader, the contrast, the title "Arcana"), M3d (GNOME, Xfce, the other pictures of the README), M4 (release candidate). While the stack is open, nothing else goes into `main`, and no milestone of the stack changes a locked file.
 
@@ -243,21 +243,15 @@ From M0, not confirmed yet:
 
 ## Current task plan
 
-Milestone M3d (branch `milestone/m3d-other-desktops`), one commit for each part:
+Milestone M4 (branch `milestone/m4-release-candidate`), one commit for each part:
 
-- [x] The dark mode outside Plasma, the icons of the small buttons, a category that was cut on GNOME. Tests in a real GNOME Shell and a real Xfce, without a screen.
-- [x] The icon of the window on X11.
-- [x] The tools of Mageia that run as root, in a Wayland session that refuses them: a message.
-- [x] The scenarios `gnome` and `xfce` of the acceptance test.
-- [x] Pictures of the README, documents, version 0.7.0.
-
-The pictures `arcana.png` and `arcana-dark.png` were not taken again: compared with new ones, the window on Plasma has not changed since M3c.
-
-### For M4
-
-- The acceptance test, all the scenarios on the last branch. New: `screen-reader`, `gnome`, `xfce`.
-- The README, apart from its pictures. Limits to write there: a Wayland session with labwc cannot open the tools of Mageia that run as root; outside Plasma, the dark mode needs breeze-common; LXQt stays light.
-- The job `mageia` of the CI: its time is in the pull request of M3d. Its limit of 30 minutes is locked.
+- [ ] A. The definition of done, line by line, with its proof (table below); `docs/SPEC.md`, "Open questions", checked against the report of the second run.
+- [ ] B. The RPM in a container: update from 0.5.0, removal, GNOME alone and Xfce alone, rpmlint and `rpm -V`. Script `scripts/rpm-lifecycle.sh` (not locked), figures in `docs/DEPENDENCIES.md`.
+- [ ] C. The acceptance test: every scenario read again and played in the KWin without a screen (`tests/ui/test_scenarios.py`), the time of a full run and what each point proves in `scripts/acceptance/README.md`.
+- [ ] D. README, CONTRIBUTING, SECURITY, AppStream, templates of the issues: one story, each command of the README tried in a container.
+- [ ] E. `docs/internal/PUBLICATION.md`, and the section 0.8.0 of `CHANGELOG.md`.
+- [ ] F. The French texts of `po/fr.po`, read again; one table, the doubtful sentences first.
+- [ ] G. Cleaning: dead files, unused texts, old notes, contradictions, broken links.
 
 ## Blockers
 

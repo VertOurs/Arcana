@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-29)
 
-- Current work: M3d, branch `milestone/m3d-other-desktops`, version 0.7.0, pull request open: Arcana on GNOME and Xfce (dark mode, icon, tests without a screen, two scenarios of the acceptance test, pictures). It is the second of a stack of three: M3c (pull request 7), M3d, M4.
-- Next action (Claude): M4, on a branch based on `milestone/m3d-other-desktops`. What is left for it: `docs/internal/STATE.md`, "For M4". VertOurs merges the three together after one acceptance test, at the end of M4.
+- Current work: M4, branch `milestone/m4-release-candidate`, version 0.8.0, the release candidate. It is the third of a stack of three: M3c (pull request 7), M3d (pull request 8), M4. Its plan: `docs/internal/STATE.md`, "Current task plan".
+- Next action (Claude): finish the parts of that plan, then open the pull request of M4 and stop.
 - Blockers: none.
 <!-- RESUME:END -->
 
