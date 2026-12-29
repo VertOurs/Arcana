@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A small button on each entry that two installed tools or more can open: the user may prefer another tool, GParted instead of KDE Partition Manager for example, and go back to the default choice. The right button of the mouse, the Menu key and Shift+F10 open the same menu. The choice is kept in `~/.config/arcana/settings.json`.
 - English and French.
 - An RPM package for Mageia 10, with a menu entry.
+- Dark mode outside Plasma: on GNOME, Xfce and the others, the window is dark when the desktop is dark, and follows a change while it is open. It needs the package `breeze-common`, installed with Arcana by default; without it, the window stays light.
 
 ### Changed
 
@@ -39,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - "Not installed" is easy to read with every theme, also on the selected line. Before, it was pale orange on light grey.
 - The chosen line is easy to read: the normal colour of the text on a softer background. Before, it was white on light blue. A thin border shows the line that the Enter key opens.
 - The icons of the categories follow the colour of the text with every icon theme. Before, those of Adwaita stayed dark on a dark window.
+- The magnifying glass of the search field and the small button "Choose another tool" also follow the colour of the text. With the icons of Adwaita, they were dark on a dark window.
+- The name of a category is never cut: with the larger letters of GNOME, "Screen, keyboard and mouse" now takes two lines.
 - In the menu "Choose another tool", every stop of the arrow keys does something. There is no separator any more, and "Back to the default choice" only shows when a tool was chosen.
 - The keyboard is always somewhere that shows: after a message is closed, in a search without any result, and on the categories during a search.
 - A screen reader says the messages of the window, "Opening...", the number of results once the search is typed, and the menu of the tools as soon as it opens. It tells which entries have such a menu, and the key that opens it. Before, it said nothing of all this. A message that comes while another window is in front is said when the user comes back.

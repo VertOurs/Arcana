@@ -15,6 +15,7 @@ from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QApplication
 
 from arcana.core.control_center import ControlCenter
+from arcana.ui import colors
 from arcana.ui.backend import Backend
 from arcana.ui.translator import GettextTranslator
 
@@ -37,11 +38,13 @@ def run(
 ) -> int:
     """Open the window, wait until it is closed, and return the exit status."""
     select_style()
+    # Before the application: Qt gives this name to the desktop as soon as it starts, and only once.
+    QApplication.setDesktopFileName(APPLICATION_ID)
     # Not a QGuiApplication: on Plasma, plasma-integration would replace the style chosen above by
     # org.kde.breeze, which needs a package that nothing installs (docs/DEPENDENCIES.md, "Traps").
-    app = QApplication(list(argv))
+    app = QApplication(colors.arguments(argv, os.environ))
     app.setApplicationName("arcana")
-    app.setDesktopFileName(APPLICATION_ID)
+    colors.follow_dark_mode(app, os.environ)
     translator = GettextTranslator(translations, app)
     app.installTranslator(translator)
 

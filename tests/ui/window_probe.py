@@ -369,6 +369,12 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "focus": next((name for name in names if child(name).property("activeFocus")), ""),
             "keyboard": keyboard_place(window),
             "search": child("searchField").property("text"),
+            # The magnifying glass: its colour and the one behind it.
+            "search_icon_drawn": [
+                drawn_icon(icon, picture)
+                for icon in descendants(child("searchField"))
+                if picture and str(icon.metaObject().className()) == "Icon"
+            ][:1],
             "entries": [entry["id"] for entry in entries],
             "current": child("entryList").property("currentIndex"),
             "place": child("entryList").property("contentY"),

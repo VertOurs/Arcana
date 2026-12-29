@@ -259,6 +259,15 @@ Kirigami.ApplicationWindow {
                 autoAccept: false
                 placeholderText: qsTr("Search")
                 Accessible.name: qsTr("Search")
+                // The magnifying glass of Kirigami keeps the dark grey of its file with the icons of
+                // Adwaita: as a mask, it takes the colour that the field gives it.
+                Component.onCompleted: {
+                    for (const child of children) {
+                        if (child instanceof Kirigami.Icon) {
+                            child.isMask = true;
+                        }
+                    }
+                }
 
                 Keys.onDownPressed: root.focusEntries()
                 onTextChanged: resultsTimer.restart()

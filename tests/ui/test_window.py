@@ -115,21 +115,6 @@ def lines(state: dict[str, object], name: str) -> list[dict[str, object]]:
     return cast(list[dict[str, object]], state[name])
 
 
-def luminance(color: str) -> float:
-    """How bright a colour is, from 0 to 1, by the formula of WCAG 2.2."""
-    parts = [int(color[place : place + 2], 16) / 255 for place in (1, 3, 5)]
-    red, green, blue = (
-        part / 12.92 if part <= 0.04045 else ((part + 0.055) / 1.055) ** 2.4 for part in parts
-    )
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-
-
-def contrast(color: str, behind: str) -> float:
-    """The contrast of two colours, from 1 to 21, by the formula of WCAG 2.2."""
-    dark, light = sorted((luminance(color), luminance(behind)))
-    return (light + 0.05) / (dark + 0.05)
-
-
 def assert_selected(state: dict[str, object], name: str, *numbers: int) -> None:
     """Check which lines look selected: they say so, and they have a coloured background."""
     found = lines(state, name)
@@ -364,7 +349,13 @@ def test_the_border_shows_what_enter_opens(locale_dir: Path, tools: Path) -> Non
 
 @pytest.mark.parametrize("theme", ["Light", "Dark", "Classic"])
 def test_every_text_can_be_read(
-    locale_dir: Path, tools: Path, tmp_path: Path, plasma: dict[str, str], theme: str
+    locale_dir: Path,
+    tools: Path,
+    tmp_path: Path,
+    plasma: dict[str, str],
+    contrast: Callable[[str, str], float],
+    luminance: Callable[[str], float],
+    theme: str,
 ) -> None:
     # One tool is installed. "Not installed" shows in all the other entries.
     add_tool(tools, "systemdgenie", "exit 0")
@@ -846,7 +837,12 @@ def test_the_buttons_are_not_in_the_way_of_the_tab_key(locale_dir: Path, tools: 
 
 @pytest.mark.parametrize("theme", ["Light", "Dark"])
 def test_the_icon_of_the_button_has_the_colour_of_the_text(
-    locale_dir: Path, tools: Path, tmp_path: Path, plasma: dict[str, str], theme: str
+    locale_dir: Path,
+    tools: Path,
+    tmp_path: Path,
+    plasma: dict[str, str],
+    contrast: Callable[[str, str], float],
+    theme: str,
 ) -> None:
     add_every_tool(tools)
     variables = with_theme(plasma, tmp_path / "home", theme)
@@ -866,11 +862,12 @@ def test_the_icon_of_the_button_has_the_colour_of_the_text(
 @pytest.mark.parametrize("theme", ["Light", "Dark"])
 # The symbolic icons of Adwaita keep the grey of their file when nobody gives them a colour.
 @pytest.mark.parametrize("icons", ["breeze", "Adwaita"])
-def test_the_icon_of_a_category_has_the_colour_of_the_text(
+def test_every_symbolic_icon_has_the_colour_of_the_text(
     locale_dir: Path,
     tools: Path,
     desktop: Desktop,
     require: Callable[[bool, str], None],
+    contrast: Callable[[str, str], float],
     theme: str,
     icons: str,
 ) -> None:
@@ -881,10 +878,17 @@ def test_the_icon_of_a_category_has_the_colour_of_the_text(
     variables = with_theme(kept, tools.parent / "colours", theme, icons)
     variables.pop("QT_QUICK_BACKEND")
     variables |= {"LIBGL_ALWAYS_SOFTWARE": "1", "PATH": str(tools)}
+    # Two tools: the first entry has the button "Choose another tool".
+    for name in ("emporium", "drakrpm"):
+        add_tool(tools, name, "exit 0")
     result = probe(locale_dir, tools, "en", "measure", variables=variables)
     assert result.returncode == 0, result.stderr
     # The first line is selected, the others are not.
     state = json.loads(result.stdout.splitlines()[-1])
+    first, *_ = lines(state, "tools")
+    (text, _), *_ = cast(list[tuple[str, str]], first["drawn"])
+    ((button, _),) = cast(list[tuple[str, str]], first["button_drawn"])
+    assert contrast(button, text) < 1.1, (button, text)
     for line in lines(state, "categories"):
         ((text, behind),) = cast(list[tuple[str, str]], line["drawn"])
         ((icon, behind_icon),) = cast(list[tuple[str, str]], line["icon_drawn"])
