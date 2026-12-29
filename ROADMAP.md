@@ -3,8 +3,8 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-29)
 
-- Current work: M3b is merged (pull request 5, version 0.5.0). Branch `chore/drop-esperanto`, pull request to review: English and French only for version 1, the RPM started with the theme of Plasma in the CI, the decisions of 2026-12-28 written down.
-- Next action (VertOurs): merge it as the administrator (`check` fails on "Safeguards (changed files)" only). After that, a stack of three pull requests: M3c, M3d, M4.
+- Current work: M3c, branch `milestone/m3c-accessibility`, version 0.6.0, pull request open: the name "Arcana", a chosen line that can be read, the keyboard, the screen reader, the French names of the tools. It is the first of a stack of three: M3c, M3d, M4.
+- Next action (Claude): M3d, on a branch based on `milestone/m3c-accessibility`. What is left for it: `docs/internal/STATE.md`, "For M3d". VertOurs merges the three together after one acceptance test, at the end of M4.
 - Blockers: none.
 <!-- RESUME:END -->
 

@@ -86,7 +86,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 ## Open questions
 
-- Do the drak* tools launch correctly from Arcana on Wayland? Yes for those of the first run of the acceptance test (2026-12-25, Plasma): drakrpm, drakboot and drakhardware. drakfirewall does not, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Those added in M2 (draknetcenter, drakuser, drakproxy, drakinvictus, draklocale) were not run on a VM yet.
+- Do the drak* tools launch correctly from Arcana on Wayland? Yes for those that opened in the acceptance test on Plasma: drakrpm, drakrpm-editmedia, drakboot and drakhardware (2026-12-25), draknetcenter and drakinvictus (2026-12-26), drakclock (2026-12-29). drakfirewall does not, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). drakuser, drakproxy and draklocale were not run on a VM yet: on Plasma, their entries open the settings of Plasma.
 
 Answered by VertOurs on 2026-12-28:
 

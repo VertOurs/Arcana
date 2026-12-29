@@ -105,7 +105,7 @@ The id of the entry, then the first item of `command` of the tool. JSON, because
 - A preferred tool that is removed, or not offered any more: the default tool opens, and the choice stays written. It serves again when the tool comes back.
 - "Back to the default choice" removes the line of the entry.
 
-**In the window.** A small button without text at the end of the line, always visible, only when there is a choice. Its menu lists the offered tools with a round mark on the one that opens now, then "Back to the default choice", which is disabled as long as nothing is chosen. Choosing opens nothing, and counts at once. The right button of the mouse on a line, and the Menu key or Shift+F10 on the current line, open the same menu. No settings page.
+**In the window.** A small button without text at the end of the line, always visible, only when there is a choice. Its menu lists the offered tools with a round mark on the one that opens now, then "Back to the default choice", which is there only when a tool was chosen. Every line does something: no separator (2026-12-29). Choosing opens nothing, and counts at once. The right button of the mouse on a line, and the Menu key or Shift+F10 on the current line, open the same menu. No settings page.
 
 ### Launch
 

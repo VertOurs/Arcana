@@ -42,6 +42,10 @@ The search (`core/search.py`) compares the translated names, keywords and descri
 - A category has a symbolic icon (22 pixels), an entry an icon in colour (32 pixels): the names are in the catalog. Breeze does not have a symbolic version of every icon.
 - Every visible text goes through `qsTr()` (ADR 0006).
 - Python objects are given to QML as `required property var`, not as context properties: qmllint can then check the files.
+- Both lists draw their lines with `LineBackground.qml`: the normal colour of the text on half of the highlight colour (contrast 4.5 at least, tested). Its border shows the line that the Enter key opens, and only that one.
+- A symbolic icon that must follow the colour of the text is a mask (`isMask`, `CategoryDelegate.qml`). Kirigami colours a mask with OpenGL: the software backend of Qt Quick shows the colour of the file.
+- A screen reader says nothing by itself of what appears in the window. What appears goes through `say()` of `Main.qml`, which waits when another window is in front. It speaks through the search field: Orca drops the second of two announcements in a row that come from a list.
+- After each action, the keyboard is on something that shows (`focusEntries()` of `Main.qml`).
 - `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets. Its steps `smallest` and `measure` look for texts that are cut and give the colours really drawn, for the contrast. It also says what the open menu shows, and whether the menu is whole and leaves its line in sight.
 
 ## Files
@@ -67,7 +71,7 @@ The search (`core/search.py`) compares the translated names, keywords and descri
 |---|---|---|
 | Core | Plain Python | `tests/core/`, everywhere |
 | Window | The window and its QML, without a screen; the tools are fake commands | `tests/ui/`, with Kirigami |
-| Real tools | KWin without a screen, the settings of Plasma, BleachBit | `tests/ui/test_real_tools.py`, CI job `mageia` |
+| Real tools | KWin without a screen, the settings of Plasma, BleachBit, the screen reader Orca | `tests/ui/test_real_tools.py`, `tests/ui/test_screen_reader.py`, CI job `mageia` |
 | Acceptance | A whole Mageia 10 in VirtualBox: every tool, the password window, the keyboard | `scripts/acceptance/`, by hand |
 
 The acceptance test is itself tested, without a virtual machine: `tests/acceptance/` and `tests/ui/test_scenarios.py`.

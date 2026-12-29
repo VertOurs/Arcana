@@ -4,11 +4,11 @@ Updated: 2026-12-29
 
 ## Now
 
-Milestone M3b, the setting "choose another tool", is merged (pull request 5, `5f432a3`, 2026-12-29). Its four scenarios passed in the virtual machine the same day: no crash, 23 pictures.
+Milestone M3c, version 0.6.0, on the branch `milestone/m3c-accessibility`: the name "Arcana", the chosen line, the keyboard, the screen reader, the French names of the tools. Its pull request is the first of the stack. The new scenario `screen-reader` was not run on a VM yet: one acceptance test is planned, at the end of M4.
 
-Between two milestones, the branch `chore/drop-esperanto`: Esperanto leaves version 1, the CI starts the RPM alone with the theme of Plasma, and the decisions of VertOurs of 2026-12-28 are written down. It changes a protected file and two locked files (`docs/internal/PROPOSALS.md`, 2 and 3), so its job `check` fails on purpose, on the step "Safeguards (changed files)" only, and VertOurs merges it as the administrator.
+Pull request 6 (`5c6bb04`, 2026-12-29) is merged: Esperanto left version 1.
 
-Next, three milestones as a stack of pull requests, each one based on the branch of the one before, merged together at the end by VertOurs: M3c (the rest of the keyboard, the screen reader, the contrast, the title "Arcana"), M3d (GNOME, Xfce, the other pictures of the README), M4 (release candidate). While the stack is open, nothing else goes into `main`, and no milestone of the stack changes a locked file.
+Three milestones are a stack of pull requests, each one based on the branch of the one before, merged together at the end by VertOurs: M3c (the rest of the keyboard, the screen reader, the contrast, the title "Arcana"), M3d (GNOME, Xfce, the other pictures of the README), M4 (release candidate). While the stack is open, nothing else goes into `main`, and no milestone of the stack changes a locked file.
 
 What each run of the acceptance test confirmed and found: `scripts/acceptance/README.md`. One defect is left, the firewall: it comes from Mageia, and it was reported to Mageia on 2026-12-28.
 
@@ -27,11 +27,24 @@ From M2, not done yet:
 - [ ] Apply one harmless change in one tool, for example the time zone: the acceptance test opens and closes, it applies nothing.
 - [ ] Read the texts below again: a test knows that a translation exists, not that it is right.
 
-Later, in M3c: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance test runs on Plasma only; their tools were opened one by one in a container, `docs/INVENTORY.md`, "Entries added in M2"), and a real screen reader (the tests read what a screen reader receives, nobody has listened to it).
+From M3c, not done yet:
+
+- [ ] Listen to Orca in the virtual machine, or read what it said in the report (scenario `screen-reader`, not run on a VM yet).
+- [ ] On the real Plasma: the chosen line and its border, in light and in dark.
+
+Later, in M3d: the real GNOME, Xfce, MATE, LXQt and Cinnamon (the acceptance test runs on Plasma only; their tools were opened one by one in a container, `docs/INVENTORY.md`, "Entries added in M2").
 
 ### Texts to read again
 
 File: `po/fr.po`. The program replaces the words between braces.
+
+Added in M3c (subtitle in the menu of the desktop, screen reader):
+
+| English | French |
+|---|---|
+| Alternative control center for Mageia | Centre de contrôle alternatif pour Mageia |
+| Results: {count} | Résultats : {count} |
+| Menu key: other tools. | Touche Menu : autres outils. |
 
 Added in M3c, the names of the tools. Added by Claude, not asked by VertOurs: they are alone in the commit "feat: show the French names of the tools", easy to revert. Each one is the `Name[fr]` of the desktop file in the Mageia 10 package, read on 2026-12-29, with the desktop in brackets. The other tools keep their name (BleachBit, GParted, drakclock), and those that the catalog calls by their command too (firewall-config, system-config-printer, nm-connection-editor):
 
@@ -197,7 +210,6 @@ From M0, not confirmed yet:
 
 | English | French |
 |---|---|
-| Control Center | Centre de contrôle |
 | Arcana does not run as root. Start it as an ordinary user: the tools it opens ask for the administrator password themselves. | Arcana ne se lance pas en tant qu’administrateur (root). Lancez-le avec un compte ordinaire : les outils qu’il ouvre demandent eux-mêmes le mot de passe administrateur. |
 | Arcana could not open its window. Check that Kirigami and qqc2-desktop-style are installed. | Arcana n’a pas pu ouvrir sa fenêtre. Vérifiez que Kirigami et qqc2-desktop-style sont installés. |
 | Find and open the settings of Mageia | Trouver et ouvrir les réglages de Mageia |
@@ -214,17 +226,30 @@ From M0, not confirmed yet:
 - M1 (merged, pull request 10 of `ccm`): catalog in TOML with eleven entries, choice of the tool for the desktop, launch with clear errors, search, two-column window that works with the keyboard, three languages, version 0.2.0.
 - Defects of M1, tests with real tools and acceptance test in the virtual machine (merged, pull request 2, 2026-12-25).
 - M2 (merged, pull request 3, 2026-12-26): twenty-eight entries on six desktops, everyday words in the search, button "Install", version 0.3.0.
+- Esperanto out of version 1, the RPM started with the theme of Plasma in the CI (merged, pull request 6, `5c6bb04`, 2026-12-29).
 - M3b (merged, pull request 5, `5f432a3`, 2026-12-29): a button and a menu to prefer another installed tool, the choice kept in `~/.config/arcana/settings.json`, version 0.5.0. Its four scenarios passed in the virtual machine the same day.
 - M3a (merged, pull request 4, `3bbea81`, 2026-12-28): readable label "Not installed", no banner, spacing of the KDE guidelines, one style of icon in each column, version 0.4.0. Its six scenarios passed in the virtual machine the same day.
 - New repository `VertOurs/Arcana` (2026-12-25): links and names, one CI job `test` that sums up the others, a check of the names and addresses in the history, Dependabot, templates for issues and pull requests, README with a picture. The picture `docs/screenshots/arcana.png` was taken in a Mageia 10 container, with fake commands in place of the tools (taken again on 2026-12-26 for M3a, with `arcana-dark.png`).
 
 ## Current task plan
 
-Branch `chore/drop-esperanto` (VertOurs, 2026-12-28).
+Milestone M3c (branch `milestone/m3c-accessibility`), one commit for each part:
 
-- [x] Start the RPM alone with the theme of Plasma too (`scripts/checks/mageia-install.sh`).
-- [x] Take Esperanto out: `po/`, the check of the translations, the tests, the scenario `esperanto`, the documents.
-- [x] Write down the decisions of VertOurs of 2026-12-28 and the run of the acceptance test of M3b.
+- [x] The name "Arcana" in every language, the subtitle in the desktop file.
+- [x] The chosen line: contrast, border, icons of the categories.
+- [x] The keyboard: no dead stop in the menu, always on something that shows.
+- [x] The screen reader: messages, openings, number of results, menu, key of the menu. Tests with the real Orca.
+- [x] The scenario `screen-reader` of the acceptance test.
+- [x] The French names of the tools (alone in its commit).
+- [x] Pictures of the README, documents, version 0.6.0.
+
+### For M3d
+
+- The look on GNOME and Xfce, the dark mode outside Plasma, the other pictures of the README.
+- The small button "Choose another tool" keeps the dark grey of its file with Adwaita on a dark window: the style does not colour it, as it did not colour the categories (seen in a container, 2026-12-29). To do as in `CategoryDelegate.qml`, with a mask.
+- The icons of the categories follow the text only with OpenGL. The software backend of Qt Quick shows the colour of the file: a test of the icons needs a real window (`tests/ui/test_window.py`, `test_the_icon_of_a_category_has_the_colour_of_the_text`).
+- Orca was heard on Plasma only (KWin without a screen). Two Orca cannot run for the same user: the tests that start it cannot run side by side.
+- The time of the CI job `mageia`: see the pull request of M3c. Its limit of 30 minutes is locked.
 
 ## Blockers
 
@@ -236,7 +261,6 @@ None.
 
 Taken on 2026-12-28, still to do:
 
-- The name shown is "Arcana" in every language: the title of the window is no longer "Control Center". A subtitle is allowed; proposed: "Alternative control center for Mageia" ("Centre de contrôle alternatif pour Mageia"). In M3c.
 - After version 1: ask Mageia to let an ordinary user open msecgui (`docs/SPEC.md`, "Open questions").
 
 ## Notes for later
@@ -244,14 +268,9 @@ Taken on 2026-12-28, still to do:
 - The page "Date and time" of Plasma shows an error instead of the time zone map when the QtLocation module is missing (`module "QtLocation" is not installed`, seen on 2026-12-25 in the container, which has only plasma-desktop without its optional packages). To look at on a real Plasma.
 - Icons: every name of the catalog exists in Adwaita (through adwaita-icon-theme-legacy, which it requires), Breeze, elementary-xfce, MATE and Mint-Y (files of the packages, looked at again on 2026-12-26), except `weather-clear-night`, which is missing in Mint-Y and in Adwaita (only its symbolic version exists there). The generic icon `preferences-system` shows then. Five of the six symbolic names of the categories are not in Mint-Y itself: it inherits them from Adwaita, or shows its own icon in colour.
 - Icons kept although Breeze draws them in one colour, because no other name of the five themes has the same meaning in colour: `system-shutdown` (computer startup), `system-users` (users), `document-open-recent` (system backups).
-- M3c, icons: in a container, with the icon themes of the other desktops but without their settings, the symbolic icons keep the grey of their files. They are pale in MATE and Mint-Y, and dark on the blue of a selected line. To look at on the real desktops.
 - The menu "Choose another tool" only offers installed tools. Installing another tool from this menu is not decided.
-- The tools offered to the user were tried with fake commands on the six desktops (`tests/core/test_shipped_catalog.py`), never on a real GNOME, Xfce, MATE, LXQt or Cinnamon: that KDE Partition Manager, GNOME Disks, Skanpage and KSystemLog work well on every desktop is the word of VertOurs (2026-12-28), to see in M3c.
-- M3c, keyboard: the button "Choose another tool" is not reached by Tab, on purpose: Tab still goes from one list to the other, and the Menu key or Shift+F10 opens the menu of the current line. A screen reader does not announce that key yet: the line says nothing about its menu.
-- M3c, keyboard: in the menu, the arrow down stops once on the separator, where Enter does nothing: one more press reaches "Back to the default choice" (the arrow up from the top reaches it at once). This is how the menus of qqc2-desktop-style 6.22 behave, seen in a container. To try on a real Plasma.
+- The tools offered to the user were tried with fake commands on the six desktops (`tests/core/test_shipped_catalog.py`), never on a real GNOME, Xfce, MATE, LXQt or Cinnamon: that KDE Partition Manager, GNOME Disks, Skanpage and KSystemLog work well on every desktop is the word of VertOurs (2026-12-28), to see in M3d.
 - Tests of the window: PySide6 6.10 can give back an item of Kirigami as an enumeration named "Icon" when the probe looks at the window several times. `tests/ui/window_probe.py` keeps every item it has seen (`SEEN`), which avoids it.
-- M3c, contrast: on a selected line, white on blue gives 2.5 with Breeze light and 2.4 with Breeze dark. Both colours come from the theme. The test of the contrast leaves them out.
-- `docs/SPEC.md`, "Open questions", still says that draknetcenter, drakuser, drakproxy, drakinvictus and draklocale were not run on a VM: the second run of the acceptance test opened every entry but the firewall. To check in its report, then correct.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 
 ## Proposals for protected or locked files

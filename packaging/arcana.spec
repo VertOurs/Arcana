@@ -7,7 +7,7 @@
 %global __requires_exclude ^python3(\\.[0-9]+)?dist\\(pyside6
 
 Name:           arcana
-Version:        0.5.0
+Version:        0.6.0
 Release:        %mkrel 1
 Summary:        Unofficial control center for Mageia
 Group:          System/Configuration/Other
