@@ -81,8 +81,10 @@ case $1 in
                     done
                     for property in "${properties[@]}"; do
                         case $2/$property in
-                            show-user/Display) answer=c2 ;;
-                            show-session/Type) answer=wayland ;;
+                            # The file "desktop": the session that "prepare gnome" or "prepare xfce" opened
+                            show-user/Display) if [ -f "$state/desktop" ]; then answer=c3; else answer=c2; fi ;;
+                            show-session/Desktop) answer=$(cat "$state/desktop" 2> /dev/null || echo KDE) ;;
+                            show-session/Type) if [ "$(cat "$state/desktop" 2> /dev/null)" = XFCE ]; then answer=x11; else answer=wayland; fi ;;
                             show-session/Active) answer=yes ;;
                             # MOCK_LOCKED=start: locked from the start; the file "locked": locked since
                             show-session/LockedHint) if [ "${MOCK_LOCKED:-}" = start ] || [ -f "$state/locked" ]; then answer=yes; else answer=no; fi ;;
@@ -190,7 +192,15 @@ case $1 in
                     printf "kguiaddons avant l'installation : non installé (attendu)\nrpm -V arcana : aucune différence\n"
                     ;;
                 show) echo "the log of dnf and rpmbuild" ;;
-                prepare) echo "prepared: $2" ;;
+                prepare)
+                    # MOCK_DESKTOP=refused: the packages of gnome are not there; lost: its session never opens
+                    case ${MOCK_DESKTOP:-}/$2 in
+                        refused/gnome) echo "vm-acceptance-guest: il manque de la place pour task-gnome-minimal" >&2; return 1 ;;
+                        lost/gnome) ;;
+                        */gnome | */xfce) echo "${2^^}" > "$state/desktop" ;;
+                    esac
+                    echo "prepared: $2"
+                    ;;
                 start)
                     rm -rf "$dir"
                     mkdir -p "$dir/ack"

@@ -13,6 +13,7 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator, Mapping
 from functools import partial
@@ -33,7 +34,19 @@ PACKAGING = Path(__file__).resolve().parents[2] / "packaging"
 # The least contrast of a small text, and of an icon (WCAG 2.2, 1.4.3 and 1.4.11).
 READABLE, VISIBLE = 4.5, 3
 # The keys of these tests, as X11 and GNOME number them (keysymdef.h).
-KEYS = {"Tab": 0xFF09, "Return": 0xFF0D, "Escape": 0xFF1B, "Down": 0xFF54}
+KEYS = {
+    **{"Tab": 0xFF09, "Return": 0xFF0D, "Escape": 0xFF1B, "Left": 0xFF51, "Down": 0xFF54},
+    **{"alt": 0xFFE9, "F4": 0xFFC1},
+}
+SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "other_desktops.py"
+# A window that stays until it is closed, in the place of the tool.
+TOOL = """
+from PySide6.QtWidgets import QApplication, QLabel
+app = QApplication([])
+label = QLabel("The clock")
+label.show()
+app.exec()
+"""
 
 WINDOWS = """
 JSON.stringify(global.get_window_actors().map(actor => actor.meta_window).map(window => ({
@@ -55,8 +68,10 @@ PLUG_KEYBOARD = """
 PRESS = """
 (() => {
     const Clutter = imports.gi.Clutter;
-    for (const state of [Clutter.KeyState.PRESSED, Clutter.KeyState.RELEASED])
-        global.keyboard.notify_keyval(global.get_current_time() * 1000, %d, state);
+    const keys = %s;
+    const press = (key, state) => global.keyboard.notify_keyval(global.get_current_time() * 1000, key, state);
+    keys.forEach(key => press(key, Clutter.KeyState.PRESSED));
+    keys.reverse().forEach(key => press(key, Clutter.KeyState.RELEASED));
     return true;
 })()
 """
@@ -105,7 +120,7 @@ class Session(ABC):
 
     def start(self, *command: str, read: bool = False) -> subprocess.Popen[str]:
         """Start a part of the desktop. ``read``: keep its output for the caller."""
-        with (self.folder / f"{command[0]}.log").open("a") as log:
+        with (self.folder / f"{Path(command[0]).name}.log").open("a") as log:
             process = subprocess.Popen(
                 command,
                 env=self.environment,
@@ -157,7 +172,7 @@ class Session(ABC):
 
     @abstractmethod
     def press(self, key: str) -> None:
-        """Press a key: a name of KEYS, or a letter."""
+        """Press a key: a name of KEYS, or a letter. With "+" between them, several at once."""
 
 
 class Gnome(Session):
@@ -197,7 +212,7 @@ class Gnome(Session):
         return cast(list[dict[str, Any]], json.loads(self.evaluate(WINDOWS) or "[]"))
 
     def press(self, key: str) -> None:
-        assert self.evaluate(PRESS % KEYS.get(key, ord(key[0])))
+        assert self.evaluate(PRESS % [KEYS.get(name) or ord(name) for name in key.split("+")])
 
 
 class Xfce(Session):
@@ -214,6 +229,11 @@ class Xfce(Session):
         # For the programs that the bus starts, the portal for example.
         assert self.ask("dbus-update-activation-environment", "DISPLAY") is not None
         self.set_theme("IconThemeName", "elementary-xfce")
+        # Alt+F4 comes from mageia-xfce-config, which brings the whole desktop: the same choice here.
+        keys = ("xfconf-query", "--channel", "xfce4-keyboard-shortcuts", "--create", "--property")
+        close = ("/xfwm4/custom/<Alt>F4", "--type", "string", "--set", "close_window_key")
+        assert self.ask(*keys, *close) is not None
+        assert self.ask(*keys, "/xfwm4/custom/override", "--type", "bool", "--set", "true") is not None
         self.start("xfsettingsd")
         self.start("xfwm4", "--compositor=off")
         # An answer to a request, not only its first signs of life: the window of a program that opens
@@ -379,3 +399,47 @@ def test_the_title_bar_of_xfce_has_the_icon(
     # The same as in the menu of the desktop.
     desktop_file = (PACKAGING / f"{APPLICATION_ID}.desktop.in").read_text(encoding="utf-8")
     assert f"Icon={ICON}\n" in desktop_file
+
+
+@pytest.mark.parametrize("kind", [Gnome, Xfce])
+def test_the_scenario_of_the_acceptance_test(
+    open_session: Callable[[type[Session]], Session],
+    locale_dir: Path,
+    kind: type[Session],
+) -> None:
+    """scripts/acceptance/other_desktops.py, with the host played here: real keys, and no picture."""
+    session = open_session(kind)
+    session.add_command("arcana", f"exec {sys.executable} -m arcana")
+    # Not "exec": the scenario looks for the name of the tool among the programs.
+    session.add_command("drakclock", f"{sys.executable} -c '{TOOL}'")
+    for name in ("scenario", "answers"):
+        (session.folder / name).mkdir()
+    variables = {
+        "ARCANA_VM_COMMAND": str(session.commands / "arcana"),
+        "ARCANA_VM_LOCALES": str(locale_dir),
+        "ARCANA_VM_PATIENCE": "30",
+        "ARCANA_VM_SETTLE": "1",
+    }
+    session.environment |= variables
+    name = kind.__name__.lower()
+    folders = (str(session.folder / "scenario"), str(session.folder / "answers"))
+    scenario = session.start(sys.executable, str(SCENARIOS), "run", name, *folders, read=True)
+    assert scenario.stdout
+    said, pictures = [], []
+    requests = 0
+    for line in scenario.stdout:
+        verb, _, argument = line.removeprefix("vm: ").strip().partition(": ")
+        said.append(f"{verb}: {argument}")
+        if verb not in ("SHOT", "KEYS", "TYPE"):
+            continue
+        if verb == "SHOT":
+            pictures.append(argument)
+        for key in argument.split() if verb == "KEYS" else argument if verb == "TYPE" else ():
+            session.press(key.replace("AltF4", "alt+F4"))
+        requests += 1
+        draft = session.folder / "answer"
+        draft.write_text("ok", encoding="utf-8")
+        draft.rename(session.folder / "answers" / str(requests))
+    # Every check passed: the tool ran and closed, the mode changed, Arcana closed by itself.
+    assert said[-1].startswith("RESULT: PASS (7 "), said
+    assert pictures == ["open", *(category.id for category in CATALOG.categories), "date-time", "dark"]

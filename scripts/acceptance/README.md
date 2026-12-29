@@ -20,8 +20,9 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 | 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` |
 | 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` |
 | 10. Screen reader: what Orca says of a search, a menu and a missing tool | `screen-reader` |
+| 11. GNOME and Xfce: each category, the tool for the date, the dark mode | `gnome`, `xfce` |
 
-What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `screen-reader` turns on the setting "a screen reader is on" of the session, and puts it back at the end, even after a failure. `snapshot restore` drops the current state of the VM: keep nothing in it.
+What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `screen-reader` turns on the setting "a screen reader is on" of the session, and puts it back at the end, even after a failure. `gnome` and `xfce` install a desktop and open its session in the place of Plasma: the next restore forgets them too. `snapshot restore` drops the current state of the VM: keep nothing in it.
 
 ## Before the first run
 
@@ -146,6 +147,25 @@ Added on 2026-12-29 for M3c, not run on a VM yet. Played in a KWin without a scr
 
 The report shows every sentence of Orca, in the order ("Orca, sur la ligne : ..."). The role names, "button" for example, are in the language of Orca. At the end, even after a failure, Orca is stopped and the setting is as before.
 
+## The scenarios `gnome` and `xfce`
+
+Added on 2026-12-29 for M3d, not run on a VM yet. They come last, whatever the order asked for, because they end the session of Plasma.
+
+1. `dnf` installs `task-gnome-minimal` (about 650 MB) or `task-xfce-minimal` (about 240 MB), without the optional packages. With less than 3 GB free, without the network or without sddm, the scenario is KO with the reason, and Plasma stays.
+2. As root, outside the session: `/etc/sddm.conf.d/zz-arcana-vm-acceptance.conf` asks sddm for an automatic login into the new session, the lines `User` and `Session` of `/etc/sddm.conf` are set aside (this file wins), sddm stops, the session of the user ends with its `systemd --user`, sddm starts. The session is `gnome-wayland.desktop`: `gnome.desktop` exists for X11 too.
+3. The host waits for the new session (`loginctl`, property `Desktop`). When it does not come, the scenario is KO with a picture, and the next one is played.
+4. `other_desktops.py` takes the variables of a program of the session, starts Arcana, then asks the host for keys and pictures: the six categories, "Date and time", Alt+F4, the dark mode, Alt+F4. There is no KWin to list the windows: it checks the programs that run. A person looks at the pictures.
+
+The word that finds "Date and time" has only letters that are at the same place on a French keyboard and on a US one: the keyboard of the new session may not be the one of Plasma.
+
+What was tried, on 2026-12-29:
+
+- in a container with systemd, logind and the real sddm 0.21.0: the change of session, to GNOME then from GNOME to Xfce, eight to ten seconds each, then both scenarios to the end, with the real settings of GNOME and the real drakclock. The screens were fake: Xvfb for sddm, `gnome-shell --headless` for GNOME, and a polkit rule in the place of an active session for drakclock;
+- in the CI, at each run: `other_desktops.py` in a GNOME Shell and an Xfce without a screen (`tests/ui/test_other_desktops.py`);
+- the host script, with the fake VBoxManage.
+
+Not tried: the commands that need `sudo` in the VM, a graphics card, the guest additions during the change of session.
+
 ## After a run
 
 Copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
@@ -156,6 +176,7 @@ Copy the classes that are still `?` into `windows.toml`: from then on, another w
 - `vm-acceptance-guest.sh`: in the VM, started by the first one.
 - `screen_reader.py`: starts Orca and reads what it says, for `scenarios.py` and `tests/ui/test_screen_reader.py`.
 - `scenarios.py`: the scenarios, in the session of the VM. It drives the installed Arcana, and asks the host for pictures, keys and the password.
+- `other_desktops.py`: the scenarios `gnome` and `xfce`, in the session of that desktop.
 - `windows.toml`: the class of the window of each tool.
 
 The two shell scripts come from Emporium, by the same author, under BSD-3-Clause (`LICENSES/BSD-3-Clause.txt`), and were changed. Their headers name the commit.
@@ -164,5 +185,6 @@ The two shell scripts come from Emporium, by the same author, under BSD-3-Clause
 
 - `tests/acceptance/`: the host script with a fake VBoxManage: the report, the refusals, the stops, the VM powered off, the password in no file, and no other command of VBoxManage.
 - `tests/ui/test_scenarios.py`: every scenario in a real KWin without a screen, with the real window of Arcana, one page of System Settings and BleachBit. The password window, the other tools (Emporium and dnfdragora included) and the host are fake.
+- `tests/ui/test_other_desktops.py`: the scenarios `gnome` and `xfce` in a real GNOME Shell and a real Xfce without a screen, with real keys. The session is already open, and drakclock is fake.
 - `tests/ui/test_real_tools.py`: every page of System Settings of the catalog, really opened from Arcana and closed, in the CI.
 - By hand, on 2026-12-25, in a container: the step `install` with the packages of Mageia (build, dnf, `rpm -V`).

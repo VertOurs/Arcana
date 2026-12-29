@@ -23,7 +23,8 @@
 #      the pictures in it, and an archive of the report and the logs, to hand over.
 # It never takes, deletes or edits a snapshot, never exports, never changes the settings of the
 # VM: "snapshot restore" of the snapshot given is all it changes, and restoring drops the
-# current state of the VM. The scenarios open tools and close them: they change nothing.
+# current state of the VM. The scenarios open tools and close them: they change nothing. The last
+# two, gnome and xfce, install another desktop and open its session in the place of Plasma.
 #
 # Usage: vm-acceptance.sh [OPTIONS] [SCENARIO...]
 #   --vm NAME             the VM (default: Mageia-arcana)
@@ -38,7 +39,8 @@
 #   --out DIR             where the reports go (default: ~/arcana-vm-acceptance)
 #   --keep-running        leave the VM running at the end (and on an error)
 #   --list                list the scenarios
-#   SCENARIO...           only these, in this order (default: all, see --list)
+#   SCENARIO...           only these, in this order (default: all, see --list); gnome and xfce
+#                         always come last: they end the session of Plasma
 #
 # Environment (for tuning; the defaults are the ones of a real run):
 #   ARCANA_VM_VBOXMANAGE        the VBoxManage program (default: VBoxManage)
@@ -87,8 +89,8 @@ OUT=$HOME/arcana-vm-acceptance
 KEEP=0
 
 # The order of a full run: the password window is closed before any password is kept by polkit,
-# and the scenarios that remove a tool come last, Emporium at the very end.
-SCENARIOS=(start-light start-dark cancelled keyboard other-tool screen-reader tools left-open missing-tools install-button software)
+# the scenarios that remove a tool come late, and those that end the session of Plasma at the end.
+SCENARIOS=(start-light start-dark cancelled keyboard other-tool screen-reader tools left-open missing-tools install-button software gnome xfce)
 # The points of the report: title, then the scenarios that stand for it
 POINTS=(
     "1. Démarrage par le menu, chaque catégorie, en clair puis en sombre|start-light start-dark"
@@ -101,6 +103,7 @@ POINTS=(
     "8. Bouton « Installer » : Emporium, puis dnfdragora annulé et accepté|install-button"
     "9. Choisir un autre outil : drakclock pour la date, puis retour au choix par défaut|other-tool"
     "10. Lecteur d'écran : ce que dit Orca d'une recherche, d'un menu et d'un outil absent|screen-reader"
+    "11. GNOME et Xfce : les catégories, l'outil pour la date, le mode sombre|gnome xfce"
 )
 
 usage() { sed -n '4,/^$/{/^$/!p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
@@ -127,6 +130,13 @@ done
 for name in "${WANTED[@]}"; do
     printf '%s\n' "${SCENARIOS[@]}" | grep -q -x -F -- "$name" || { echo "Unknown scenario: $name (see --list)" >&2; exit 2; }
 done
+# is_other_desktop SCENARIO: whether it ends the session of Plasma to open another one
+is_other_desktop() { [ "$1" = gnome ] || [ "$1" = xfce ]; }
+with_plasma=() without_plasma=()
+for name in "${WANTED[@]}"; do
+    if is_other_desktop "$name"; then without_plasma+=("$name"); else with_plasma+=("$name"); fi
+done
+WANTED=("${with_plasma[@]}" "${without_plasma[@]}")
 if [ -n "$COMMIT" ] && [ -n "$BRANCH" ]; then
     echo "--commit and --branch: one or the other" >&2
     exit 2
@@ -392,6 +402,41 @@ screen_call() {
     [ "$code" = 0 ] || die_screen "busctl --user call $* failed in the VM: code $code, $(raw_call "$output")"
 }
 
+# --- The session -----------------------------------------------------------------------------
+
+# read_session: the graphical session of the user, as logind knows it, into SESSION_ID,
+# SESSION_TYPE and SESSION_DESKTOP; status 1 when there is none yet or when it is not active.
+# SEEN_SESSION: the answers, for a message
+read_session() {
+    local active
+    SESSION_ID='' SESSION_TYPE='' SESSION_DESKTOP=''
+    SEEN_SESSION="no answer"
+    grun "$TMP/display" 20 /usr/bin/loginctl show-user "$GUEST_USER" --property=Display --value || return 1
+    SEEN_SESSION="Display $(escaped "$TMP/display")"
+    SESSION_ID=$(one_line "$TMP/display" '^[A-Za-z0-9]{1,32}$') || return 1
+    # One property a call, each its value alone on one line
+    grun "$TMP/type" 20 /usr/bin/loginctl show-session "$SESSION_ID" --property=Type --value || return 1
+    grun "$TMP/active" 20 /usr/bin/loginctl show-session "$SESSION_ID" --property=Active --value || return 1
+    grun "$TMP/desktop" 20 /usr/bin/loginctl show-session "$SESSION_ID" --property=Desktop --value || return 1
+    SEEN_SESSION="$SEEN_SESSION, Type $(escaped "$TMP/type"), Active $(escaped "$TMP/active"), Desktop $(escaped "$TMP/desktop")"
+    SESSION_TYPE=$(one_line "$TMP/type" '^(wayland|x11)$') || return 1
+    active=$(one_line "$TMP/active" '^[a-z]{1,10}$') || return 1
+    # Empty when the login screen does not say it
+    SESSION_DESKTOP=$(one_line "$TMP/desktop" '^[A-Za-z0-9:_-]{1,60}$') || SESSION_DESKTOP=
+    [ "$active" = yes ]
+}
+# wait_for_desktop NAME: waits for the session of another desktop (gnome, xfce), which
+# "prepare" asked for. Status 1 when it does not come: only this scenario is lost.
+wait_for_desktop() {
+    local name=$1 started=$SECONDS
+    until read_session && [[ ${SESSION_DESKTOP,,} == *"$name"* ]]; do
+        [ $((SECONDS - started)) -lt "$BOOT_TIMEOUT" ] || return 1
+        sleep "$NETWORK_POLL"
+    done
+    GUEST_SESSION=$SESSION_ID
+    log "session $SESSION_ID: Desktop=$SESSION_DESKTOP Type=$SESSION_TYPE, after $((SECONDS - started)) s"
+}
+
 # --- The scenarios ---------------------------------------------------------------------------
 
 # The log of a scenario is written by scenarios.py in the VM: it is data, not orders. Only these
@@ -643,13 +688,20 @@ play_scenario() {
     SHOTS=0 REQUESTS=0 SEEN=0 HANDLED=0 TYPED=0 CANCELLED=0 BEGUN=0
     WINDOWS_MIN='' WINDOWS_MAX='' RESULT_LINE='' RUN_STATE=running RUN_CODE=-
     stage "Scenario $SCENARIO ($number of ${#WANTED[@]})" "Scénario $SCENARIO"
-    guard_unlocked "before the scenario $SCENARIO" "avant le scénario $SCENARIO"
+    # The session of another desktop is a new one
+    is_other_desktop "$SCENARIO" || guard_unlocked "before the scenario $SCENARIO" "avant le scénario $SCENARIO"
     if ! guest "$SDIR/prepare.txt" 1800 prepare "$SCENARIO"; then
         note "KO : la préparation a échoué : $(last_error "$SDIR/prepare.txt")"
         VERDICT[$SCENARIO]=KO
         return
     fi
     sed 's/^/  /' "$SDIR/prepare.txt"
+    if is_other_desktop "$SCENARIO" && ! wait_for_desktop "$SCENARIO"; then
+        screenshot no-session
+        note "KO : la session de $SCENARIO ne s'est pas ouverte en $BOOT_TIMEOUT s : $SEEN_SESSION"
+        VERDICT[$SCENARIO]=KO
+        return
+    fi
     if ! guest "$SDIR/start.txt" 120 start "$SCENARIO"; then
         note "KO : le scénario n'a pas pu démarrer : $(last_error "$SDIR/start.txt")"
         guest "$TMP/stop" 60 stop "$SCENARIO" || true
@@ -1277,27 +1329,12 @@ grun "$TMP/sudo" 30 /usr/bin/sudo -n true || die "sudo -n true fails in the VM: 
 
 stage "Waiting for the Plasma session and its polkit agent" "Attente de la session Plasma et de sa fenêtre de mot de passe"
 started=$SECONDS
-session=
-seen="no answer yet"
-while :; do
-    session=
-    if grun "$TMP/display" 20 /usr/bin/loginctl show-user "$GUEST_USER" --property=Display --value; then
-        session=$(one_line "$TMP/display" '^[A-Za-z0-9]{1,32}$') || session=
-        seen="Display $(escaped "$TMP/display")"
-    fi
-    # One property a call, each its value alone on one line
-    if [ -n "$session" ] && grun "$TMP/type" 20 /usr/bin/loginctl show-session "$session" --property=Type --value \
-        && grun "$TMP/active" 20 /usr/bin/loginctl show-session "$session" --property=Active --value; then
-        session_type=$(one_line "$TMP/type" '^[a-z0-9]{1,20}$') || session_type=
-        session_active=$(one_line "$TMP/active" '^[a-z]{1,10}$') || session_active=
-        seen="$seen, Type $(escaped "$TMP/type"), Active $(escaped "$TMP/active")"
-        if [[ $session_type =~ ^(wayland|x11)$ ]] && [ "$session_active" = yes ]; then break; fi
-    fi
-    [ $((SECONDS - started)) -lt "$BOOT_TIMEOUT" ] || die "no active graphical session of $GUEST_USER after $BOOT_TIMEOUT s (last answers: $seen)" \
+until read_session; do
+    [ $((SECONDS - started)) -lt "$BOOT_TIMEOUT" ] || die "no active graphical session of $GUEST_USER after $BOOT_TIMEOUT s (last answers: $SEEN_SESSION)" \
         "Is the automatic login of $GUEST_USER on, or was the snapshot taken with the session open?"
     sleep 3
 done
-log "session $session: Type=$session_type Active=$session_active"
+log "session $SESSION_ID: Type=$SESSION_TYPE Active=yes"
 started=$SECONDS
 until grun "$TMP/agent" 20 /usr/bin/pgrep -u "$GUEST_UID" -f polkit-kde-authentication-agent-1; do
     [ $((SECONDS - started)) -lt "$BOOT_TIMEOUT" ] || die "the polkit agent of Plasma does not run after $BOOT_TIMEOUT s (pgrep -u $GUEST_UID)" \
@@ -1305,7 +1342,7 @@ until grun "$TMP/agent" 20 /usr/bin/pgrep -u "$GUEST_UID" -f polkit-kde-authenti
     sleep 3
 done
 log "polkit agent of Plasma: running"
-GUEST_SESSION=$session
+GUEST_SESSION=$SESSION_ID
 
 stage "Keeping the screen of the VM on and unlocked" "Écran de la VM gardé allumé et déverrouillé"
 # At every run: the snapshot is restored each time, and stays as it is. The
