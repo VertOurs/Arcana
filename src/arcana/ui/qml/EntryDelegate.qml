@@ -11,8 +11,8 @@ QQC2.ItemDelegate {
     id: delegate
 
     required property var modelData
-    readonly property bool selected: highlighted || down
-    readonly property color textColor: selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+    // Whether the Enter key opens this line now.
+    required property bool current
     // Two installed tools or more can open the entry.
     readonly property bool hasChoice: modelData.choices.length > 1
 
@@ -33,6 +33,12 @@ QQC2.ItemDelegate {
     focusPolicy: Qt.ClickFocus
     Accessible.description: [modelData.description, modelData.notice].join(" ")
 
+    background: LineBackground {
+        selected: delegate.highlighted || delegate.down
+        hovered: delegate.hovered
+        current: delegate.current
+    }
+
     // The right button of the mouse opens the menu too.
     TapHandler {
         acceptedButtons: Qt.RightButton
@@ -48,7 +54,6 @@ QQC2.ItemDelegate {
             Layout.preferredHeight: Kirigami.Units.iconSizes.medium
             source: delegate.modelData.icon
             fallback: "preferences-system"
-            selected: delegate.selected
         }
 
         ColumnLayout {
@@ -58,14 +63,12 @@ QQC2.ItemDelegate {
             QQC2.Label {
                 Layout.fillWidth: true
                 text: delegate.text
-                color: delegate.textColor
                 wrapMode: Text.Wrap
             }
 
             QQC2.Label {
                 Layout.fillWidth: true
                 text: delegate.modelData.description
-                color: delegate.textColor
                 font: Kirigami.Theme.smallFont
                 wrapMode: Text.Wrap
             }
@@ -100,8 +103,8 @@ QQC2.ItemDelegate {
             text: qsTr("Choose another tool")
             display: QQC2.AbstractButton.IconOnly
             icon.name: "view-more-symbolic"
-            // On the selected line, the icon follows the text: dark on blue cannot be read.
-            icon.color: delegate.textColor
+            // As the text beside it, in every icon theme.
+            icon.color: Kirigami.Theme.textColor
             // The keyboard has the Menu key on the line: Tab still goes from one list to the other.
             focusPolicy: Qt.NoFocus
             Accessible.name: text

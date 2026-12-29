@@ -13,7 +13,7 @@ import sys
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from PySide6.QtCore import QLibraryInfo
@@ -23,6 +23,9 @@ from arcana.core.catalog import load_catalog
 from arcana.core.i18n import load_translations
 from arcana.core.selection import offered
 from arcana.ui.application import MAIN_QML
+
+if TYPE_CHECKING:
+    from tests.ui.conftest import Desktop
 
 CATALOG = load_catalog()
 # The entries of two categories, on Plasma
@@ -54,10 +57,11 @@ def plasma(
     return {"QT_QPA_PLATFORMTHEME": "kde", "XDG_CURRENT_DESKTOP": "KDE"}
 
 
-def with_theme(plasma: dict[str, str], home: Path, theme: str) -> dict[str, str]:
-    """What Plasma changes, for a user who chose the colours and the icons of Breeze, "Light" or "Dark"."""
+def with_theme(plasma: dict[str, str], home: Path, theme: str, icons: str = "breeze") -> dict[str, str]:
+    """What Plasma changes, for a user who chose the colours of Breeze: "Light", "Dark" or "Classic"."""
     colors = Path(f"/usr/share/color-schemes/Breeze{theme}.colors").read_text(encoding="utf-8")
-    icons = "breeze-dark" if theme == "Dark" else "breeze"
+    if icons == "breeze" and theme == "Dark":
+        icons = "breeze-dark"
     chosen = f"[General]\nColorScheme=Breeze{theme}\n[Icons]\nTheme={icons}\n"
     settings = home / ".config"
     settings.mkdir(parents=True)
@@ -127,15 +131,21 @@ def contrast(color: str, behind: str) -> float:
 
 
 def assert_selected(state: dict[str, object], name: str, *numbers: int) -> None:
-    """Check which lines look selected: they say so, and their name has another colour."""
+    """Check which lines look selected: they say so, and they have a coloured background."""
     found = lines(state, name)
     assert [number for number, line in enumerate(found) if line["selected"]] == list(numbers)
-    colors = [cast(list[str], line["colors"])[0] for line in found]
-    selected = {colors[number] for number in numbers}
-    others = {color for number, color in enumerate(colors) if number not in numbers}
-    assert len(selected) <= 1
-    assert len(others) <= 1
-    assert not selected & others
+    backgrounds = [cast(list[bool], line["background"]) for line in found]
+    assert [number for number, (coloured, _) in enumerate(backgrounds) if coloured] == list(numbers)
+
+
+def with_border(state: dict[str, object]) -> list[tuple[str, int]]:
+    """The lines with a border, in both lists: the list and the number of the line."""
+    return [
+        (name, number)
+        for name in ("categories", "tools")
+        for number, line in enumerate(lines(state, name))
+        if cast(list[bool], line["background"])[1]
+    ]
 
 
 def probe(
@@ -325,7 +335,31 @@ def test_the_selected_lines_can_be_seen(locale_dir: Path, tools: Path) -> None:
         assert_selected(state, "tools", *entries)
 
 
-@pytest.mark.parametrize("theme", ["Light", "Dark"])
+@pytest.mark.usefixtures("kirigami")
+def test_the_border_shows_what_enter_opens(locale_dir: Path, tools: Path) -> None:
+    add_disk_tools(tools)
+    steps = ("Down", "Left", "Down", "Right", "Down", "Tab", "type:partition", "Down", "Menu", "Escape")
+    found = states(locale_dir, tools, "en", *steps)
+    assert [with_border(state) for state in found] == [
+        # In the search field, without any text, Enter opens nothing.
+        [],
+        [("tools", 0)],
+        [("categories", 0)],
+        [("categories", 1)],
+        # The category stays in colour, without its border: the keyboard is in the tools.
+        [("tools", 0)],
+        [("tools", 1)],
+        [],
+        # During a search, Enter opens the first result from the search field.
+        [("tools", 0)],
+        [("tools", 0)],
+        # The keyboard is in the menu.
+        [],
+        [("tools", 0)],
+    ]
+
+
+@pytest.mark.parametrize("theme", ["Light", "Dark", "Classic"])
 def test_every_text_can_be_read(
     locale_dir: Path, tools: Path, tmp_path: Path, plasma: dict[str, str], theme: str
 ) -> None:
@@ -338,21 +372,23 @@ def test_every_text_can_be_read(
     found = states(locale_dir, tools, "en", *steps, variables=variables)[2::2]
     unreadable = []
     entries = set()
+    selected = set()
     for state in found:
         for line in lines(state, "categories") + lines(state, "tools"):
             texts, drawn = cast(list[str], line["texts"]), cast(list[tuple[str, str]], line["drawn"])
             entries.add(texts[0])
-            for number, (text, (color, behind)) in enumerate(zip(texts, drawn, strict=True)):
-                # White on blue, the two colours of a selected line, is a choice of the theme.
-                if line["selected"] and number < 2:
-                    continue
+            if line["selected"]:
+                selected.add(texts[0])
+            for text, (color, behind) in zip(texts, drawn, strict=True):
                 if not line["selected"]:
                     assert (luminance(behind) < 0.2) is (theme == "Dark"), f"{text}: {behind}"
                 if contrast(color, behind) < READABLE:
                     unreadable.append((text, color, behind, round(contrast(color, behind), 2)))
     assert not unreadable
-    # All of them were looked at.
+    # All of them were looked at, and each one of the first lines was selected too.
     assert entries >= {entry.name for entry in CATALOG.entries}
+    assert selected >= {category.name for category in CATALOG.categories}
+    assert len(selected) == 2 * len(CATALOG.categories)
 
 
 @pytest.mark.parametrize("scale", ["1", "2"])
@@ -767,6 +803,35 @@ def test_the_icon_of_the_button_has_the_colour_of_the_text(
         # Dark on the blue of the selected line could not be read.
         assert contrast(icon, text) < 1.1, (icon, text)
         assert contrast(icon, behind) > 2
+
+
+@pytest.mark.parametrize("theme", ["Light", "Dark"])
+# The symbolic icons of Adwaita keep the grey of their file when nobody gives them a colour.
+@pytest.mark.parametrize("icons", ["breeze", "Adwaita"])
+def test_the_icon_of_a_category_has_the_colour_of_the_text(
+    locale_dir: Path,
+    tools: Path,
+    desktop: Desktop,
+    require: Callable[[bool, str], None],
+    theme: str,
+    icons: str,
+) -> None:
+    require(Path("/usr/share/icons", icons).is_dir(), f"test of the icons: {icons} is not installed")
+    # Kirigami colours a mask in a shader, which the software backend of Qt Quick does not run: this
+    # test needs OpenGL, the one of Mesa without a graphics card, and so a real window.
+    kept = {name: value for name, value in desktop.environment.items() if name != "QT_QUICK_BACKEND"}
+    variables = with_theme(kept, tools.parent / "colours", theme, icons)
+    variables.pop("QT_QUICK_BACKEND")
+    variables |= {"LIBGL_ALWAYS_SOFTWARE": "1", "PATH": str(tools)}
+    result = probe(locale_dir, tools, "en", "measure", variables=variables)
+    assert result.returncode == 0, result.stderr
+    # The first line is selected, the others are not.
+    state = json.loads(result.stdout.splitlines()[-1])
+    for line in lines(state, "categories"):
+        ((text, behind),) = cast(list[tuple[str, str]], line["drawn"])
+        ((icon, behind_icon),) = cast(list[tuple[str, str]], line["icon_drawn"])
+        assert behind_icon == behind
+        assert contrast(icon, text) < 1.1, (line["texts"], icon, text)
 
 
 @pytest.mark.parametrize("scale", ["1", "2"])

@@ -36,6 +36,7 @@ from typing import cast
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSocketNotifier, Qt, QTimer
 from PySide6.QtGui import QAccessible, QColor, QImage, QKeyEvent, QMouseEvent
+from PySide6.QtQml import QQmlProperty
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
 
@@ -135,15 +136,23 @@ def tool_buttons(line: QQuickItem) -> list[QQuickItem]:
     return [child for child in descendants(line) if child.inherits("QQuickToolButton")]
 
 
+def background(line: QQuickItem) -> tuple[bool, bool]:
+    """Whether the background of a line has a colour, and whether it has a border."""
+    (found,) = [child for child in descendants(line) if child.objectName() == "lineBackground"]
+    # PySide6 cannot read the group "border" itself.
+    return QColor(found.property("color")).alpha() > 0, QQmlProperty.read(found, "border.width") > 0
+
+
 def drawn_icon(button: QQuickItem, picture: QImage) -> list[str]:
-    """The colour of the icon of a button and the one behind it, both as the user sees them."""
+    """The colour of an icon, or of the one of a button, and the one behind it, as the user sees them."""
     scale = picture.devicePixelRatio()
     place = button.mapRectToScene(QRectF(0, 0, button.width(), button.height()))
     area = QRectF(place.topLeft() * scale, place.size() * scale).toRect()
     pixels = picture.copy(area).convertToFormat(QImage.Format.Format_RGB32)
-    colors = Counter(memoryview(pixels.constBits()).cast("I"))
-    behind = QColor(colors.most_common(1)[0][0])
-    # The icon is a few dots in one colour: of all the pixels, the one that differs the most.
+    # An icon can fill most of its rectangle: the colour behind it is the one next to it.
+    behind = QColor(picture.pixel(area.left() - 1, area.center().y()))
+    # The icon is in one colour, with softer edges: of all the pixels, the one that differs the most.
+    colors = set(memoryview(pixels.constBits()).cast("I"))
     far = max(colors, key=lambda color: abs(QColor(color).lightness() - behind.lightness()))
     return [QColor(far).name(), behind.name()]
 
@@ -187,14 +196,19 @@ def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
     return [
         {
             "texts": texts(delegate),
-            # The colours of the texts: another one shows which line is selected.
-            "colors": [QColor(label.property("color")).name() for label in labels(delegate)],
+            # The background shows which line is selected, and its border which one Enter opens.
+            "background": background(delegate),
             "cut": [label.property("text") for label in labels(delegate) if is_cut(label, delegate, view)],
             "drawn": [drawn(label, picture) for label in labels(delegate)] if picture else [],
             "icons": [
                 [str(icon.property("source")), str(icon.property("fallback"))]
                 for icon in descendants(delegate)
                 if str(icon.metaObject().className()) == "Icon"
+            ],
+            "icon_drawn": [
+                drawn_icon(icon, picture)
+                for icon in descendants(delegate)
+                if picture and str(icon.metaObject().className()) == "Icon"
             ],
             "selected": delegate.property("highlighted"),
             "reader": for_screen_reader(delegate),

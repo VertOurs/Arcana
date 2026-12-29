@@ -277,18 +277,12 @@ Kirigami.ApplicationWindow {
                     // Choosing a category ends the search, which looks in all of them.
                     onCurrentIndexChanged: searchField.clear()
 
-                    delegate: QQC2.ItemDelegate {
-                        required property var modelData
+                    delegate: CategoryDelegate {
                         required property int index
 
                         width: ListView.view.width
-                        // The coloured line starts under the search field: the style draws it
-                        // smallSpacing outside the content.
-                        padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
-                        text: modelData.name
-                        icon.name: modelData.icon
-                        focusPolicy: Qt.ClickFocus
                         highlighted: ListView.isCurrentItem && !root.searching
+                        current: ListView.isCurrentItem && categoryList.activeFocus
                         onClicked: {
                             categoryList.currentIndex = index;
                             searchField.clear();
@@ -342,6 +336,8 @@ Kirigami.ApplicationWindow {
                         width: ListView.view.width
                         // While the menu is open, the list has no keyboard: its line must still show.
                         highlighted: ListView.isCurrentItem && (entryList.activeFocus || root.searching || toolMenu.visible)
+                        // During a search, Enter opens the first result from the search field too.
+                        current: ListView.isCurrentItem && (entryList.activeFocus || root.searching && searchField.activeFocus)
                         onClicked: {
                             entryList.currentIndex = index;
                             root.openEntry(modelData);
