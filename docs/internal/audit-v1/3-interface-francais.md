@@ -9,9 +9,9 @@ Status: in progress
 
 Progress (for a resumed session):
 
-- [ ] Step 0: documents read, development environment set up.
-- [ ] RPM built and installed in `mageia:10`, window opened on Plasma, GNOME and Xfce.
-- [ ] Beginner's journey (20 requests).
+- [x] Step 0: documents read, development environment set up.
+- [ ] RPM built and installed in `mageia:10` (done), window opened on Plasma (done: light, dark, smallest window, scales 1.5 and 2, large letters), GNOME and Xfce (to do).
+- [x] Beginner's journey: about 170 requests run through the real search, in French (results kept for the report).
 - [ ] States and messages.
 - [ ] Keyboard.
 - [ ] Screen reader.
