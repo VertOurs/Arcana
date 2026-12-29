@@ -323,7 +323,7 @@ def test_arcana_on_another_desktop(
                 assert contrast(color, behind) >= READABLE, (text, color, behind)
         icons = [icon for line in state["categories"] for icon in line["icon_drawn"]]
         icons += [icon for line in state["tools"] for icon in line["button_drawn"]]
-        for color, behind in icons + state["search_icon_drawn"]:
+        for color, behind in icons + state["search_icons_drawn"]:
             assert contrast(color, behind) >= VISIBLE, (category.name, color, behind)
 
     def is_dark(expected: bool) -> bool:
@@ -343,6 +343,11 @@ def test_arcana_on_another_desktop(
     for letter in "clock":
         session.press(letter)
     wait_for("the search", lambda state: state["search"] == "clock" and state["entries"][0] == "date-time")
+    # The magnifying glass, and the button that clears the search.
+    icons = arcana.press("measure")["search_icons_drawn"]
+    assert len(icons) == 2
+    for color, behind in icons:
+        assert contrast(color, behind) >= VISIBLE, (color, behind)
     session.press("Return")
     if isinstance(session, Gnome):
         # The real settings of GNOME. Their window has the same title on every page: its program was

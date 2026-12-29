@@ -269,6 +269,26 @@ Kirigami.ApplicationWindow {
                     }
                 }
 
+                // The button of Kirigami has the same defect, and no way to change its icon.
+                rightActions: []
+                rightPadding: clearButton.width + Kirigami.Units.smallSpacing * 2
+
+                SymbolicButton {
+                    id: clearButton
+
+                    anchors.right: parent.right
+                    anchors.rightMargin: Kirigami.Units.smallSpacing
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Kirigami.Units.iconSizes.smallMedium
+                    height: width
+                    padding: 0
+                    visible: searchField.text !== ""
+                    text: qsTr("Clear the search")
+                    symbol: "edit-clear-symbolic"
+                    focusPolicy: Qt.TabFocus
+                    onClicked: root.clearSearch()
+                }
+
                 Keys.onDownPressed: root.focusEntries()
                 onTextChanged: resultsTimer.restart()
                 // Elsewhere, the screen reader reads what the keyboard is on.

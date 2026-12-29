@@ -41,7 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - "Not installed" is easy to read with every theme, also on the selected line. Before, it was pale orange on light grey.
 - The chosen line is easy to read: the normal colour of the text on a softer background. Before, it was white on light blue. A thin border shows the line that the Enter key opens.
 - The icons of the categories follow the colour of the text with every icon theme. Before, those of Adwaita stayed dark on a dark window.
-- The magnifying glass of the search field and the small button "Choose another tool" also follow the colour of the text. With the icons of Adwaita, they were dark on a dark window.
+- The icons of the search field and the small button "Choose another tool" also follow the colour of the text. With the icons of Adwaita, they were dark on a dark window.
 - The name of a category is never cut: with the larger letters of GNOME, "Screen, keyboard and mouse" now takes two lines.
 - On X11, the title bar and the list of the windows show the icon of Arcana. Before, on Xfce, there was an empty one.
 - In the menu "Choose another tool", every stop of the arrow keys does something. There is no separator any more, and "Back to the default choice" only shows when a tool was chosen.

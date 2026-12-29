@@ -100,7 +100,7 @@ QQC2.ItemDelegate {
         }
 
         // Always there, not only under the mouse: a touch screen has no mouse.
-        QQC2.ToolButton {
+        SymbolicButton {
             id: menuButton
 
             // Not taller than the icon of the entry: every line keeps the same height.
@@ -108,33 +108,9 @@ QQC2.ItemDelegate {
             Layout.preferredWidth: Kirigami.Units.iconSizes.medium
             visible: delegate.hasChoice
             text: qsTr("Choose another tool")
-            display: QQC2.AbstractButton.IconOnly
-            // Drawn here and not by the style, which leaves the icon of Adwaita in the grey of its file:
-            // it cannot be seen on a dark window.
-            background: Rectangle {
-                color: Qt.alpha(Kirigami.Theme.highlightColor, menuButton.down ? 0.5 : menuButton.hovered ? 0.2 : 0)
-                radius: Kirigami.Units.cornerRadius
-            }
-            contentItem: Item {
-                implicitWidth: Kirigami.Units.iconSizes.small
-                implicitHeight: Kirigami.Units.iconSizes.small
-
-                // A mask, as in CategoryDelegate.qml.
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    width: Kirigami.Units.iconSizes.small
-                    height: Kirigami.Units.iconSizes.small
-                    source: "view-more-symbolic"
-                    isMask: true
-                    color: Kirigami.Theme.textColor
-                }
-            }
+            symbol: "view-more-symbolic"
             // The keyboard has the Menu key on the line: Tab still goes from one list to the other.
             focusPolicy: Qt.NoFocus
-            Accessible.name: text
-            QQC2.ToolTip.text: text
-            QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: delegate.openMenu()
         }
     }
