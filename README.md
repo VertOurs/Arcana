@@ -32,7 +32,7 @@ Arcana gathers the system settings of Mageia 10 in one window: software, network
 
 ## Install it on Mageia 10
 
-Every successful run of the [CI](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml) has a file `arcana-rpm` to download (a GitHub account is needed). Unzip it, then, as root, in the same folder:
+Every successful run of the [CI on the branch `main`](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml?query=branch%3Amain) has a file `arcana-rpm` to download (a GitHub account is needed). Take it from there only: the package of a pull request, `arcana-rpm-trial`, is not reviewed. The package is not signed, and dnf says so. Unzip it, then, as root, in the same folder:
 
 ```bash
 dnf install ./arcana-*.noarch.rpm

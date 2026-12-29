@@ -10,6 +10,7 @@ VertOurs delegates the construction to Claude Code working on its own, while kee
 
 - Claude Code works on milestone branches and opens pull requests. VertOurs alone merges into `main`.
 - Rules for the agent: `CLAUDE.md` (protected).
+- Protected files, that the agent never changes and never adds: `.claude/**`, `CLAUDE.md` and, since 2026-12-29, `.github/**`.
 - Enforcement: deny rules in `.claude/settings.json` and three hooks in `.claude/hooks/`:
   - `guard.py` (PreToolUse) blocks force pushes, pushes and commits on `main`, hook bypasses, history rewrites, root commands, PR merges and changes to protected or locked files;
   - `stop_check.py` (Stop) refuses to end a turn while `scripts/check.sh` is red (at most 3 times in a row);

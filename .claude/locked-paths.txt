@@ -4,7 +4,9 @@
 scripts/check.sh
 scripts/checks/**
 .githooks/**
-.github/workflows/**
+# What the RPM is built with.
+packaging/ci/image.txt
+packaging/ci/mageia.repo
 ruff.toml
 .ruff.toml
 mypy.ini

@@ -47,3 +47,15 @@ The agent writes here what it cannot change itself. VertOurs decides.
 - Reason: that section names a private repository of the owner and its file (`docs/internal/PUBLICATION.md`, point 2).
 - Decision (VertOurs, 2026-12-29): accepted, in the pull request of 1.0.0, not before. Everything else stays, `.claude/hooks/` included.
 - Left to settle in that pull request: the agent cannot change a protected file, so this change needs VertOurs. And `CLAUDE.md` points to `docs/internal/STATE.md` and `docs/internal/PROPOSALS.md` in other sections, which go with `docs/internal/` in the same pull request.
+
+## 6. Repair the CI, and what the audit asks in the locked files (2026-12-29)
+
+- Files: `scripts/checks/mageia-install.sh`, `scripts/checks/check_spdx.py`, `.github/workflows/ci.yml` (locked), `.claude/hooks/guard.py`, `test_hooks.py`, `.claude/locked-paths.txt`, `CLAUDE.md` (protected).
+- Problem: Mageia now installs kguiaddons with the Breeze style, and two checks refused it: no pull request could be green. The other changes are in the same kind of files, so they come together, for one merge by the administrator.
+- Decision (VertOurs, 2026-12-29): accepted.
+  - The checks no longer ask for a system without kguiaddons (`docs/DEPENDENCIES.md`, "Traps").
+  - The CI also runs once a week on `main`: a change of Mageia is seen without waiting for a pull request.
+  - Only a run of `main` gives the file `arcana-rpm`. The one of a pull request is named `arcana-rpm-trial`.
+  - On `main`, the job `attest` signs the RPM (an attestation of GitHub: this file comes from this repository, and from this commit). It cannot be tried before the merge: it only runs on `main`. If it does not work, the sum of the file alone, as planned before.
+  - The licence check reads the whole SPDX expression, not only its first word.
+  - `.github/**` is protected, new files included. `packaging/ci/image.txt` and `mageia.repo` are locked.

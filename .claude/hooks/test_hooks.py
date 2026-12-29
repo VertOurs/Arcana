@@ -234,6 +234,8 @@ def test_state_repo_exception_needs_the_right_remote(repo: Path, other: Path) ->
 def test_protected_and_locked_files(repo: Path) -> None:
     assert edit(repo, "CLAUDE.md") is not None
     assert edit(repo, ".claude/settings.json", tool="Write") is not None
+    assert edit(repo, ".github/workflows/new.yml", tool="Write") is not None  # also a new file
+    assert bash(repo, "cp draft.yml .github/workflows/new.yml") is not None
     assert edit(repo, "scripts/check.sh") is not None
     assert edit(repo, "ruff.toml", tool="Write") is None  # not on main yet: may be created
     assert edit(repo, "src/arcana/core/catalog.py", "def f() -> int:\n    return 1\n") is None
@@ -267,6 +269,11 @@ def test_ci_diff(repo: Path) -> None:
     sh(repo, "git", "add", "src")
     sh(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "ok")
     assert guard.ci_diff(repo, "origin/main") == 0
+    (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / ".github" / "workflows" / "new.yml").write_text("on: push\n")
+    sh(repo, "git", "add", ".github")
+    sh(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "workflow")
+    assert guard.ci_diff(repo, "origin/main") == 1
 
 
 def run_hook(script: str, root: Path, payload: dict[str, object]) -> subprocess.CompletedProcess[str]:

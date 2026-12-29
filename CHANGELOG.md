@@ -29,7 +29,6 @@ The release candidate of version 1. Nothing was released before it, so this sect
 - "Disks and partitions" opens KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere.
 - A page of System Settings whose module is missing counts as not installed, with the package of the module.
 - A tool of Mageia that runs as root cannot open its window in some Wayland sessions (Xfce and LXQt). Arcana says so, and to use an X11 session.
-- On Plasma, the window opens without the package `kguiaddons`.
 - An RPM package for Mageia 10. dnf installs it on a system that only has Plasma, GNOME or Xfce, updates it from an older version, and removes it without leaving a file of the package (tried in containers).
 
 ### Fixed

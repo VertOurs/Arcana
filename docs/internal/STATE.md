@@ -4,18 +4,13 @@ Updated: 2026-12-29
 
 ## Now
 
-The stack is merged (pull requests 9, 8 and 7, 2026-12-29): `main` is at version 0.8.0, the release candidate, commit `8a961d7`, and its CI is green. The sixth run of the acceptance test was made before the merge, on the last commit of the branch of M4, `ebfc7c8`, which has the same files as `main`.
+`main` is at version 0.8.0, the release candidate, commit `30f01f7` (pull requests 9, 8, 7, then 10, merged on 2026-12-29). The freeze has begun: only fixes from here.
 
-What the sixth run says (2026-12-29, Plasma on Wayland, twenty-one minutes; `scripts/acceptance/README.md`, "After the sixth run"): the eleven scenarios of Plasma were played, all good, except two entries of `tools`, the firewall (the defect of Mageia, reported to Mageia on 2026-12-28) and "System services" (SystemdGenie crashed when its window was closed, cause not known). `gnome` and `xfce` were not played: the session of GNOME opened, then the VM gave no answer. Nothing is proved on GNOME and Xfce in a VM, neither good nor bad.
+- **The seventh run of the acceptance test** (2026-12-29, `gnome` and `xfce` only, five minutes, commit `e7a772e`, the same files as `main`): both sessions opened in the virtual machine, Arcana opened, "Date and time" opened its tool. One defect: in dark mode, the window stays light when the account has opened Plasma before, because Plasma writes its colours in `~/.config/kdeglobals`. The run said "good": it does not measure the colours, the pictures show it.
+- **The audit** of version 1 is done: four reviews of `30f01f7`, "ready with reservations". VertOurs keeps the reports and has sorted them.
+- **The CI of `main` is red** since 2026-12-29: Mageia corrected its package qqc2-breeze-style, which now installs kguiaddons, and two checks refused that package. The branch `ci/mageia-kguiaddons` corrects it, with the other changes that VertOurs accepted in locked and protected files (`docs/internal/PROPOSALS.md`, 6).
 
-The branch `chore/acceptance-other-desktops` changes the acceptance test and the documents only, nothing in `src/`, `po/` or `packaging/`: the cause of the silent VM is corrected (the guest additions stop with the session, and are now started again), tried in a container with a stand-in for the guest additions, not run on a VM yet. Its pull request is a stop point: Claude starts nothing else.
-
-What waits for VertOurs, in this order: the merge of that pull request; then `gnome` and `xfce` in the virtual machine; then `ROADMAP.md`, "From the release candidate to 1.0.0". On the computer that hosts the VM, in its clone of this repository (before the merge; after it, `main` in the place of the branch):
-
-```bash
-git fetch origin && git switch --detach origin/chore/acceptance-other-desktops
-bash scripts/acceptance/vm-acceptance.sh --branch chore/acceptance-other-desktops gnome xfce
-```
+Next, in this order: the merge of that branch by VertOurs (its step "Safeguards (changed files)" is red on purpose); the fixes of the audit, the dark mode first; then `ROADMAP.md`, "From the release candidate to 1.0.0".
 
 On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
@@ -245,7 +240,7 @@ The lines are those of `docs/SPEC.md`. Each proof was played again or read again
 | Line of the definition | Proof | Missing |
 |---|---|---|
 | The RPM installs on a fresh Mageia 10 | Played again: `scripts/rpm-lifecycle.sh` (containers, RPM 0.8.0): installed on the bare image, beside Plasma alone, GNOME alone and Xfce alone, `rpm -V` silent each time; updated from 0.5.0; removed. The command of the README, as it is, on the bare image with its own repositories. CI: `scripts/checks/mageia-install.sh`, at each commit. In a VM: step `install` of the sixth run (0.8.0, Plasma): built from the commit, installed with dnf, `rpm -V` | Nothing |
-| and the control center opens on Plasma | Played again in a container: 672 tests and the 15 tests of the scenarios, all passed, on the commit ea8977f; the window with the theme of Plasma and without kguiaddons (`tests/ui/test_window.py`, `mageia-install.sh`). In a VM: `start-light` and `start-dark` of the sixth run (0.8.0), started from the menu, in light and in dark | Nothing |
+| and the control center opens on Plasma | Played again in a container: 672 tests and the 15 tests of the scenarios, all passed, on the commit ea8977f; the window with the theme of Plasma (`tests/ui/test_window.py`, `mageia-install.sh`). In a VM: `start-light` and `start-dark` of the sixth run (0.8.0), started from the menu, in light and in dark | Nothing |
 | on GNOME and Xfce | Played again in a container: `tests/ui/test_other_desktops.py`, in a real GNOME Shell (Wayland) and a real Xfce (X11) without a screen: the window, real keys, light and dark, the icon of the title bar. Read again: a whole session opened by sddm, once, in a container (`docs/INVENTORY.md`, "Seen on the other desktops") | **Missing**: never on a real GNOME nor a real Xfce. Scenarios `gnome` and `xfce`: not run on a VM yet. In the sixth run the session of GNOME opened, then the VM gave no answer: the cause is in the acceptance test, corrected since and tried in a container only (`scripts/acceptance/README.md`, "After the sixth run") |
 | Every catalog entry that is installed launches correctly | Read again, in the catalog and the scenarios of the commit dd20f79: the second run (2026-12-26, version 0.3.0, Plasma) opened 27 entries of 28 with the tools of Plasma; rpmdrake and drakrpm-editmedia in `software`; drakclock in the fifth run. Played again in a container: every page of System Settings of the catalog and BleachBit, really opened from Arcana (`tests/ui/test_real_tools.py`); every tool of every desktop with fake commands (`tests/core/test_shipped_catalog.py`). In a VM, with 0.8.0: the scenario `tools` of the sixth run, 26 entries of 28 opened and closed without an error | The firewall: defect of Mageia, a known limit. "System services": in the sixth run SystemdGenie crashed (SIGSEGV) when its window was closed, and Arcana showed the right message; it was good on 2026-12-26; cause not known, for the audit. The tools that Plasma replaces and those of the other desktops: opened one by one in containers only (`docs/INVENTORY.md`), never from Arcana in their session, except "Date and time" on GNOME and Xfce |
 | (manual checklist run by VertOurs) | The pictures of the fourth run were read by VertOurs (2026-12-28, 38 pictures). The 89 pictures of the sixth run were read again (2026-12-29) | **Missing**: the acceptance of VertOurs on the release candidate. The list: "Review" above |
@@ -298,4 +293,4 @@ Taken on 2026-12-28, still to do:
 
 ## Proposals for protected or locked files
 
-`docs/internal/PROPOSALS.md`: none waits for a decision. The fourth (run `scripts/rpm-lifecycle.sh` in the CI) was refused on 2026-12-29. The fifth is accepted, for the pull request of 1.0.0: the section "Central state" of `CLAUDE.md`, a protected file.
+`docs/internal/PROPOSALS.md`: none waits for a decision. The sixth is accepted and applied in the branch `ci/mageia-kguiaddons`. The fourth (run `scripts/rpm-lifecycle.sh` in the CI) was refused on 2026-12-29. The fifth is accepted, for the pull request of 1.0.0: the section "Central state" of `CLAUDE.md`, a protected file.

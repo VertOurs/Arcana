@@ -75,7 +75,7 @@ To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` i
   ```
 
 - The CI job `test` must succeed. It sums up the others.
-- Only VertOurs changes the safeguards (`.claude/`, `CLAUDE.md`) and the control files listed in `.claude/locked-paths.txt`: a pull request that touches them stays red on purpose, and VertOurs decides.
+- Only VertOurs changes the safeguards (`.claude/`, `CLAUDE.md`, `.github/`) and the control files listed in `.claude/locked-paths.txt`: a pull request that touches them stays red on purpose, and VertOurs decides.
 
 ## Versions
 

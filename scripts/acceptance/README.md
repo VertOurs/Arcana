@@ -10,7 +10,7 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 
 | Point of the report | Scenarios | What it proves |
 |---|---|---|
-| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` | The menu entry starts the installed RPM, the window opens without kguiaddons, and a person can read every category on the pictures, with the light colours and the dark ones |
+| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` | The menu entry starts the installed RPM, the window opens, and a person can read every category on the pictures, with the light colours and the dark ones |
 | 2. Each tool: open, recognise its window, close, no message | `tools` | Each entry of the catalog opens its real tool on Plasma: the expected window comes, closes with the status 0, and Arcana says nothing. The firewall is the known exception |
 | 3. Password window closed: HardDrake, then KDE Partition Manager | `cancelled` | Closing the real password window of Plasma leaves a short reminder, never an error message |
 | 4. Real keyboard: search, Enter, close, arrows | `keyboard` | The keys of a real keyboard, not those of a test: the cursor is in the search field, Enter opens the first result, the arrows go from one list to the other, Alt+F4 closes |
@@ -36,7 +36,6 @@ In the VM, once, then take the snapshot `arcana-base-1` with the screen unlocked
 - [ ] that user may use sudo without a password (a VM for tests only): `visudo -f /etc/sudoers.d/zz-recette`, with the line `vertours ALL=(ALL) NOPASSWD: ALL`. The name matters: the last file in alphabetical order wins, and a name with a dot is ignored;
 - [ ] git is installed, and the repository is cloned in `~/Arcana`;
 - [ ] Emporium is installed (points 6 and 8). The other missing tools are installed by the test itself;
-- [ ] kguiaddons is not installed (`rpm -q kguiaddons`): with it, the start proves less, and the report says so.
 
 On the computer that hosts the VM:
 

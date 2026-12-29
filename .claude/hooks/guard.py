@@ -11,10 +11,11 @@ Two uses:
   current branch changes a protected or locked path, or adds a
   check-bypassing marker under ``src/``.
 
-Protected paths (``.claude/**``, ``CLAUDE.md``) can never be changed by the
-agent. Locked paths (listed in ``.claude/locked-paths.txt``) can be created
-on a branch, then become read-only for the agent as soon as they exist on
-``origin/main``. Only a human changes them afterwards.
+Protected paths (``.claude/**``, ``CLAUDE.md``, ``.github/**``) can never be
+changed by the agent, and it adds no file there. Locked paths (listed in
+``.claude/locked-paths.txt``) can be created on a branch, then become read-only
+for the agent as soon as they exist on ``origin/main``. Only a human changes
+them afterwards.
 """
 
 from __future__ import annotations
@@ -30,7 +31,8 @@ from collections.abc import Iterable, Sequence
 from functools import cache
 from pathlib import Path
 
-PROTECTED = (".claude/**", "CLAUDE.md", ".git/**")
+SAFEGUARDS = (".claude/**", "CLAUDE.md", ".github/**")
+PROTECTED = (*SAFEGUARDS, ".git/**")
 LOCKED_LIST = ".claude/locked-paths.txt"
 MAIN_REF = "origin/main"
 MAIN_NAMES = {"main", "master"}
@@ -546,7 +548,7 @@ def ci_diff(root: Path, base: str) -> int:
         return 1
     problems: list[str] = []
     for rel in filter(None, changed.stdout.splitlines()):
-        if matches(rel, PROTECTED[:2]):
+        if matches(rel, SAFEGUARDS):
             problems.append(f"protected file changed: {rel}")
         elif matches(rel, locked_patterns(root)) and exists_on(root, base, rel):
             problems.append(f"locked file changed: {rel}")

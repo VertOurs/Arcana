@@ -159,7 +159,6 @@ def test_start(play: Play) -> None:
     assert passed(said), said
     assert of(said, "SHOT") == CATEGORIES
     assert of(said, "KEYS") == ["Down Left", *["Down"] * 5]
-    assert [line for line in of(said, "INFO") if "kguiaddons" in line and "non installé" in line]
 
 
 def test_tools(play: Play, desktop: Desktop) -> None:
