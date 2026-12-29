@@ -2,7 +2,7 @@
 
 # Arcana
 
-**An unofficial, native control center for Mageia 10, built with Qt 6, Kirigami and Python.**
+**An unofficial control center for Mageia 10: one native window that finds and opens the settings of the system.**
 
 [![CI](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml)
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
@@ -15,25 +15,64 @@
 |---|---|
 | ![The same window on a dark GNOME: white text on a dark background, under the title bar of GNOME, with the category System selected](docs/screenshots/gnome.png) | ![The same window on Xfce, in light: under the title bar of Xfce with the icon of Arcana, with the icons of the elementary-xfce theme](docs/screenshots/xfce.png) |
 
-Arcana gathers the system settings of Mageia in one window. It does not replace the tools: it finds them and opens them, and prefers widely used ones. It does not come from the Mageia project.
+Arcana gathers the system settings of Mageia 10 in one window: software, network, screen, keyboard and mouse, users, language, printers, disks, backups, logs and more. It does not replace the tools. It finds the ones that are installed and opens them: the tool of your desktop when there is one, a widely used tool elsewhere.
 
-**Status: early work.** A first launcher works, with twenty-eight entries: software, network, screen, keyboard and mouse, users, language, printers, disks, backups, logs and more. The next milestones are in [ROADMAP.md](ROADMAP.md).
+> **Arcana is unofficial.** It is not made, supported or endorsed by the Mageia project. Please report its problems [here](https://github.com/VertOurs/Arcana/issues), not to Mageia.
 
-## Try it on Mageia 10
+**Status: release candidate (0.8.0).** Everything planned for version 1 is there. What is left before 1.0.0: one more test in a virtual machine, and a review. Nothing is released yet: the package comes from the CI, as explained below.
 
-Every successful run of the [CI](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml) has an `arcana-rpm` file to download (a GitHub account is needed). Unzip it, then, as root, in the same folder:
+## What it does
+
+- Twenty-eight entries in six categories, each with an everyday name and one sentence. An entry that your desktop has no tool for is not shown.
+- Search is the way in: the cursor is in the search field, and "wifi", "clean" or the old name "diskdrake" find the right entry.
+- A tool that is not installed stays visible, with the name of its Mageia package and a button "Install".
+- When two installed tools can open an entry, a small button lets you prefer the other one, and go back.
+- The whole window works with the keyboard and with a screen reader, in light and in dark.
+- English and French.
+
+## Install it on Mageia 10
+
+Every successful run of the [CI](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml) has a file `arcana-rpm` to download (a GitHub account is needed). Unzip it, then, as root, in the same folder:
 
 ```bash
 dnf install ./arcana-*.noarch.rpm
 ```
 
-The tools that Arcana opens are not installed with it: a missing one says which package to install.
+Then start "Arcana" from the menu, or `arcana` in a terminal, as an ordinary user. Arcana refuses to run as root: the tools it opens ask for the administrator password themselves.
 
-Start `arcana` as an ordinary user, or "Arcana" in the menu. To remove it: `dnf remove arcana`, as root.
+What comes with it: Qt 6 for Python (PySide6), Kirigami, and two recommended packages, dnfdragora for the button "Install" and breeze-common for the dark mode outside Plasma. On Plasma that is about 35 packages and 60 MB. On a system that only has GNOME or Xfce, about 150 to 165 packages and 350 MB, mostly Qt 6 ([figures](docs/DEPENDENCIES.md)).
+
+What does not come with it: the tools. Arcana opens those that are there, and names the package of the others.
+
+To remove it, as root:
+
+```bash
+dnf remove arcana
+```
+
+dnf removes with it the packages that only Arcana needed. Your choices stay in `~/.config/arcana`, and a cache of Qt in `~/.cache/arcana`: delete these two folders to leave nothing.
+
+## Desktops
+
+| Desktop | What was tried |
+|---|---|
+| Plasma | In a Mageia 10 virtual machine, version 0.5.0 and before: started from the menu, each entry opened and closed, the password window, the keyboard, the button "Install". The versions since then: not run on a VM yet |
+| GNOME, Xfce | In containers only, not run on a VM yet. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark. Once, in a whole session opened by the login screen: "Date and time" opened the tool of the desktop |
+| MATE, LXQt, Cinnamon | In containers only: Arcana was opened once on each, and their tools one by one, outside their own session |
+
+The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
+
+## Known limits
+
+- **The firewall of Mageia 10 does not open**, from Arcana or from anywhere else, for an ordinary user. It is a defect of Mageia, already reported to Mageia. Arcana does not work around it.
+- **Wayland sessions of Xfce and LXQt**: the tools of Mageia that run as root (the firewall, the startup, the hardware, the users and others) cannot open a window there. Arcana says so, and to use an X11 session. Seen in a container.
+- **Emporium is not published yet.** Until it is, "Install and remove software" and "Software sources" open rpmdrake and its media manager, and the button "Install" opens dnfdragora.
+- **English and French only.** On a system installed without French, rpm leaves the French texts out.
+- **Dark mode outside Plasma** needs the package breeze-common, installed with Arcana by default. On LXQt the window stays light.
 
 ## Develop
 
-You need Python 3.13 and the gettext tools. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
+You need Python 3.13, git and the gettext tools. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 bash scripts/dev-setup.sh
@@ -47,8 +86,10 @@ bash scripts/check.sh
 - [The tools, one by one](docs/INVENTORY.md)
 - [Decisions](docs/adr/)
 - [Dependencies and their licences](docs/DEPENDENCIES.md)
+- [The test in a virtual machine](scripts/acceptance/README.md)
 - [Changelog](CHANGELOG.md)
+- [Roadmap](ROADMAP.md)
 
 ## Licence
 
-GPL-2.0-or-later, see [LICENSE](LICENSE). The AppStream file is CC0-1.0, as AppStream asks for a permissive licence.
+GPL-2.0-or-later, see [LICENSE](LICENSE). The AppStream file is CC0-1.0, as AppStream asks for a permissive licence. Two scripts of the test in a virtual machine also carry BSD-3-Clause ([LICENSES/](LICENSES/)).

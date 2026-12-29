@@ -39,7 +39,7 @@ Measured on 2026-12-29 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 contai
 | Plasma alone (`task-plasma-minimal`) | 1290 | 36 packages, 11 MiB to download, 57 MiB on the disk | 10 packages, 6 MiB, 32 MiB |
 | GNOME alone (`task-gnome-minimal`) | 959 | 150 packages, 108 MiB, 342 MiB | 135 packages, 64 MiB, 278 MiB |
 | Xfce alone (`task-xfce-minimal`) | 712 | 163 packages, 112 MiB, 351 MiB | 138 packages, 61 MiB, 257 MiB |
-| The bare container image | 246 | 442 packages | not measured |
+| The bare container image | 246 | 442 packages, 1 GiB on the disk | not measured |
 
 Outside Plasma, most of it is Qt 6, PySide6, Kirigami and the Breeze icons, which qqc2-desktop-style requires (27 MiB). The recommended packages are dnfdragora with what it needs, and breeze-common (38 MiB).
 

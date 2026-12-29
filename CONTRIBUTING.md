@@ -1,10 +1,10 @@
 # Contributing
 
-Thank you for your interest. The project is young: please open an issue before a large change.
+Thank you for your interest. Arcana is a release candidate: before version 1.0.0, only fixes go in. Please open an issue before a large change. What Arcana is, and its known limits: [README.md](README.md).
 
 ## Set up
 
-You need Python 3.13 and the `gettext` tools.
+You need Python 3.13, git and the `gettext` tools.
 
 ```bash
 bash scripts/dev-setup.sh
@@ -30,6 +30,12 @@ bash scripts/checks/mageia.sh
 ```
 
 The RPM is then in `build/mageia/rpms`.
+
+After a change of `packaging/arcana.spec`, also with Docker, try the update from the version of `main` and the removal of the package:
+
+```bash
+bash scripts/rpm-lifecycle.sh update remove
+```
 
 ## Add or replace a tool
 
@@ -73,7 +79,7 @@ To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` i
 
 ## Versions
 
-Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
+Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet: 0.8.0 is the release candidate. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
 
 ## Rules
 
