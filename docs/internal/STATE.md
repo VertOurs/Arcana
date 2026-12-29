@@ -247,7 +247,7 @@ Milestone M4 (branch `milestone/m4-release-candidate`), one commit for each part
 
 - [ ] A. The definition of done, line by line, with its proof (table below); `docs/SPEC.md`, "Open questions", checked against the report of the second run.
 - [x] B. The RPM in a container: update from 0.5.0, removal, GNOME alone, Xfce alone and Plasma alone, rpmlint and `rpm -V`. Script `scripts/rpm-lifecycle.sh` (not locked, not in the CI), run on 2026-12-29: every step passed. Figures in `docs/DEPENDENCIES.md`, "What dnf adds, and what it leaves".
-- [ ] C. The acceptance test: every scenario read again and played in the KWin without a screen (`tests/ui/test_scenarios.py`), the time of a full run and what each point proves in `scripts/acceptance/README.md`.
+- [x] C. The acceptance test: every scenario read again after M3c and M3d, nothing to change in them. Played on 2026-12-29 in the KWin without a screen, in a Mageia 10 container: the fifteen tests of `tests/ui/test_scenarios.py`, then the ten scenarios of Plasma once more in French, as in the VM (a temporary test, not kept: the CI would take three minutes more). Two tests added for the order of a full run. Its time and what each point proves: `scripts/acceptance/README.md`.
 - [ ] D. README, CONTRIBUTING, SECURITY, AppStream, templates of the issues: one story, each command of the README tried in a container.
 - [ ] E. `docs/internal/PUBLICATION.md`, and the section 0.8.0 of `CHANGELOG.md`.
 - [ ] F. The French texts of `po/fr.po`, read again; one table, the doubtful sentences first.

@@ -240,6 +240,21 @@ def test_a_scenario_that_fails(computer: Computer) -> None:
     assert run.status == 0
     assert verdict(run, "left-open") == "KO"
     assert "<li>1 échec(s) sur 2 vérifications : HardDrake ne se ferme pas</li>" in run.report
+    # The next one is played all the same.
+    assert re.findall(r" start ([\w-]+)$", run.calls, re.MULTILINE) == ["left-open", "tools"]
+    assert verdict(run, "tools") == "KO"
+
+
+def test_the_order_of_a_full_run() -> None:
+    """Emporium is removed once nothing needs it any more, and Plasma ends last."""
+    listed = subprocess.run(
+        [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
+    ).stdout.split()
+    assert listed[-3:] == ["software", "gnome", "xfce"]
+    # The button "Install" opens Emporium: before "software", which removes it.
+    assert listed.index("install-button") < listed.index("software")
+    # The password window is closed before polkit keeps a password.
+    assert listed.index("cancelled") < listed.index("tools")
 
 
 def test_a_password_that_leaks_into_a_log(computer: Computer) -> None:

@@ -8,19 +8,21 @@ First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM
 
 It restores a snapshot, starts the VM, checks out the commit in the VM, builds the RPM with `packaging/arcana.spec`, installs it with dnf, runs `rpm -V arcana`, plays the scenarios, powers the VM off, and writes the report.
 
-| Point of the report | Scenarios |
-|---|---|
-| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` |
-| 2. Each tool: open, recognise its window, close, no message | `tools` |
-| 3. Password window closed: HardDrake, then KDE Partition Manager | `cancelled` |
-| 4. Real keyboard: search, Enter, close, arrows | `keyboard` |
-| 5. Arcana closed while HardDrake is open | `left-open` |
-| 6. Software sources: Emporium closed, open, removed | `software` |
-| 7. Missing tools | `missing-tools` |
-| 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` |
-| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` |
-| 10. Screen reader: what Orca says of a search, a menu and a missing tool | `screen-reader` |
-| 11. GNOME and Xfce: each category, the tool for the date, the dark mode | `gnome`, `xfce` |
+| Point of the report | Scenarios | What it proves |
+|---|---|---|
+| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` | The menu entry starts the installed RPM, the window opens without kguiaddons, and a person can read every category on the pictures, with the light colours and the dark ones |
+| 2. Each tool: open, recognise its window, close, no message | `tools` | Each entry of the catalog opens its real tool on Plasma: the expected window comes, closes with the status 0, and Arcana says nothing. The firewall is the known exception |
+| 3. Password window closed: HardDrake, then KDE Partition Manager | `cancelled` | Closing the real password window of Plasma leaves a short reminder, never an error message |
+| 4. Real keyboard: search, Enter, close, arrows | `keyboard` | The keys of a real keyboard, not those of a test: the cursor is in the search field, Enter opens the first result, the arrows go from one list to the other, Alt+F4 closes |
+| 5. Arcana closed while HardDrake is open | `left-open` | Arcana closes at once, and the tool that it opened stays |
+| 6. Software sources: Emporium closed, open, removed | `software` | Emporium shows its page of the sources, closed or already open. Then, without Emporium, the two entries open rpmdrake and drakrpm-editmedia: what everybody has as long as Emporium is not published |
+| 7. Missing tools | `missing-tools` | Without any tool, each entry says "Not installed", and opening one names the package to install |
+| 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` | The button opens the page of the application in the real Emporium, then the real dnfdragora. Cancelled: nothing is installed, and Arcana says nothing. Accepted: the package comes, and the entry is up to date |
+| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` | The menu of a line changes the tool that opens, the choice is still there after Arcana is closed, and "Back to the default choice" undoes it. Shift+F10 and the Menu key open the menu |
+| 10. Screen reader: what Orca says of a search, a menu and a missing tool | `screen-reader` | The real Orca says, in French, the number of results, the line and the key of its menu, each line of the menu, and the message of a missing tool |
+| 11. GNOME and Xfce: each category, the tool for the date, the dark mode | `gnome`, `xfce` | The same RPM in a real session of GNOME (Wayland) and of Xfce (X11), opened by sddm: the window, each category, the tool for the date, the dark colours. Until this run, these two desktops were only seen in containers |
+
+Before the scenarios, the step `install` proves that the RPM builds from the commit, that dnf installs it on a real system with its optional packages, that `rpm -V` finds no difference, and that the French translation is there.
 
 What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `screen-reader` turns on the setting "a screen reader is on" of the session, and puts it back at the end, even after a failure. `gnome` and `xfce` install a desktop and open its session in the place of Plasma: the next restore forgets them too. `snapshot restore` drops the current state of the VM: keep nothing in it.
 
@@ -63,6 +65,19 @@ git archive --format=tar.gz --prefix=arcana-acceptance/ -o arcana-acceptance.tar
 ```
 
 Unpacked there, it needs `--branch` or `--commit`.
+
+## A full run
+
+Without the name of a scenario, the thirteen scenarios are played, in this order:
+
+`start-light`, `start-dark`, `cancelled`, `keyboard`, `other-tool`, `screen-reader`, `tools`, `left-open`, `missing-tools`, `install-button`, `software`, `gnome`, `xfce`.
+
+- `cancelled` comes before any password is typed: polkit keeps a password for a few minutes, and its window would not come.
+- `software` is the last scenario of Plasma. At its end it removes Emporium, then opens "Install and remove software" and "Software sources" again: they must open rpmdrake and drakrpm-editmedia. `install-button` needs Emporium: it comes before.
+- `gnome` and `xfce` end the session of Plasma: they always come last.
+- A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played.
+
+Time: about fifty minutes. It is an estimate, a full run was never timed. The second run took twenty-four minutes for nine of these scenarios and one that no longer exists; `other-tool` and `screen-reader` add about five minutes; `gnome` about ten, with 650 MB to download and install; `xfce` about six, with 240 MB. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
 
 ## After the first run
 
