@@ -235,6 +235,14 @@ guest() {
 last_error() {
     { tail -n 5 "$1.err"; tail -n 5 "$1"; } 2> /dev/null | tr -s '\n' ' ' | cut -c 1-400
 }
+# vbox_error OUTPUT: what the last call wrote on its error output, on one line: the error of
+# VBoxManage when it is VBoxManage that failed (codes 250 and 251 of grun)
+vbox_error() {
+    local text
+    text=$(head -n 4 "$1.err" 2> /dev/null | LC_ALL=C tr -d '\000-\011\013-\037\177' | tr -s '\n' ' ' | cut -c 1-400)
+    text=${text% }
+    printf '%s' "${text:-no error output}"
+}
 # fetch_origin OUTPUT [REF]: git fetch origin [REF] in the VM, up to 3 tries,
 # FETCH_PAUSE seconds apart: a network that has just come back may still
 # fail once. Each failed try goes to events.txt.
@@ -404,20 +412,34 @@ screen_call() {
 
 # --- The session -----------------------------------------------------------------------------
 
+# logind OUTPUT VERB NAME PROPERTY: one property of a user or of a session, its value alone.
+# Status 1 when the call fails, with the reason at the end of SEEN_SESSION.
+logind() {
+    local output=$1 verb=$2 name=$3 property=$4 code=0
+    grun "$output" 20 /usr/bin/loginctl "$verb" "$name" "--property=$property" --value || code=$?
+    [ "$code" != 0 ] || return 0
+    case $code in
+        250 | 251) SEEN_SESSION="${SEEN_SESSION:+$SEEN_SESSION, then }no answer of the VM ($(vbox_error "$output"))" ;;
+        *) SEEN_SESSION="${SEEN_SESSION:+$SEEN_SESSION, then }loginctl $verb --property=$property: code $code, $(raw_call "$output")" ;;
+    esac
+    return 1
+}
+
 # read_session: the graphical session of the user, as logind knows it, into SESSION_ID,
 # SESSION_TYPE and SESSION_DESKTOP; status 1 when there is none yet or when it is not active.
-# SEEN_SESSION: the answers, for a message
+# SEEN_SESSION: the answers, for a message. When a call fails, it says who failed: the VM, which
+# gave no answer (with the error of VBoxManage), or loginctl in the VM
 read_session() {
     local active
     SESSION_ID='' SESSION_TYPE='' SESSION_DESKTOP=''
-    SEEN_SESSION="no answer"
-    grun "$TMP/display" 20 /usr/bin/loginctl show-user "$GUEST_USER" --property=Display --value || return 1
+    SEEN_SESSION=
+    logind "$TMP/display" show-user "$GUEST_USER" Display || return 1
     SEEN_SESSION="Display $(escaped "$TMP/display")"
     SESSION_ID=$(one_line "$TMP/display" '^[A-Za-z0-9]{1,32}$') || return 1
     # One property a call, each its value alone on one line
-    grun "$TMP/type" 20 /usr/bin/loginctl show-session "$SESSION_ID" --property=Type --value || return 1
-    grun "$TMP/active" 20 /usr/bin/loginctl show-session "$SESSION_ID" --property=Active --value || return 1
-    grun "$TMP/desktop" 20 /usr/bin/loginctl show-session "$SESSION_ID" --property=Desktop --value || return 1
+    logind "$TMP/type" show-session "$SESSION_ID" Type || return 1
+    logind "$TMP/active" show-session "$SESSION_ID" Active || return 1
+    logind "$TMP/desktop" show-session "$SESSION_ID" Desktop || return 1
     SEEN_SESSION="$SEEN_SESSION, Type $(escaped "$TMP/type"), Active $(escaped "$TMP/active"), Desktop $(escaped "$TMP/desktop")"
     SESSION_TYPE=$(one_line "$TMP/type" '^(wayland|x11)$') || return 1
     active=$(one_line "$TMP/active" '^[a-z]{1,10}$') || return 1
@@ -430,11 +452,45 @@ read_session() {
 wait_for_desktop() {
     local name=$1 started=$SECONDS
     until read_session && [[ ${SESSION_DESKTOP,,} == *"$name"* ]]; do
-        [ $((SECONDS - started)) -lt "$BOOT_TIMEOUT" ] || return 1
+        if [ $((SECONDS - started)) -ge "$BOOT_TIMEOUT" ]; then
+            log "  no session of $name after $BOOT_TIMEOUT s; last answers: $SEEN_SESSION"
+            return 1
+        fi
         sleep "$NETWORK_POLL"
     done
     GUEST_SESSION=$SESSION_ID
     log "session $SESSION_ID: Desktop=$SESSION_DESKTOP Type=$SESSION_TYPE, after $((SECONDS - started)) s"
+}
+
+# vm_answers: whether guestcontrol still runs a command in the VM. VM_ERROR: what VBoxManage said
+# when it does not.
+VM_ERROR=
+vm_answers() {
+    VM_ERROR=
+    grun "$TMP/alive" 20 /bin/true && return 0
+    VM_ERROR=$(vbox_error "$TMP/alive")
+    return 1
+}
+# The scenarios that were not played, in the report, when the run stops for a reason that they share
+NOT_PLAYED_FR=
+# stop_silent: the VM gives no answer any more after the change of session of SCENARIO. Nothing
+# tells whether the session came: the scenario is KO, and none of the next ones can be played.
+stop_silent() {
+    local name after=0 left=()
+    for name in "${WANTED[@]}"; do
+        [ "$after" = 0 ] || left+=("$name")
+        [ "$name" != "$SCENARIO" ] || after=1
+    done
+    VERDICT[$SCENARIO]=KO
+    printf '%s\n' "la VM ne répond plus depuis le changement de session (dernière erreur de VBoxManage : $VM_ERROR) : la capture dit si la session de $SCENARIO s'est ouverte, rien d'autre n'a pu être vérifié" >> "$SDIR/reasons.txt"
+    NOT_PLAYED_FR="Non joué : la VM ne répondait plus après le changement de session du scénario $SCENARIO."
+    STOP_REASON_FR="La VM ne répond plus depuis le changement de session du scénario $SCENARIO : ses additions invité ne lancent plus aucune commande (dernière erreur de VBoxManage : $VM_ERROR)."
+    if [ "${#left[@]}" -gt 0 ]; then
+        STOP_REASON_FR="$STOP_REASON_FR Les scénarios qui suivent n'ont pas été joués pour cette raison : ${left[*]}."
+    fi
+    die "the VM gives no answer any more since the change of session of $SCENARIO ($VM_ERROR)${left[*]:+; not played for that reason: ${left[*]}}" \
+        "In the VM, as root: systemctl status vboxguest.service, and journalctl -b -u arcana-vm-acceptance-session.service." \
+        "Give the archive of this run to a session."
 }
 
 # --- The scenarios ---------------------------------------------------------------------------
@@ -698,7 +754,9 @@ play_scenario() {
     sed 's/^/  /' "$SDIR/prepare.txt"
     if is_other_desktop "$SCENARIO" && ! wait_for_desktop "$SCENARIO"; then
         screenshot no-session
-        note "KO : la session de $SCENARIO ne s'est pas ouverte en $BOOT_TIMEOUT s : $SEEN_SESSION"
+        # Two different failures: the VM is silent, or it answers and the session is not there
+        vm_answers || stop_silent
+        note "KO : la session de $SCENARIO ne s'est pas ouverte en $BOOT_TIMEOUT s, alors que la VM répond toujours ; dernières réponses : $SEEN_SESSION"
         VERDICT[$SCENARIO]=KO
         return
     fi
@@ -1059,7 +1117,7 @@ EOF
             dir=$(scenario_dir "$scenario")
             printf '<h2 id="%s">%s : %s</h2>\n' "$scenario" "$scenario" "$(verdict_label "${VERDICT[$scenario]:-}")"
             if [ -z "$dir" ]; then
-                echo '<p>Non joué.</p>'
+                printf '<p>%s</p>\n' "$(printf '%s' "${NOT_PLAYED_FR:-Non joué.}" | escape)"
                 continue
             fi
             if [ -s "$dir/reasons.txt" ]; then

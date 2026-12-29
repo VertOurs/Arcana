@@ -439,6 +439,49 @@ def test_a_desktop_that_does_not_come(computer: Computer, fault: str, reason: st
     assert " start gnome" not in run.calls
 
 
+def test_a_session_that_does_not_come_while_the_vm_answers(computer: Computer) -> None:
+    """The report tells it from a VM that is silent: it shows the last answers of the VM."""
+    run = computer.run("gnome", MOCK_DESKTOP="lost", ARCANA_VM_BOOT_TIMEOUT="1")
+    assert run.status == 0
+    assert "alors que la VM répond toujours" in run.report
+    assert "Desktop &quot;KDE\\n&quot;" in run.report
+    assert "ne répond plus" not in run.report
+
+
+def test_the_vm_gives_no_answer_after_a_change_of_session(computer: Computer) -> None:
+    """The sixth run: the guest additions stopped with the session of Plasma."""
+    run = computer.run("tools", "gnome", "xfce", MOCK_DESKTOP="silent", ARCANA_VM_BOOT_TIMEOUT="1")
+    assert run.status == 1
+    assert [verdict(run, name) for name in ("tools", "gnome", "xfce")] == ["OK", "KO", "non joué"]
+    error = "VBoxManage: error: The guest execution service is not ready (yet)"
+    # Why gnome is KO, with the last error of VBoxManage, and a picture of what the screen shows.
+    assert (
+        f"<li>la VM ne répond plus depuis le changement de session (dernière erreur de VBoxManage : {error})"
+        in run.report
+    )
+    assert len(run.written("*-gnome/01-no-session.png")) == 1
+    # Why xfce was not played: at the top of the report, and under its own title.
+    assert "Les scénarios qui suivent n'ont pas été joués pour cette raison : xfce." in run.report
+    assert (
+        "<p>Non joué : la VM ne répondait plus après le changement de session du scénario gnome.</p>"
+        in run.report
+    )
+    assert f"last answers: no answer of the VM ({error})" in run.events
+    assert f"({error}); not played for that reason: xfce" in run.said
+    assert " prepare xfce" not in run.calls
+    assert " start gnome" not in run.calls
+
+
+def test_the_guest_additions_start_again_last() -> None:
+    """Seen in a container: started earlier, they keep the user manager of the old session alive."""
+    guest = SCRIPT.with_name("vm-acceptance-guest.sh").read_text(encoding="utf-8")
+    function = guest[guest.index("cmd_open_session() {") : guest.index("cmd_prepare() {")]
+    commands = [line.strip() for line in function.splitlines() if re.match(r" +(systemctl|loginctl) ", line)]
+    assert commands[-2:] == ["systemctl start sddm.service", "systemctl restart vboxguest.service \\"]
+    # A restart that fails says so: the journal of the unit is all that is left of it.
+    assert '|| fail "vboxguest.service could not be started again' in function
+
+
 def test_interrupted(computer: Computer) -> None:
     """Ctrl-C while a scenario runs: the VM is powered off, and the report is there."""
     process = computer.start("tools", MOCK_SCENARIO="hang")
