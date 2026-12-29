@@ -4,7 +4,16 @@ Updated: 2026-12-29
 
 ## Now
 
-Milestone M4, version 0.8.0, the release candidate, on the branch `milestone/m4-release-candidate`, based on `milestone/m3d-other-desktops` (pull request 8). No new function: the proof of the definition of done, the RPM on a new system, the acceptance test made safe, the public texts, the publication checklist, the French texts, the cleaning. Its pull request is the third of the stack. The scenarios `screen-reader`, `gnome` and `xfce` were not run on a VM yet: one acceptance test is planned, on this branch.
+Milestone M4 is written: version 0.8.0, the release candidate, on the branch `milestone/m4-release-candidate`, based on `milestone/m3d-other-desktops` (pull request 8). Its pull request is the third of the stack. It is a stop point: Claude starts nothing else.
+
+What M4 did, no new function: the proof of the definition of done (table below), the RPM updated, removed and measured in containers, the acceptance test ready for one full run, the README and the public texts, the publication checklist, the French texts, the cleaning.
+
+What waits for VertOurs, in this order: the acceptance test in the virtual machine, once, on this branch (the scenarios `screen-reader`, `gnome` and `xfce` were not run on a VM yet, and no version after 0.5.0 was); the merge of the three pull requests; then `ROADMAP.md`, "From the release candidate to 1.0.0". On the computer that hosts the VM, in its clone of this repository:
+
+```bash
+git fetch origin && git switch --detach origin/milestone/m4-release-candidate
+bash scripts/acceptance/vm-acceptance.sh --branch milestone/m4-release-candidate
+```
 
 Three milestones are a stack of pull requests, each one based on the branch of the one before, merged together at the end by VertOurs: M3c (the rest of the keyboard, the screen reader, the contrast, the title "Arcana"), M3d (GNOME, Xfce, the other pictures of the README), M4 (release candidate). While the stack is open, nothing else goes into `main`, and no milestone of the stack changes a locked file.
 
@@ -219,7 +228,7 @@ Every text, the doubtful ones first (those with a remark, down to "LXQt Input Se
 
 ## Current task plan
 
-Milestone M4 (branch `milestone/m4-release-candidate`), one commit for each part:
+Milestone M4 (branch `milestone/m4-release-candidate`), finished on 2026-12-29:
 
 - [x] A. The definition of done, line by line, with its proof (table below). `docs/SPEC.md`, "Open questions": the tools of the second run checked in the commit dd20f79; the sentence was right, one fact was missing (the type of the session of the VM is not in the repository).
 - [x] B. The RPM in a container: update from 0.5.0, removal, GNOME alone, Xfce alone and Plasma alone, rpmlint and `rpm -V`. Script `scripts/rpm-lifecycle.sh` (not locked, not in the CI), run on 2026-12-29: every step passed. Figures in `docs/DEPENDENCIES.md`, "What dnf adds, and what it leaves".

@@ -3,9 +3,9 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-29)
 
-- Current work: M4, branch `milestone/m4-release-candidate`, version 0.8.0, the release candidate. It is the third of a stack of three: M3c (pull request 7), M3d (pull request 8), M4. Its plan: `docs/internal/STATE.md`, "Current task plan".
-- Next action (Claude): finish the parts of that plan, then open the pull request of M4 and stop.
-- Blockers: none.
+- Current work: none. M4 is written: branch `milestone/m4-release-candidate`, version 0.8.0, the release candidate, pull request open. It is the third of a stack of three, after M3c (pull request 7) and M3d (pull request 8). Stop point.
+- Next action (VertOurs): one full run of the acceptance test in the virtual machine, on the branch of M4 (`docs/internal/STATE.md`, "Now"), then the merge of the three pull requests. After that: "From the release candidate to 1.0.0", below.
+- Blockers: none. Decisions that wait: `docs/internal/STATE.md`, "Decisions waiting for VertOurs", and `docs/internal/PUBLICATION.md`.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.
