@@ -246,7 +246,7 @@ From M0, not confirmed yet:
 Milestone M4 (branch `milestone/m4-release-candidate`), one commit for each part:
 
 - [ ] A. The definition of done, line by line, with its proof (table below); `docs/SPEC.md`, "Open questions", checked against the report of the second run.
-- [ ] B. The RPM in a container: update from 0.5.0, removal, GNOME alone and Xfce alone, rpmlint and `rpm -V`. Script `scripts/rpm-lifecycle.sh` (not locked), figures in `docs/DEPENDENCIES.md`.
+- [x] B. The RPM in a container: update from 0.5.0, removal, GNOME alone, Xfce alone and Plasma alone, rpmlint and `rpm -V`. Script `scripts/rpm-lifecycle.sh` (not locked, not in the CI), run on 2026-12-29: every step passed. Figures in `docs/DEPENDENCIES.md`, "What dnf adds, and what it leaves".
 - [ ] C. The acceptance test: every scenario read again and played in the KWin without a screen (`tests/ui/test_scenarios.py`), the time of a full run and what each point proves in `scripts/acceptance/README.md`.
 - [ ] D. README, CONTRIBUTING, SECURITY, AppStream, templates of the issues: one story, each command of the README tried in a container.
 - [ ] E. `docs/internal/PUBLICATION.md`, and the section 0.8.0 of `CHANGELOG.md`.
@@ -281,4 +281,4 @@ Taken on 2026-12-28, still to do:
 
 ## Proposals for protected or locked files
 
-`docs/internal/PROPOSALS.md`: nothing waits for a decision.
+`docs/internal/PROPOSALS.md`: one proposal waits for a decision, the fourth (run `scripts/rpm-lifecycle.sh update remove` in the job `mageia`).

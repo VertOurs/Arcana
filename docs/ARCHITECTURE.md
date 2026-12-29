@@ -64,6 +64,7 @@ The search (`core/search.py`) compares the translated names, keywords and descri
 | `scripts/checks/` | Helpers of `check.sh` and scripts of the CI job `mageia` |
 | `scripts/acceptance/` | Acceptance test in a Mageia 10 virtual machine, with a report (its `README.md`) |
 | `scripts/dev-setup.sh` | Development environment |
+| `scripts/rpm-lifecycle.sh` | With Docker: the update of the RPM from an older version, its removal, and what dnf adds beside one desktop (`docs/DEPENDENCIES.md`) |
 | `scripts/translations.py` | Update, compile and merge the translations |
 | `tests/` | Same layout as `src/arcana/`, plus `tests/checks/` for the helpers and `tests/acceptance/` for the acceptance test, with a fake VBoxManage |
 | `LICENSES/` | Licence of the code taken from another project (BSD-3-Clause, Emporium: `scripts/acceptance/`) |
@@ -88,7 +89,7 @@ The only source is `__version__` in `src/arcana/__init__.py`. `scripts/checks/ch
 
 The tools of the catalog are not dependencies of the package: Arcana shows which ones are missing. dnfdragora, which installs them, and breeze-common, for the dark mode outside Plasma, are recommended and not required (`docs/DEPENDENCIES.md`). Emporium is not in the repositories of Mageia, so the package does not name it.
 
-`packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint gives no error. Its warnings, and why they stay:
+`packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint 1.11 gives no error and ten warnings (read again on 2026-12-29 with the RPM 0.8.0; `no-cleaning-of-buildroot` comes twice). The warnings, and why they stay:
 
 | Warning | Reason |
 |---|---|

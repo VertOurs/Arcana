@@ -33,3 +33,11 @@ The agent writes here what it cannot change itself. VertOurs decides.
 - Files: `scripts/checks/check_translations.py` (locked, `COMPLETE`), `CLAUDE.md` (protected, "Product rules").
 - Reason: VertOurs keeps English and French for version 1.
 - Decision (VertOurs, 2026-12-28): accepted.
+
+## 4. Run the update and the removal of the RPM in the CI (2026-12-29)
+
+- File: `scripts/checks/mageia.sh` (locked), or `.github/workflows/ci.yml` (locked).
+- Problem: `scripts/rpm-lifecycle.sh` proves the update from the version of `main` and the removal of the package, in containers. It was run by hand on 2026-12-29 (all its steps passed, `docs/DEPENDENCIES.md`). Nothing runs it again: a later change of the spec file could break the update without a red check.
+- Proposal: one more step in the job `mageia`, after the existing one: `bash scripts/rpm-lifecycle.sh update remove`. It needs the whole history (`fetch-depth: 0` in that job) for `origin/main`. Cost seen in this session: about four minutes, for a job that takes sixteen to eighteen of its thirty. The steps `gnome`, `xfce` and `plasma` only measure, and download up to 1 GB: by hand, before a release.
+- Decision: waits for VertOurs. Without it, the script stays a manual step of the publication checklist.
+
