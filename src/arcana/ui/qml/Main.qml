@@ -29,7 +29,7 @@ Kirigami.ApplicationWindow {
     function installTool(): void {
         const entry = missingEntry;
         // The button goes away with the message: the keyboard goes back to the entry.
-        entryList.forceActiveFocus();
+        focusEntries();
         showAnswer(backend.install(entry), entry);
     }
 
@@ -76,8 +76,6 @@ Kirigami.ApplicationWindow {
         // Emptied first: the menu is made again, even for the same entry.
         toolMenu.entry = null;
         toolMenu.entry = entry;
-        // The arrows start from the top, not from the line of the last time.
-        toolMenu.currentIndex = -1;
         toolMenu.popup(from, x, from.height);
     }
 
@@ -95,6 +93,15 @@ Kirigami.ApplicationWindow {
         missingEntry = entry;
         message.text = text;
         message.visible = true;
+    }
+
+    // Put the keyboard in the list of the entries. An empty list would show nothing of it.
+    function focusEntries(): void {
+        if (entryList.count > 0) {
+            entryList.forceActiveFocus();
+        } else {
+            searchField.forceActiveFocus();
+        }
     }
 
     function clearSearch(): void {
@@ -143,6 +150,12 @@ Kirigami.ApplicationWindow {
         // The entry whose tools the menu shows, and its line in the list.
         property var entry: null
         property int line: 0
+        // The last line, only when the user chose a tool. An empty command: the default one.
+        readonly property var back: ({
+                command: "",
+                name: qsTr("Back to the default choice"),
+                current: false
+            })
 
         // Under its line, or over it without room under it: pushed back into the window, the menu
         // would hide the line that it speaks about. Its height is only known once it is open.
@@ -155,14 +168,15 @@ Kirigami.ApplicationWindow {
 
         objectName: "toolMenu"
 
+        // Every line does something: a separator would stop the arrow keys for nothing.
         Instantiator {
-            model: toolMenu.entry ? toolMenu.entry.choices : []
+            model: toolMenu.entry ? toolMenu.entry.choices.concat(toolMenu.entry.has_choice ? [toolMenu.back] : []) : []
 
             delegate: QQC2.MenuItem {
                 required property var modelData
 
                 text: modelData.name
-                checkable: true
+                checkable: modelData.command !== ""
                 // A round mark: one tool at a time.
                 autoExclusive: true
                 checked: modelData.current
@@ -173,15 +187,9 @@ Kirigami.ApplicationWindow {
             onObjectRemoved: (index, object) => toolMenu.removeItem(object as QQC2.MenuItem)
         }
 
-        QQC2.MenuSeparator {}
-
-        QQC2.MenuItem {
-            text: qsTr("Back to the default choice")
-            enabled: toolMenu.entry !== null && toolMenu.entry.has_choice
-            onTriggered: root.preferTool(toolMenu.entry.id, "")
-        }
-
         onHeightChanged: place()
+        // The keyboard is on the first line, and the screen reader says it.
+        onOpened: currentIndex = 0
         // The keyboard goes back to the list, on the line of the menu.
         onClosed: {
             entryList.currentIndex = line;
@@ -211,7 +219,7 @@ Kirigami.ApplicationWindow {
                 placeholderText: qsTr("Search")
                 Accessible.name: qsTr("Search")
 
-                Keys.onDownPressed: entryList.forceActiveFocus()
+                Keys.onDownPressed: root.focusEntries()
                 Keys.onReturnPressed: openFirstResult()
                 Keys.onEnterPressed: openFirstResult()
 
@@ -231,6 +239,12 @@ Kirigami.ApplicationWindow {
                 position: Kirigami.InlineMessage.Position.Header
                 type: Kirigami.MessageType.Error
                 showCloseButton: true
+                // Its buttons go away with it: the keyboard goes to the list if it was there.
+                onVisibleChanged: {
+                    if (!visible && !searchField.activeFocus && !categoryList.activeFocus) {
+                        root.focusEntries();
+                    }
+                }
                 actions: [
                     Kirigami.Action {
                         text: qsTr("Install")
@@ -265,9 +279,9 @@ Kirigami.ApplicationWindow {
                     Accessible.role: Accessible.List
                     Accessible.name: qsTr("Categories")
 
-                    Keys.onRightPressed: entryList.forceActiveFocus()
-                    Keys.onReturnPressed: entryList.forceActiveFocus()
-                    Keys.onEnterPressed: entryList.forceActiveFocus()
+                    Keys.onRightPressed: root.focusEntries()
+                    Keys.onReturnPressed: openCategory()
+                    Keys.onEnterPressed: openCategory()
                     Keys.onUpPressed: event => {
                         event.accepted = currentIndex <= 0;
                         if (event.accepted) {
@@ -277,11 +291,17 @@ Kirigami.ApplicationWindow {
                     // Choosing a category ends the search, which looks in all of them.
                     onCurrentIndexChanged: searchField.clear()
 
+                    function openCategory(): void {
+                        searchField.clear();
+                        entryList.forceActiveFocus();
+                    }
+
                     delegate: CategoryDelegate {
                         required property int index
 
                         width: ListView.view.width
-                        highlighted: ListView.isCurrentItem && !root.searching
+                        // During a search, only when the keyboard is there: it must show somewhere.
+                        highlighted: ListView.isCurrentItem && (!root.searching || categoryList.activeFocus)
                         current: ListView.isCurrentItem && categoryList.activeFocus
                         onClicked: {
                             categoryList.currentIndex = index;
@@ -307,7 +327,7 @@ Kirigami.ApplicationWindow {
                     model: root.revision >= 0 ? root.entriesToShow() : []
                     clip: true
                     bottomMargin: Kirigami.Units.largeSpacing
-                    activeFocusOnTab: true
+                    activeFocusOnTab: count > 0
                     Accessible.role: Accessible.List
                     Accessible.name: qsTr("Tools")
 

@@ -243,8 +243,11 @@ def test_searches_opens_and_clears_with_the_keyboard(locale_dir: Path, tools: Pa
 
 @pytest.mark.usefixtures("kirigami")
 def test_enter_does_nothing_in_an_empty_list(locale_dir: Path, tools: Path) -> None:
-    state = states(locale_dir, tools, "en", "type:xyz", "Return", "Down", "Return")[-1]
-    assert (state["focus"], state["entries"], state["message"]) == ("entryList", [], "")
+    found = states(locale_dir, tools, "en", "type:xyz", "Return", "Down", "Return")
+    # The keyboard stays where it can be seen.
+    assert [(state["focus"], state["entries"], state["message"]) for state in found[1:]] == [
+        ("searchField", [], "")
+    ] * 4
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -607,7 +610,8 @@ def test_a_line_has_a_button_when_two_tools_can_open_it(locale_dir: Path, tools:
         "Énergie": [],
     }
     # The line itself reads as before.
-    assert lines(state, "tools")[1]["reader"] == [
+    _, disks, *_ = lines(state, "tools")
+    assert disks["reader"] == [
         "Disques et partitions",
         "Créer, redimensionner et supprimer des partitions.",
     ]
@@ -626,7 +630,7 @@ def test_prefers_another_tool_with_the_mouse(locale_dir: Path, tools: Path, sett
     )
     _, _, opened, chosen, started, _, again = states(locale_dir, tools, "en", *steps)
     # The button opens the menu and not the tool. The line of the menu stays in colour.
-    assert menu(opened) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
+    assert menu(opened) == ["(x) KDE Partition Manager", "GParted"]
     assert_selected(opened, "tools", 1)
     assert opened["notifications"] == []
     # Choosing closes the menu and opens nothing. The keyboard is on the same line of the list.
@@ -648,12 +652,12 @@ def test_prefers_another_tool_with_the_keyboard_during_a_search(
     default, other = add_disk_tools(tools)
     steps = (
         *("type:partition", "Down", key, "Escape"),
-        *(key, "Down", "Down", "Return", "Return", "wait-end"),
+        *(key, "Down", "Return", "Return", "wait-end"),
         *(key, "Up", "Return", "Return", "wait-end"),
     )
     found = states(locale_dir, tools, "en", *steps)
     opened, closed = found[3:5]
-    assert menu(opened) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
+    assert menu(opened) == ["(x) KDE Partition Manager", "GParted"]
     assert_selected(opened, "tools", 0)
     # Escape closes the menu only: the search stays, and the keyboard goes back to the line.
     assert (menu(closed), closed["search"], closed["focus"], closed["current"]) == (
@@ -663,7 +667,7 @@ def test_prefers_another_tool_with_the_keyboard_during_a_search(
         0,
     )
     # The second line of the menu, then Enter on the entry.
-    chosen, started = found[8], found[10]
+    chosen, started = found[7], found[9]
     assert (menu(chosen), chosen["search"], chosen["focus"], chosen["entries"]) == (
         [],
         "partition",
@@ -672,12 +676,62 @@ def test_prefers_another_tool_with_the_keyboard_during_a_search(
     )
     assert started["notifications"] == ["Opening GParted..."]
     # The arrow up goes to the last line: back to the default choice.
-    assert menu(found[11]) == menu(found[12]) == ["KDE Partition Manager", "(x) GParted", BACK]
-    assert (menu(found[13]), found[13]["focus"]) == ([], "entryList")
+    assert menu(found[10]) == menu(found[11]) == ["KDE Partition Manager", "(x) GParted", BACK]
+    assert found[11]["keyboard"] == BACK
+    assert (menu(found[12]), found[12]["focus"]) == ([], "entryList")
     assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}}
     assert found[-1]["notifications"] == ["Opening GParted...", "Opening KDE Partition Manager..."]
     assert starts(default) == starts(other) == 1
     assert {state["message"] for state in found} == {""}
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize("chosen", [False, True])
+def test_every_stop_of_the_arrows_in_the_menu_does_something(
+    locale_dir: Path, tools: Path, settings: Path, chosen: bool
+) -> None:
+    add_disk_tools(tools)
+    names = ["KDE Partition Manager", "GParted"]
+    if chosen:
+        settings.parent.mkdir(parents=True)
+        settings.write_text('{"tools": {"disks": "gparted"}}', encoding="utf-8")
+        names.append(BACK)
+    # Around the menu, and once more.
+    steps = ("type:partition", "Down", "Menu", *["Down"] * (len(names) + 1))
+    found = states(locale_dir, tools, "en", *steps)[3:]
+    assert [text.removeprefix("(x) ") for text in menu(found[0])] == names
+    # The keyboard is on the first line as soon as the menu opens.
+    assert [state["keyboard"] for state in found] == [*names, *names][: len(found)]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools: Path) -> None:
+    """A whole visit without a mouse. After each action, the keyboard is where the user expects it."""
+    add_disk_tools(tools)
+    add_tool(tools, "drakrpm-editmedia", "exit 3")
+    add_installer(tools, "dnfdragora", "drakboot")
+    missing, disks, sources = "Computer startup", "Disks and partitions", "Software sources"
+    visit = [
+        # Choose a category, open a tool, close its message.
+        *(("Tab", "Software"), ("Return", "Install and remove software"), ("Down", sources)),
+        *(("Return", sources), ("wait:stopped", sources)),
+        *(("Shift+Tab", "Software"), ("Shift+Tab", "Close"), ("Space", sources)),
+        # Search, go to the categories although they do not show the results, and come back.
+        *(("Up", "Install and remove software"), ("Up", "Search"), ("type:startup", "Search")),
+        *(("Down", missing), ("Left", "Software"), ("Right", missing)),
+        # Install a missing tool with the button of its message.
+        *(("Return", missing), ("Shift+Tab", "Software"), ("Shift+Tab", "Close"), ("Shift+Tab", "Install")),
+        *(("Space", missing), ("wait-end", missing)),
+        # The menu, a choice, then the menu closed.
+        *(("Escape", "Search"), ("type:partition", "Search"), ("Down", disks)),
+        *(("Menu", "KDE Partition Manager"), ("Down", "GParted"), ("Return", disks)),
+        *(("Shift+F10", "KDE Partition Manager"), ("Escape", disks)),
+        # Enter on a category shows its tools, even during a search.
+        *(("Left", "Software"), ("Return", "Install and remove software"), ("Escape", "Search")),
+    ]
+    found = states(locale_dir, tools, "en", *(step for step, _ in visit))
+    assert [(step, state["keyboard"]) for (step, _), state in zip(visit, found[1:], strict=True)] == visit
+    assert found[-2]["entries"] == ["install-software", "software-sources"]
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -686,7 +740,7 @@ def test_the_right_button_of_the_mouse_opens_the_menu(locale_dir: Path, tools: P
     add_tool(tools, "drakhardware", "exit 0")
     steps = ("click:Hardware and disks", f"right-click:{DISKS}", "Escape", "right-click:Hardware")
     _, _, opened, _, without = states(locale_dir, tools, "en", *steps)
-    assert menu(opened) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
+    assert menu(opened) == ["(x) KDE Partition Manager", "GParted"]
     assert_selected(opened, "tools", 1)
     assert opened["menu_hides"] == []
     # An entry without a choice has no menu. Neither click opened a tool.
@@ -738,7 +792,7 @@ def test_a_damaged_file_of_settings_is_not_an_error(
     settings.write_bytes(content)
     steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
-    assert menu(found[3]) == ["(x) KDE Partition Manager", "GParted", f"- {BACK}"]
+    assert menu(found[3]) == ["(x) KDE Partition Manager", "GParted"]
     assert found[-1]["notifications"] == ["Opening KDE Partition Manager..."]
     assert {state["message"] for state in found} == {""}
     assert not was_started(other)
@@ -757,7 +811,6 @@ def test_says_why_a_choice_was_not_saved(
         "Down",
         "Menu",
         "Down",
-        "Down",
         "Return",
         "Menu",
         "Escape",
@@ -769,9 +822,9 @@ def test_says_why_a_choice_was_not_saved(
     finally:
         settings.parent.parent.chmod(0o700)
     reason = "Votre choix n’a pas pu être enregistré. Raison donnée par le système : Permission denied"
-    assert [state["message"] for state in found[6:]] == [reason] * 3 + [""] * 2
+    assert [state["message"] for state in found[5:]] == [reason] * 3 + [""] * 2
     # Nothing changed: the mark is still on the default tool, which opens.
-    assert menu(found[7]) == ["(x) KDE Partition Manager", "GParted", "- Revenir au choix par défaut"]
+    assert menu(found[6]) == ["(x) KDE Partition Manager", "GParted"]
     assert found[-1]["notifications"] == ["Ouverture de KDE Partition Manager…"]
     assert starts(default) == 1
     assert not was_started(other)
@@ -841,10 +894,15 @@ def test_no_button_and_no_menu_is_cut_in_the_smallest_window(
     tools: Path,
     plasma: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
+    settings: Path,
     language: str,
     scale: str,
 ) -> None:
     add_every_tool(tools)
+    # The user chose a tool everywhere: each menu has its longest form, with "Back to the default choice".
+    settings.parent.mkdir(parents=True)
+    chosen = {entry.id: entry.alternatives[0].command[0] for entry in CATALOG.entries}
+    settings.write_text(json.dumps({"tools": chosen}), encoding="utf-8")
     # The test finds the same tools as the window.
     monkeypatch.setenv("PATH", str(tools))
     monkeypatch.setattr(selection, "ROOT", tools.parent / "root")
@@ -871,7 +929,7 @@ def test_no_button_and_no_menu_is_cut_in_the_smallest_window(
     # Under its line, or over it at the bottom of the window: the line of the menu stays in sight.
     assert [state["menu_hides"] for state in menus] == [[]] * len(menus)
     assert all(any(line["selected"] for line in lines(state, "tools")) for state in menus)
-    assert {menu(state)[-1] for state in menus} == {f"- {translate(BACK)}"}
+    assert {menu(state)[-1] for state in menus} == {translate(BACK)}
     assert [len(menu(state)) - 1 for state in menus] == [
         len(offered(entry, ["KDE"])) for entry in with_choice
     ]

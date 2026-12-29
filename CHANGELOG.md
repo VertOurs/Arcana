@@ -38,3 +38,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - "Not installed" is easy to read with every theme, also on the selected line. Before, it was pale orange on light grey.
 - The chosen line is easy to read: the normal colour of the text on a softer background. Before, it was white on light blue. A thin border shows the line that the Enter key opens.
 - The icons of the categories follow the colour of the text with every icon theme. Before, those of Adwaita stayed dark on a dark window.
+- In the menu "Choose another tool", every stop of the arrow keys does something. There is no separator any more, and "Back to the default choice" only shows when a tool was chosen.
+- The keyboard is always somewhere that shows: after a message is closed, in a search without any result, and on the categories during a search.

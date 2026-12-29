@@ -136,6 +136,17 @@ def tool_buttons(line: QQuickItem) -> list[QQuickItem]:
     return [child for child in descendants(line) if child.inherits("QQuickToolButton")]
 
 
+def keyboard_place(window: QQuickWindow) -> str:
+    """The name of what has the keyboard, whatever it is. Empty when the user cannot see it."""
+    item: QQuickItem | None = window.activeFocusItem()
+    if item is None or not item.isVisible():
+        return ""
+    SEEN[id(item)] = item
+    if item.inherits("QQuickItemDelegate") and not background(item)[1]:
+        return ""
+    return for_screen_reader(item)[0]
+
+
 def background(line: QQuickItem) -> tuple[bool, bool]:
     """Whether the background of a line has a colour, and whether it has a border."""
     (found,) = [child for child in descendants(line) if child.objectName() == "lineBackground"]
@@ -356,6 +367,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "title_shown_again": window.title() in texts(window.contentItem()),
             "style": QQuickStyle.name(),
             "focus": next((name for name in names if child(name).property("activeFocus")), ""),
+            "keyboard": keyboard_place(window),
             "search": child("searchField").property("text"),
             "entries": [entry["id"] for entry in entries],
             "current": child("entryList").property("currentIndex"),
