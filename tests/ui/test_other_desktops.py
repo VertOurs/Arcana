@@ -324,6 +324,11 @@ def test_arcana_on_another_desktop(
     def shows(entries: list[str], state: dict[str, Any]) -> bool:
         return bool(state["entries"] == entries)
 
+    def hidden(state: dict[str, Any]) -> list[tuple[str, str, str]]:
+        """The entries whose icon cannot be seen: no part of it stands out from the line."""
+        icons = [(line["texts"][0], *icon) for line in state["tools"] for icon in line["icon_drawn"]]
+        return [(name, color, behind) for name, color, behind in icons if contrast(color, behind) < 2]
+
     # The six categories, with real keys. Every text and every symbolic icon can be read.
     desktops = session.environment["XDG_CURRENT_DESKTOP"].split(":")
     session.press("Tab")
@@ -341,6 +346,7 @@ def test_arcana_on_another_desktop(
             assert line["cut"] == []
             for text, (color, behind) in zip(line["texts"], line["drawn"], strict=True):
                 assert contrast(color, behind) >= READABLE, (text, color, behind)
+        assert hidden(state) == []
         icons = [icon for line in state["categories"] for icon in line["icon_drawn"]]
         icons += [icon for line in state["tools"] for icon in line["button_drawn"]]
         for color, behind in icons + state["search_icons_drawn"]:
@@ -356,6 +362,9 @@ def test_arcana_on_another_desktop(
             f"dark: {mode}",
             partial(is_dark, mode),
         )
+
+    # Not looked at in the other mode: three icons keep the colour of the start (ADR 0010).
+    session.wait_until("the icons", lambda: hidden(arcana.press("measure")) == [])
 
     # "Date and time", from the search.
     session.press("Escape")

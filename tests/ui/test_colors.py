@@ -8,7 +8,7 @@ from typing import cast
 
 import pytest
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 
 from arcana.ui.colors import SCHEME_PROPERTY, arguments, follow_dark_mode, palette
@@ -54,8 +54,8 @@ class Application(QObject):
     def __init__(self, scheme: Qt.ColorScheme) -> None:
         super().__init__()
         self.hints = Hints(scheme)
-        # Each palette, with the scheme that Kirigami finds when it comes.
-        self.changes: list[tuple[str, str]] = []
+        # Each palette, with the scheme and the icons that Kirigami finds when it comes.
+        self.changes: list[tuple[str, str, str]] = []
 
     def styleHints(self) -> Hints:
         return self.hints
@@ -63,7 +63,7 @@ class Application(QObject):
     def setPalette(self, colors: QPalette) -> None:
         own = colors.isBrushSet(QPalette.ColorGroup.Active, QPalette.ColorRole.Window)
         name = colors.color(QPalette.ColorRole.Window).name() if own else ""
-        self.changes.append((self.property(SCHEME_PROPERTY) or "", name))
+        self.changes.append((self.property(SCHEME_PROPERTY) or "", name, QIcon.fallbackThemeName()))
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ def follow(app: Application, home: Path, desktop: str = "GNOME") -> None:
 def test_follows_the_mode_of_the_desktop(scheme: Path, tmp_path: Path) -> None:
     app = Application(DARK)
     follow(app, tmp_path)
-    dark, light = (str(scheme), "#010203"), ("", "")
+    dark, light = (str(scheme), "#010203", "breeze-dark"), ("", "", "breeze")
     assert app.changes == [dark]
     for mode in (DARK, LIGHT, LIGHT, DARK):
         app.hints.colorSchemeChanged.emit(mode)

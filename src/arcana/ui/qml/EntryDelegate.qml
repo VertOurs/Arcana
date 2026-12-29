@@ -109,6 +109,7 @@ QQC2.ItemDelegate {
             visible: delegate.hasChoice
             text: qsTr("Choose another tool")
             symbol: "view-more-symbolic"
+            symbolSize: Kirigami.Units.iconSizes.smallMedium
             // The keyboard has the Menu key on the line: Tab still goes from one list to the other.
             focusPolicy: Qt.NoFocus
             onClicked: delegate.openMenu()

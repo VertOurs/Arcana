@@ -11,6 +11,7 @@ QQC2.ToolButton {
 
     // The name of the icon in the theme.
     required property string symbol
+    property real symbolSize: Kirigami.Units.iconSizes.small
 
     display: QQC2.AbstractButton.IconOnly
     // Not displayed: for the screen reader and the bubble.
@@ -27,14 +28,14 @@ QQC2.ToolButton {
     }
 
     contentItem: Item {
-        implicitWidth: Kirigami.Units.iconSizes.small
-        implicitHeight: Kirigami.Units.iconSizes.small
+        implicitWidth: button.symbolSize
+        implicitHeight: button.symbolSize
 
         // A mask, as in CategoryDelegate.qml.
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: Kirigami.Units.iconSizes.small
-            height: Kirigami.Units.iconSizes.small
+            width: button.symbolSize
+            height: button.symbolSize
             source: button.symbol
             isMask: true
             color: Kirigami.Theme.textColor

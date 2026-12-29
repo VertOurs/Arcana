@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths, Qt
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 
 from arcana.core.colors import Parts, color, has_colors, read_parts, user_file
@@ -23,6 +23,11 @@ PLASMA = "KDE"
 DARK_SCHEME = "color-schemes/BreezeDark.colors"
 # What KDE reads to use another colour scheme for one application.
 SCHEME_PROPERTY = "KDE_COLOR_SCHEME_PATH"
+# Kirigami takes some icons in Breeze outside Plasma, and three of the catalog are in one colour there:
+# dark ones cannot be seen on a dark window. Kirigami reads this name once: after a change of mode, these
+# three keep their first colour until Arcana starts again. Both themes are in breeze-icons, which
+# Kirigami brings.
+LIGHT_ICONS, DARK_ICONS = "breeze", "breeze-dark"
 
 Role = QPalette.ColorRole
 # Where each colour of Qt is in a colour scheme of KDE. The title bar and the border of the window
@@ -84,6 +89,7 @@ def follow_dark_mode(app: QApplication, environment: Mapping[str, str]) -> None:
             return
         # Kirigami reads the property again when the palette changes: in this order.
         app.setProperty(SCHEME_PROPERTY, file or None)
+        QIcon.setFallbackThemeName(DARK_ICONS if file else LIGHT_ICONS)
         app.setPalette(palette(read_parts(Path(file))) if file else QPalette())
 
     hints = app.styleHints()
