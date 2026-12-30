@@ -5,7 +5,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 ## Rules
 
 - A retired tool keeps its entry in Arcana: the entry opens the matching setting of the current desktop, or the replacement below.
-- Desktop-neutral tools first (for example BleachBit for cleaning). One tool per desktop only when no neutral one exists, or when VertOurs decides it (disks, 2026-12-25).
+- The first tool of an entry is the one of the desktop when it does the job, otherwise the one of Mageia, otherwise a neutral one (Claude, 2026-12-30, to confirm by VertOurs; ADR 0012). The others stay a choice of the user. The disks were decided one by one (VertOurs, 2026-12-25).
 - Tools that do not work are removed clearly rather than kept.
 
 ## Replaced
@@ -21,7 +21,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 | drakauth | SSSD and realmd. No entry: realmd is not in Mageia 10 |
 | drakedm, drakautologin | SDDM as the only login screen for every desktop; automatic login through the desktop's settings. The entry "Login screen" exists on Plasma only: no tool sets SDDM elsewhere |
 | drakguard | Timekpr-nExT (time limits) and a family DNS (web filtering). No entry: Timekpr-nExT is not in Mageia 10 |
-| drakxservices | SystemdGenie |
+| drakxservices | Kept since 0.10.0: it is on every Mageia, and in the language of the user. SystemdGenie, which replaced it until 0.9.0, stays a choice: more complete, but its menus are in English (60 of its 62 texts of QML are in no translation file of version 0.100.0) |
 | drakfont | The desktop's font manager, otherwise GNOME Fonts (VertOurs, 2026-12-25: Font Manager is not in Mageia 10); option to get the Windows fonts (from a Windows partition, or by downloading the Microsoft core fonts) |
 | logdrake | KSystemLog on Plasma, GNOME Logs elsewhere |
 | Printers | The desktop's page on Plasma and GNOME, system-config-printer elsewhere (VertOurs, 2026-12-25). No web interface |
@@ -53,6 +53,8 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 - msecgui, in an advanced section. Not in the catalog of version 1: it refuses an ordinary user ("For later" below).
 - drakfirewall and drakinvictus (Shorewall), decided on 2026-12-15: in version 1, the firewall entry opens the tool of the firewall that Mageia ships. Arcana never switches firewalls.
   - Done in M2: while firewalld runs, the entry opens manafirewall (Mageia's tool for firewalld, 0.99.2 in Mageia 10 core), otherwise firewall-config when only this one is installed. Reason: drakfirewall sets Shorewall, so it would change nothing for a firewall that firewalld runs.
+- drakxservices, for the services of the system, since 0.10.0 (see "Replaced").
+- drakrpm-update ("Mageia Update"), for the entry "Updates", when Emporium is not there (0.10.0).
 - harddrake2 and drakboot, as they are in version 1 (rewrite planned later, see below).
 - Kept only on desktops without a matching setting: drakproxy, userdrake (for example on Xfce), drakclock, localedrake.
 - Any other Mageia-specific tool without an equivalent.
@@ -62,8 +64,8 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 - Gear Lever (AppImage management). No entry: it is not in Mageia 10.
 - A "Maintenance" category (VertOurs, 2026-12-15):
   - Timeshift (see "Replaced").
-  - BleachBit, for cleaning (source package bleachbit 5.0.2 in Mageia 10 core).
-  - remove-old-kernels, for old kernels (Mageia's tool, source package 1.0.6 in core). It is a command-line tool with a menu entry. In the 1.0.6 source, read on 2026-12-23, that entry opens a terminal and asks for authentication through pkexec. Seen in a container on 2026-12-25: `gio launch` on its desktop file opens Konsole with it (see "Chosen in M2").
+  - The disk usage tool of the desktop, for "Free up space", since 0.10.0: Filelight on Plasma, the one of MATE on MATE, Disk Usage Analyzer (`baobab`) elsewhere. They show what takes up room, and the user deletes. BleachBit (source package bleachbit 5.0.2 in Mageia 10 core), the first tool until 0.9.0, stays a choice: a tool for experienced users, which deletes for good.
+  - remove-old-kernels had an entry, "Old kernels", until 0.9.0. Gone (VertOurs, 2026-12-29): it is a command for the terminal. dnf keeps three versions of a package of the same name, but Mageia writes the version of a kernel in the name of its package: no old kernel leaves by itself. A page of the kernels is an idea for after version 1 (`ROADMAP.md`).
 - Night light (VertOurs, 2026-12-25): the entry opens the setting of the desktop on Plasma, GNOME and Cinnamon. Xfce, MATE and LXQt have none: the entry is not shown there.
 
 ## Not decided
@@ -76,13 +78,23 @@ Decided on 2026-12-15: the entry that installs and removes software launches Emp
 
 Proposed:
 
-- If Emporium is not installed, the entry launches rpmdrake. Emporium is not in the Mageia repositories, so the entry does not offer to install it.
+- If Emporium is not installed, the entry launches rpmdrake. Emporium is not in the Mageia repositories, so the entry does not offer to install it. It is recommended by the package of Arcana, and never required (VertOurs, 2026-12-30).
+- Updates have their own entry since 0.10.0 (VertOurs, 2026-12-29): the page of the updates of Emporium (`emporium --mode update`), otherwise Mageia Update (`drakrpm-update`).
 - Media setup: the page "Sources" of Emporium (`emporium --mode sources`), otherwise drakrpm-editmedia when Emporium is not installed (VertOurs, 2026-12-25). The option was checked in Emporium 1.0.0. When Emporium is already open, its window should come forward and change page (read in its `discover/main.cpp`): to verify in the virtual machine.
 - Update notifications stay mgaapplet.
 
+### Two lists of sources
+
+Read and seen on 2026-12-30, in containers. Mageia has two lists of sources, and a change of one does not change the other:
+
+- `drakrpm-editmedia`, which "Software sources" opens without Emporium, sets the sources of urpmi (`/etc/urpmi/urpmi.cfg`). rpmdrake and Mageia Update use them.
+- dnf has its own (`/etc/yum.repos.d`). dnfdragora uses them, so the button "Install" too. dnfdragora has a window of its own to switch them on and off: its menu, "Repository Management" (read in its code, `ui.py` and `dialogs.py`, 2.99.7).
+
+A system installed from an ISO without the network may have only the sources of that ISO in the first list (seen in the virtual machine on 2026-12-30). Mageia Update then asks to add a mirror.
+
 ## Disks and scanners
 
-Decided on 2026-12-12; the disks were decided again on 2026-12-25: KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere. On Plasma, when only GParted is installed, it is the one that opens. task-plasma does not install KDE Partition Manager, so the entry may say "Not installed" on a new Plasma: this is expected. Availability and maintainers checked in the Mageia 10 repositories; what the old tools do in addition is **to verify** in a virtual machine.
+Decided on 2026-12-12; the disks were decided again on 2026-12-25: KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere. On Plasma, when only GParted is installed, it is the one that opens. task-plasma does not install KDE Partition Manager: the package of Arcana recommends it on Plasma since 0.10.0. Availability and maintainers checked in the Mageia 10 repositories; what the old tools do in addition is **to verify** in a virtual machine.
 
 | Tool | Source package | Mageia 10 maintainer |
 |---|---|---|
@@ -181,17 +193,22 @@ Read on 2026-12-24 in the packages of the official Mageia 10 repositories (core/
 | | `gnome-control-center network` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
 | | `nm-connection-editor` elsewhere | networkmanager-applet 1.36.0 | asked by the tool when needed |
 | Firewall | `drakfirewall` | drakx-net-text 2.65 | at start |
-| Date and time | `systemsettings kcm_clock` on Plasma | plasma-desktop 6.5.5 (module) | when applying |
+| Date and time | `systemsettings kcm_clock` on Plasma | plasma-desktop 6.5.5 (module), and qtlocation6 6.10.0 for the time zone (2026-12-30) | when applying |
 | | `gnome-control-center system datetime` on GNOME | gnome-control-center 49.3 | asked by the tool when needed |
 | | `drakclock` elsewhere | drakxtools 18.87 | **never** for the user of the active session |
-| System services | `systemdgenie` | systemdgenie 0.100.0 | when acting on a service |
+| Updates | `emporium --mode update`, otherwise `drakrpm-update` | none; rpmdrake 6.36 (2026-12-30) | drakrpm-update: at start, the one of the user |
+| System services | `drakxservices` | drakxtools-curses 18.87 (2026-12-30) | at start |
+| | `systemdgenie`, a choice | systemdgenie 0.100.0 | when acting on a service |
 | Computer startup | `drakboot` | drakxtools-curses 18.87 | at start |
 | Hardware | `drakhardware` | drakxtools 18.87 | at start |
 | Disks and partitions | `partitionmanager` on Plasma | partitionmanager 25.12.1 (2026-12-25) | asked by the tool, through polkit |
 | | `gnome-disks` on GNOME | gnome-disk-utility 46.1 (2026-12-25) | asked by the tool when needed |
 | | `gparted` elsewhere | gparted 1.7.0 | at start |
 | System backups | `timeshift-launcher` | timeshift 25.12.2 | at start |
-| Free up space | `bleachbit` | bleachbit 5.0.2 | **never**: it cleans the files of the user only |
+| Free up space | `filelight` on Plasma | filelight 25.12.1 (2026-12-30) | **never** |
+| | `mate-disk-usage-analyzer` on MATE | mate-disk-usage-analyzer 1.28.0 (2026-12-30) | **never** |
+| | `baobab` elsewhere | baobab 49.1 (2026-12-30) | **never** |
+| | `bleachbit`, a choice | bleachbit 5.0.2 | **never**: it cleans the files of the user only |
 
 Facts to keep in mind:
 
@@ -201,7 +218,22 @@ Facts to keep in mind:
 - The polkit rule of `drakclock` says `yes` for the active session: no password. The other drak* tools above ask for the password of the administrator and keep it for a few minutes (`auth_admin_keep`).
 - BleachBit has a polkit rule, used only when it is started with `pkexec bleachbit`. Arcana never does it: it cleans the files of the user only, never the system (VertOurs, 2026-12-25).
 - The firewall does not open for an ordinary user on Mageia 10, whatever starts it (seen in the virtual machine and proven in a container, 2026-12-25). In drakx-net-text 2.65, `org.mageia.drakfirewall6.policy` uses again the action name `org.mageia.drakfirewall.pkexec.run` of `org.mageia.drakfirewall.policy`. polkitd keeps one of the two, the one of `/usr/libexec/drakfirewall6`; pkexec then uses the generic action for `/usr/libexec/drakfirewall` and removes `DISPLAY`: no window after the password. To check: `pkaction --verbose --action-id org.mageia.drakfirewall.pkexec.run`. Arcana does not work around it. VertOurs reported it to Mageia on 2026-12-28.
+- The page "Date and time" of Plasma needs the QML module QtLocation (`qtlocation6`) for its tab of the time zone. Without it the tab is empty, and Plasma does not ask for the package (seen in a container, 2026-12-29 and 30). Arcana recommends it, and opens drakclock when it is missing.
+- `drakrpm-update` gives the status 255 when the user refuses or closes its first question, and 0 when its list is closed or when nothing is to update (seen in containers, 2026-12-30; ADR 0009, "Launch").
 - `gnome-control-center` refuses to run outside GNOME and Unity (message read in the program). It is the last alternative of its entries.
+
+### Passwords
+
+Which tools ask for a password when they open: field `asks_password` of the catalog, and the padlock of the window (ADR 0012). Read on 2026-12-30 in the rules of polkit of the packages of Mageia 10 (`/usr/share/polkit-1/actions`), and compared with what the virtual machine asked for.
+
+| When it opens | Tools |
+|---|---|
+| The password of the administrator, kept for a few minutes (`auth_admin_keep`) | drakrpm, drakrpm-editmedia, drakfirewall, drakinvictus, drakproxy, drakxservices, drakboot, drakuser, HardDrake (`drakhardware`), KDE Partition Manager |
+| The password of the administrator, each time (`auth_admin`) | GParted, Timeshift |
+| The password of the user, kept (`auth_self_keep`) | Mageia Update (`drakrpm-update`) |
+| None, although it runs as root (`yes` for the active session) | drakclock, draknetcenter |
+| None | draklocale, SystemdGenie, KSystemLog, BleachBit, the disk usage tools, the settings of the desktops. Some ask later, when a change is applied |
+| Not checked, so without a padlock | ManaFirewall, firewall-config |
 
 ### Desktop names
 
@@ -246,8 +278,6 @@ Read on 2026-12-25 in the file lists of the official repositories (core/release 
 | Network folders | `dolphin remote:/`; `nautilus network:///`; `thunar network:///`; `caja network:///`; `pcmanfm-qt network:///`; `nemo network:///` | the package of each file manager | x (5) |
 | System logs | `ksystemlog` on Plasma | ksystemlog 25.12.1 | x |
 | | `gnome-logs` elsewhere | gnome-logs 49.0 | x |
-| Old kernels | `gio launch` on the desktop file of remove-old-kernels | remove-old-kernels 1.0.6 | x (Konsole) |
-| | `qterminal -e /usr/sbin/remove-old-kernels-pkexec` on LXQt | remove-old-kernels | the window came; it did not close by itself |
 | Firewall | `manafirewall`, otherwise `firewall-config`, while firewalld runs | manafirewall 0.99.2; firewall-config 2.4.0 | not opened |
 | Network connections, Date and time | `cinnamon-settings network`, `cinnamon-settings calendar` on Cinnamon | cinnamon 6.6.7 | x |
 
@@ -277,7 +307,6 @@ Choices accepted by VertOurs on 2026-12-28, with their reason:
 
 - **"Network folders"** opens the file manager of the desktop on its page of the network. Reason: `draksambashare` and the network shares of diskdrake are replaced by the file manager, and a retired tool keeps its entry.
 - **"Desktop effects"** opens the effects of the window manager. Reason: it is what `drak3d` set. GNOME and LXQt have no such setting: no entry there.
-- **"Old kernels"** goes through `gio launch`, which opens the desktop file of the tool in the terminal that it finds. gio comes with glib2.0-common, which every desktop has. It does not know QTerminal: LXQt has its own command. When it finds no terminal, it stops with an error, and Arcana shows it.
 - **"Firewall"** with firewalld: see "Kept".
 - **"Backup firewall"** is the everyday name of drakinvictus (high availability of the firewall).
 - **A sixth category**, "Screen, keyboard and mouse": the current control center has no page for them on Plasma, and the category "Hardware and disks" would have nine entries.

@@ -3,10 +3,11 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-30)
 
-- Current work: version 0.9.0, the new window: cards, a list, drawings made for Arcana, a general menu (ADR 0011). Branch `feature/new-window`, one pull request. Stop point.
-- The freeze is open for two versions before 1.0.0 (VertOurs, 2026-12-29): this window (0.9.0), then the tools (0.10.0). After them, only fixes.
-- Next action (VertOurs): play the acceptance test on that branch, a full run (`bash scripts/acceptance/vm-acceptance.sh --branch feature/new-window`), then review and merge its pull request.
-- Blockers: none. Decision that waits: more time for the CI (`docs/internal/PROPOSALS.md`, 7).
+- Current work: version 0.10.0, the tools: the usual ones come with the package, a window chooses them, an installed tool opens by itself, a padlock (ADR 0012). Branch `milestone/0.10.0-tools`, one pull request to `main`, made from the branch of 0.9.0. Stop point.
+- Version 0.9.0, the new window (branch `feature/new-window`), passed a full run of the acceptance test on 2026-12-30: thirteen scenarios of thirteen. Its pull request waits for the merge.
+- After 0.10.0, only fixes.
+- Next action (VertOurs): merge the pull request of 0.9.0, then play the acceptance test on this branch, a full run (`bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.0-tools`), and answer "Decisions waiting for VertOurs" (`docs/internal/STATE.md`).
+- Blockers: none. Since 2026-12-30, 18:42 (Paris), the CI of GitHub gives no machine: `scripts/checks/mageia.sh` with Docker replaces it.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.
@@ -84,8 +85,8 @@ In this order. Each step belongs to VertOurs, except the fixes.
 4. The freeze: only fixes from here. Opened by VertOurs on 2026-12-29 for two versions, 0.9.0 and 0.10.0 (steps 7 and 8). It begins again after them.
 5. Done on 2026-12-29: the audit. The acceptance of VertOurs stays to do.
 6. Done on 2026-12-30: the fixes, version 0.8.1, and one full run of the acceptance test on them, thirteen scenarios of thirteen (`scripts/acceptance/README.md`, "After the eighth run").
-7. Version 0.9.0, the new window (branch `feature/new-window`, ADR 0011), then one full run of the acceptance test.
-8. Version 0.10.0, the tools: a window to choose them ("Choose the tools"), opened from the general menu, and an entry for the updates.
+7. Version 0.9.0, the new window (branch `feature/new-window`, ADR 0011). One full run of the acceptance test, done on 2026-12-30, thirteen scenarios of thirteen (`scripts/acceptance/README.md`, "After the ninth run"). The merge stays to do.
+8. Version 0.10.0, the tools (branch `milestone/0.10.0-tools`, ADR 0012): a window to choose them, the usual ones brought by the package, an entry for the updates. Then the acceptance test, also from a new Mageia that has nothing but the RPM of Arcana, and the screenshots taken again.
 9. The freeze again, and the acceptance of VertOurs.
 10. Version 1.0.0, in a pull request of its own; a session runs `scripts/rpm-lifecycle.sh` before the tag; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
 
@@ -100,6 +101,10 @@ VertOurs's ideas of 2026-12-18, unless a line gives another date.
 - Esperanto, complete until pull request 5, then left out of version 1 (VertOurs, 2026-12-28). `git log -- po/eo.po` finds the file; the new texts will need a translation.
 - A home page with the state of the system (VertOurs, 2026-12-28; not decided, not studied).
 - A Timeshift snapshot before an update or a change of driver (VertOurs, 2026-12-28; not decided, not studied).
-- A page of the kernels, above remove-old-kernels (VertOurs, 2026-12-28; not decided, not studied).
+- A page of the kernels, above remove-old-kernels, whose entry left Arcana in 0.10.0 (VertOurs, 2026-12-28; not decided, not studied).
 - A failure report, with the logs and the hardware (VertOurs, 2026-12-28; not decided, not studied).
 - A repair of the startup in the recovery image of GRUB (VertOurs, 2026-12-28; not decided, not studied).
+- One password for all the tools: a small program of Arcana that runs as root, with a security review of its own (VertOurs, 2026-12-29; not studied).
+- A tool for the hardware that is easier to read than HardDrake (VertOurs, 2026-12-29; not studied).
+- A simple cleaner, between the disk usage tools and BleachBit (VertOurs, 2026-12-29; not studied).
+- How often the system looks for updates, once Emporium has this setting (VertOurs, 2026-12-29; not studied).

@@ -43,13 +43,13 @@ Public files that point to an internal one, to change in the same pull request i
 - [ ] **Licence texts.** `LICENSE` is the GPL, version 2. `LICENSES/BSD-3-Clause.txt` is there for the two scripts that come from Emporium, by the same author. The text of CC0-1.0 is not in the repository: one file uses it, and names it. To add as `LICENSES/CC0-1.0.txt` if the owner wants every licence in the tree (the REUSE convention): a decision of the owner, nothing asks for it today.
 - [ ] **Code from outside.** One reuse, declared in its pull request and in the headers of the files: `scripts/acceptance/vm-acceptance.sh` and `vm-acceptance-guest.sh`, from Emporium, commit cb6c3e1, BSD-3-Clause. Nothing else: no translation was taken from drakconf (`docs/SPEC.md`).
 - [ ] **Drawings.** `src/arcana/ui/images/` and `packaging/io.github.vertours.Arcana.svg`: made for Arcana, GPL-2.0-or-later, with their SPDX header (`scripts/checks/check_spdx.py`). Nothing comes from another project.
-- [ ] **Dependencies.** `docs/DEPENDENCIES.md`, "Licences": read in the sources on 2026-12-24, all compatible. PySide6 and Qt are LGPL-3.0 or GPL-2.0: Arcana uses them, it does not copy them. dnfdragora (GPL-3.0-or-later) and breeze-common are separate packages that the RPM only recommends.
+- [ ] **Dependencies.** `docs/DEPENDENCIES.md`, "Licences": read in the sources on 2026-12-24, all compatible. PySide6 and Qt are LGPL-3.0 or GPL-2.0: Arcana uses them, it does not copy them. dnfdragora (GPL-3.0-or-later) and breeze-common are separate packages that the RPM only recommends, and so are the tools of each desktop ("The tools", in the same file).
 - [ ] **Screenshots.** They show icons and fonts of Mageia 10 packages, as any picture of a desktop does: Breeze (RPM tag: LGPLv3), Adwaita (GPLv2+), elementary-xfce (GPLv2 and LGPLv2+), the fonts Noto Sans and Adwaita Sans (OFL). These are the tags of the packages, read on 2026-12-29, not the sources: to verify if the owner wants more than that. No file of these themes is in the repository.
 - [ ] **GitHub** shows "GPL-2.0" for the repository: it reads the text of `LICENSE`, which cannot say "or later". The README, the spec file and the SPDX headers say GPL-2.0-or-later.
 
 ## 4. The text of the release 1.0.0
 
-For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. Its lines of Plasma, GNOME and Xfce are the ones of the eighth run (2026-12-30, version 0.8.1), the same as in `README.md`: to write again after the run of the last version. The name of the file follows the version.
+For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. Its lines of Plasma, GNOME and Xfce are the ones of the ninth run (2026-12-30, version 0.9.0), the same as in `README.md`: to write again after the run of the last version. The name of the file follows the version.
 
 ```markdown
 Arcana is an unofficial control center for Mageia 10: one native window that finds and opens the settings of the system. It is not made, supported or endorsed by the Mageia project: please report its problems here, not to Mageia.
@@ -57,11 +57,11 @@ Arcana is an unofficial control center for Mageia 10: one native window that fin
 ## What it does
 
 - Twenty-eight entries in six categories: software, network, screen, keyboard and mouse, users, language, printers, disks, backups, logs and more.
-- It rewrites no tool. Each entry opens the tool of your desktop when there is one (Plasma, GNOME, Xfce, MATE, LXQt, Cinnamon), a widely used tool elsewhere.
+- It rewrites no tool. Each entry opens the tool of your desktop when there is one (Plasma, GNOME, Xfce, MATE, LXQt, Cinnamon), otherwise the one of Mageia or a widely used one.
 - Search by everyday words: "wifi", "clean", or the old name "diskdrake".
-- A tool that is not installed stays visible, with its Mageia package and a button "Install".
+- The usual tools come with it. One that is not installed stays visible, with a button "Install", and opens by itself once it is there. A padlock shows what asks for a password.
 - Two views, cards or a list, with drawings made for Arcana.
-- When two installed tools can open an entry, you choose the one you prefer.
+- A window to choose the tools, when several can do the same task.
 - Keyboard, screen reader, light and dark. English and French.
 
 ## Install it
@@ -74,9 +74,9 @@ dnf warns that it skipped the OpenPGP checks: the package is not signed, and doe
 
 Start "Arcana" from the menu, or `arcana` in a terminal, as an ordinary user. Arcana refuses to run as root: the tools it opens ask for the administrator password themselves.
 
-With it come Qt 6 for Python, Kirigami, and two recommended packages (dnfdragora, breeze-common): about 35 packages on Plasma, 150 to 165 on a system that only has GNOME or Xfce. The tools themselves do not come with it: Arcana names the package of each missing one.
+With it come Qt 6 for Python, Kirigami, dnfdragora and breeze-common, and the usual tools that a new Mageia does not have, for your desktop: 88 MB of them on Plasma, 12 on GNOME, 41 to 45 elsewhere. To leave out what Arcana can do without: `--setopt=install_weak_deps=False`. A double-click on the file works too, but leaves out the tools of your desktop: the button "Install" of Arcana brings them.
 
-To remove it: `dnf remove arcana`, as root. Your choices stay in `~/.config/arcana`.
+To remove it: `dnf remove arcana`, as root. The tools that came with it go too, dnf shows the list first; `dnf mark user <package>` keeps one. Your choices stay in `~/.config/arcana`.
 
 ## What was tried
 
@@ -89,9 +89,10 @@ To remove it: `dnf remove arcana`, as root. Your choices stay in `~/.config/arca
 ## Known limits
 
 - The firewall of Mageia 10 does not open, from Arcana or from anywhere else, for an ordinary user: a defect of Mageia, already reported to Mageia.
-- With a screen reader, SystemdGenie, the tool of "System services", crashes when its window is closed, and Arcana says so: a defect of Qt or of SystemdGenie.
+- With a screen reader, SystemdGenie, the second tool of "System services", crashes when its window is closed, and Arcana says so: a defect of Qt or of SystemdGenie.
 - In the Wayland sessions of Xfce and LXQt, the tools of Mageia that run as root cannot open a window. Arcana says so, and to use an X11 session.
-- Emporium is not published yet. Until it is, the two entries of the software open rpmdrake and its media manager, and the button "Install" opens dnfdragora.
+- Emporium is not published yet. Arcana works without it: the entries of the software open the tools of Mageia, and the button "Install" opens dnfdragora.
+- "Software sources" then sets the sources of rpmdrake and Mageia Update. dnfdragora has its own list, in its menu "Repository Management".
 - English and French only.
 - Outside Plasma, the dark mode needs the package breeze-common, installed with Arcana by default. On LXQt the window stays light.
 
@@ -102,7 +103,7 @@ Licence: GPL-2.0-or-later. The changes: `CHANGELOG.md`.
 
 1. [x] **The acceptance test in the virtual machine**, on the branch of M4 (`scripts/acceptance/README.md`, "After the sixth run"): done on 2026-12-29 for the scenarios of Plasma. `gnome` and `xfce` were not played: step 3.
 2. [x] **Merge the stack**: the pull requests of M3c, M3d and M4. Done on 2026-12-29.
-3. [x] **`gnome` and `xfce` in the virtual machine**: the seventh run (2026-12-29, 0.8.0), then the eighth (2026-12-30, 0.8.1), a full run, thirteen scenarios of thirteen.
+3. [x] **`gnome` and `xfce` in the virtual machine**: the seventh run (2026-12-29, 0.8.0), then the eighth and the ninth (2026-12-30, 0.8.1 and 0.9.0), full runs, thirteen scenarios of thirteen.
 4. [ ] **Freeze**: opened by the owner on 2026-12-29 for 0.9.0 (the window) and 0.10.0 (the tools), each with a full run of the acceptance test before its merge. After them, only fixes.
 5. [ ] **The acceptance of the owner** ("Review" in `docs/internal/STATE.md`) **and the audit.**
 6. [ ] **The fixes**, each in its pull request.

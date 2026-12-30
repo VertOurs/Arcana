@@ -6,6 +6,36 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-30
+
+The tools: the usual ones come with Arcana, and a window chooses them.
+
+### Added
+
+- A window, "Choose the tools...", in the general menu: for each task, the tools that can do it, the one that opens now, the default one, and the ones that are not installed, with a button to install them. A few words say what each one is good for, and a warning what to know before a change, when it matters. A button goes back to the default choices. A right click on an entry, the Menu key or Shift+F10 opens it on that entry.
+- The usual tools come with the package: dnf installs, for your desktop, what a new Mageia does not have (backups, disks, disk space, logs, fonts, printers). They are recommended, not required: `--setopt=install_weak_deps=False` leaves them out.
+- A tool installed with the button "Install" opens by itself once it is there. No second click on the entry.
+- An entry "Updates", apart from "Install and remove software". It opens Emporium on its updates, or Mageia Update.
+- A padlock shows what asks for a password, on the entries and in the window of the tools. A screen reader says it.
+
+### Changed
+
+- "System services" opens the tool of Mageia, drakxservices, in your language. SystemdGenie, more complete but in English, stays a choice.
+- "Free up space" shows first what takes up room, with the tool of your desktop. BleachBit, for experienced users, stays a choice.
+- The message of a missing tool says what comes next: which program the button opens, and that the tool then opens by itself.
+
+### Removed
+
+- The entry "Old kernels": it opened a terminal.
+- The menu of the other tools on each entry: the new window replaces it.
+
+### Fixed
+
+- "Date and time" on Plasma: the tab of the time zone was empty on a new Mageia, because a package was missing (`qtlocation6`). It comes with Arcana now; without it, the clock of Mageia opens.
+- "Printers" on Plasma said that the print services were not available: they come with Arcana now.
+- Closing Mageia Update at its first question is not an error.
+- In the list, the label of a missing tool stays on one line when there is room for it.
+
 ## [0.9.0] - 2026-12-30
 
 A new window. The tools, their names and the search do not change.

@@ -26,16 +26,19 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 2. `core/selection.py` chooses the tool: the one that the user prefers when it is offered (next section), otherwise the one of the current desktop if it is installed, otherwise the first installed one of the entry. Installed means: the command is in the `PATH`, outside the home of the user (`core/commands.py`), and the files that the tool needs exist (field `needs`, for example the module of a page of System Settings). The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools, with one exception: `ui/colors.py` knows Plasma, which gives its colours to Kirigami itself (ADR 0010). An entry that has no tool for the current desktop is not shown (ADR 0009).
 3. Before a tool of Mageia that runs as root, Arcana looks whether the session lets its window open (`core/privileges.py`, field `root_window`, ADR 0009, "Launch").
 4. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
-5. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification; the rules are in ADR 0009.
+5. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification, and so does a tool that the user left at its first question (field `cancel_status`); the rules are in ADR 0009.
 
-When no tool of the entry is installed, the message has a button "Install" if one of the installers of the catalog can bring it. The installer starts like any other tool. The window reads its list again when a tool ends and when it becomes active again.
+When no tool of the entry is installed, the message has a button "Install" if one of the installers of the catalog can bring it. The installer starts like any other tool. `core/awaited.py` remembers what the user asked for, and the timer looks once per second whether it is there: Arcana then opens it, once, and says so (ADR 0009, "Missing tool"). The window reads its list again when a tool ends and when it becomes active again.
 
-## From the menu of an entry to another tool
+A tool with `asks_password` has a padlock (`ui/qml/Padlock.qml`), on its entry and in the window of the tools. Arcana asks for no password itself (ADR 0012).
 
-1. `core/selection.py`, `offered()`: the installed tools that the user may prefer for an entry on this desktop, the default one first. The rule is in ADR 0009, "Another tool". `core/control_center.py` gives them to the window with each entry, only when there are two or more.
-2. On an entry with a choice, the right button of the mouse, the Menu key and Shift+F10 open one menu, which belongs to the window and not to the entry (`ui/qml/Main.qml`): the view destroys its entries each time it is read again.
-3. A line of the menu calls `prefer()` of `ui/backend.py`, then of `core/control_center.py`. `core/settings.py` writes the choice in `settings.json`, in the folder of the settings of the user (`$XDG_CONFIG_HOME/arcana`, or `~/.config/arcana`), and the window reads its list again.
+## From the window of the tools to another tool
+
+1. `core/selection.py`, `listed()`: the tools of an entry on this desktop. The installed ones can be chosen (`offered()`), the ones that a package of Mageia brings can be installed. The rule is in ADR 0009, "Another tool". `core/control_center.py`, `tasks()`, gives the window every entry that has two or more.
+2. `ui/qml/ToolsDialog.qml` is that window: a `TaskDelegate.qml` for each entry, one open at a time, with a `ToolDelegate.qml` for each of its tools. It opens from the general menu, or on an entry with the right button of the mouse, the Menu key and Shift+F10.
+3. A round button calls `prefer()` of `ui/backend.py`, then of `core/control_center.py`. `core/settings.py` writes the choice in `settings.json`, in the folder of the settings of the user (`$XDG_CONFIG_HOME/arcana`, or `~/.config/arcana`), and the two windows read their lists again. `forget_choices()` empties them all.
 4. The file is read once for each list displayed, and once when an entry opens. Missing or damaged, it means no choice. When it cannot be written, `prefer()` gives the window a message with the reason of the system. The view of the entries, cards or list, is in the same file and follows the same rules (`choose_view()`).
+5. The button "Install" of a missing tool is the one of the messages, with one difference: once installed, the tool is chosen and does not open.
 
 ## The two views and the drawings
 
@@ -62,8 +65,8 @@ The window gives the text to `core/control_center.py`, which gives `core/search.
 - A small button with an icon only is a `SymbolicButton.qml`: the style leaves the icons of Adwaita dark on a dark window.
 - A screen reader says nothing by itself of what appears in the window. What appears goes through `say()` of `Main.qml`, which waits when another window is in front. It speaks through the search field: Orca drops the second of two announcements in a row that come from a list.
 - After each action, the keyboard is on something that shows (`focusEntries()` of `Main.qml`).
-- What opens above the window (`GeneralMenu.qml`, `SmallWindow.qml`) gives the keyboard back to the button of the menu when it closes.
-- `objectName` marks the parts that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each entry shows, what is selected and what a screen reader gets, for the band, the message, the menus and the small windows too. Its steps `smallest` and `measure` look for what is cut or overlaps, and give the colours really drawn, for the contrast.
+- What opens above the window (`GeneralMenu.qml`, and the windows made with `BaseDialog.qml`) gives the keyboard back to where it came from when it closes: the button of the menu, or the entry. `BaseDialog.qml` holds what they share: the size, never larger than the window, the title, the buttons at the foot. `SmallWindow.qml` is a `BaseDialog` that a screen reader reads as one text. `ToolsDialog.qml` is one that it reads line by line.
+- `objectName` marks the parts that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each entry shows, what is selected and what a screen reader gets, for the band, the message, the general menu and the windows above it too. Its steps `smallest` and `measure` look for what is cut or overlaps, and give the colours really drawn, for the contrast.
 
 ## Files
 
@@ -102,7 +105,7 @@ The only source is `__version__` in `src/arcana/__init__.py`. `scripts/checks/ch
 
 ## Package
 
-The tools of the catalog are not dependencies of the package: Arcana shows which ones are missing. dnfdragora, which installs them, and breeze-common, for the dark mode outside Plasma, are recommended and not required (`docs/DEPENDENCIES.md`). Emporium is not in the repositories of Mageia, so the package does not name it.
+The package requires none of the tools of the catalog. It recommends (`Recommends`) the ones that Arcana opens first and that a new Mageia does not have, with a condition for each desktop: ADR 0012, and the list in `docs/DEPENDENCIES.md`, "The tools". `tests/core/test_new_system.py` compares the spec file with the catalog. dnfdragora, which installs the others, and breeze-common, for the dark mode outside Plasma, are recommended too. So is Emporium, which is in no repository of Mageia: dnf passes over its name.
 
 `packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint 1.11 gives no error and ten warnings (read again on 2026-12-29 with the RPM 0.8.0; `no-cleaning-of-buildroot` comes twice). The warnings, and why they stay:
 

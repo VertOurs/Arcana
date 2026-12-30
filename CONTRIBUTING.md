@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest. Arcana comes close to version 1.0.0: the new window (0.9.0), then a window to choose the tools (0.10.0), then only fixes. Please open an issue before a large change. What Arcana is, and its known limits: [README.md](README.md).
+Thank you for your interest. Arcana comes close to version 1.0.0: only fixes from now on. Please open an issue before a large change. What Arcana is, and its known limits: [README.md](README.md).
 
 ## Set up
 
@@ -42,18 +42,24 @@ bash scripts/rpm-lifecycle.sh update remove
 The tools are listed in `src/arcana/data/catalog.toml`. The program does not change, only this file and what goes with it:
 
 1. Check the command and the Mageia package that holds it in the official Mageia 10 repositories, never from memory. The command must be in `/usr/bin`: Arcana never opens a command of the home of the user.
-2. Edit the catalog. The fields are explained in [ADR 0009](docs/adr/0009-catalog-schema-and-launch.md). A mistake gives an error with the entry and the field.
+2. Edit the catalog. The fields are explained in [ADR 0009](docs/adr/0009-catalog-schema-and-launch.md). A mistake gives an error with the entry and the field. Think of the ones that Arcana cannot guess:
+   - `asks_password`, when the tool asks for a password as soon as it opens: read the rules of polkit in its package (`/usr/share/polkit-1/actions`), and write what you read in `docs/INVENTORY.md`, "Passwords";
+   - `note`, a few words that help to choose between two tools, only when "Tool of your desktop", "Tool of Mageia" or "Works on every desktop" says too little;
+   - `about_change` on the entry, for what a user must know before another tool is chosen, with `change_is_risky` when the other tool can do harm;
+   - `cancel_status`, when the tool gives an error status to someone who only gave up.
 3. Write what each desktop opens in `tests/core/test_shipped_catalog.py`, table `OPENS`: one row for each entry, in the order of the catalog, `"*"` for the desktops that are not named, `None` for a desktop where the entry is not shown. It is a second look at the order of the tools. In the same file, only when it applies:
    - the table `CHOICES`: on a desktop, the user can choose between two tools of the entry or more;
    - the set of `test_only_these_tools_are_offered_on_every_desktop`: the tool has `elsewhere`;
-   - the set of `test_only_these_tools_go_through_emporium`: the tool has `appstream`. Check first that it is not on Flathub.
-4. For a page of System Settings: add the package of its module to `packaging/ci/mageia-packages.txt`, and the title of the page to `PAGES` in `tests/ui/test_real_tools.py`. That test opens the real page.
-5. Write the check of step 1, with its date, in `docs/INVENTORY.md`.
-6. For a new entry, draw it: `src/arcana/ui/images/entries/<id of the entry>.svg`, 64 x 64, with the SPDX header of the other drawings, readable at 24 pixels, on a dark disc. Your own drawing, never one from another project ([ADR 0011](docs/adr/0011-two-views-and-own-drawings.md)). Meanwhile, a copy of `src/arcana/ui/images/entry.svg` with the name of the entry.
-7. For a new entry, change the number of entries in `README.md`.
-8. Update the translations, as below. The keywords are translated too: write the words that people type, in each language. The name of a tool is translated by the title of its own window, and keeps the name of its desktop when it has one: "Disques (GNOME)".
+   - the set of `test_only_these_tools_go_through_emporium`: the tool has `appstream`. Check first that it is not on Flathub;
+   - the tests that name the tools with `root_window`, `asks_password`, `cancel_status` or `note`, and the entries with `about_change`.
+4. When it is the first tool of an entry on a desktop, and a new Mageia does not have it: add its package to the `Recommends` of `packaging/arcana.spec`, with the condition of the desktop, and to `docs/DEPENDENCIES.md`, "The tools". The first tool is the one that a new user of this desktop expects ([ADR 0012](docs/adr/0012-tools-that-come-with-arcana.md)).
+5. For a page of System Settings: add the package of its module to `packaging/ci/mageia-packages.txt`, and the title of the page to `PAGES` in `tests/ui/test_real_tools.py`. That test opens the real page.
+6. Write the check of step 1, with its date, in `docs/INVENTORY.md`.
+7. For a new entry, draw it: `src/arcana/ui/images/entries/<id of the entry>.svg`, 64 x 64, with the SPDX header of the other drawings, readable at 24 pixels, on a dark disc. Your own drawing, never one from another project ([ADR 0011](docs/adr/0011-two-views-and-own-drawings.md)). Meanwhile, a copy of `src/arcana/ui/images/entry.svg` with the name of the entry.
+8. For a new entry, change the number of entries in `README.md`.
+9. Update the translations, as below. The keywords are translated too: write the words that people type, in each language. The name of a tool is translated by the title of its own window, and keeps the name of its desktop when it has one: "Disques (GNOME)".
 
-`scripts/check.sh` finds what is missing in steps 2, 3, 6 and 8 (for step 6, a missing file, not a poor drawing), and the tests on Mageia 10 what is missing in step 4. Nothing checks steps 1, 5 and 7.
+`scripts/check.sh` finds what is missing in steps 2, 3, 4, 7 and 9 (for step 2, a mistake, not a field that you forgot; for step 7, a missing file, not a poor drawing), and the tests on Mageia 10 what is missing in step 5. Nothing checks steps 1, 6 and 8.
 
 The class of the window of the tool on Plasma goes in `scripts/acceptance/windows.toml` later, after a run of the acceptance test: its report gives it.
 
@@ -100,7 +106,7 @@ To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` i
 
 ## Versions
 
-Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet: the current version is 0.9.0. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
+Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet: the current version is 0.10.0. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
 
 ## Rules
 

@@ -217,7 +217,7 @@ FIREWALLS = ["ManaFirewall", "firewall-config"]
 PLASMA, GNOME, CINNAMON = "Plasma System Settings", "GNOME Settings", "Cinnamon Settings"
 # The entries that have a choice on each desktop when everything is installed and neither
 # NetworkManager nor firewalld runs: the tools offered, the default one first. "*": the same on the
-# desktops that are not named. Every other entry has one tool, so no button.
+# desktops that are not named. Every other entry has one tool.
 CHOICES: dict[str, dict[str, list[str]]] = {
     "install-software": {"*": SOFTWARE},
     "updates": {"*": ["Emporium", "Mageia Update"]},

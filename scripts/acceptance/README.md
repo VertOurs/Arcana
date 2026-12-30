@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"), then a full run on version 0.8.0: the eleven scenarios of Plasma were played, `gnome` and `xfce` were not ("After the sixth run"). The same day, `gnome` and `xfce` alone ("After the seventh run"). On 2026-12-30, a full run on version 0.8.1, the thirteen scenarios ("After the eighth run"). Version 0.9.0, with its new window: not run on a VM yet. What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"), then a full run on version 0.8.0: the eleven scenarios of Plasma were played, `gnome` and `xfce` were not ("After the sixth run"). The same day, `gnome` and `xfce` alone ("After the seventh run"). On 2026-12-30, a full run on version 0.8.1, the thirteen scenarios ("After the eighth run"). The same day, a full run on version 0.9.0, with its new window ("After the ninth run"). Version 0.10.0, with its tools: not run on a VM yet. What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -10,21 +10,21 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 
 | Point of the report | Scenarios | What it proves |
 |---|---|---|
-| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` | The menu entry starts the installed RPM, and the window opens. In each category, the background is light or dark as asked, and every text can be read: measured on the picture of the window, in the cards and in the list. The general menu and "About Arcana" open. A person looks at the drawings and the icons |
-| 2. Each tool: open, recognise its window, close, no message | `tools` | Each entry of the catalog opens its real tool on Plasma: the expected window comes, closes with the status 0, and Arcana says nothing. The firewall is the known exception |
+| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` | The menu entry starts the installed RPM, and the window opens. In each category, the background is light or dark as asked, and every text can be read: measured on the picture of the window, in the cards and in the list. The general menu, the window "Choose the tools" and "About Arcana" open. A person looks at the drawings and the icons |
+| 2. Each tool: open, recognise its window, close, no message | `tools` | Each entry of the catalog opens its real tool on Plasma: the expected window comes, closes with the status 0, and Arcana says nothing. The padlock is compared with the passwords really asked for. The firewall is the known exception |
 | 3. Password window closed: HardDrake, then KDE Partition Manager | `cancelled` | Closing the real password window of Plasma leaves a short reminder, never an error message |
 | 4. Real keyboard: search, Enter, close, arrows | `keyboard` | The keys of a real keyboard, not those of a test: the cursor is in the search field, Enter opens the first result, the arrows go from one list to the other, Alt+F4 closes |
 | 5. Arcana closed while HardDrake is open | `left-open` | Arcana closes at once, and the tool that it opened stays |
-| 6. Software sources: Emporium closed, open, removed | `software` | Emporium shows its page of the sources, closed or already open. Then, without Emporium, the two entries open rpmdrake and drakrpm-editmedia: what everybody has as long as Emporium is not published |
+| 6. Software sources: Emporium closed, open, removed | `software` | Emporium shows its page of the sources, closed or already open. "Updates" opens its page of the updates. Then, without Emporium, the three entries open rpmdrake, Mageia Update and drakrpm-editmedia: what everybody has as long as Emporium is not published |
 | 7. Missing tools | `missing-tools` | Without any tool, each entry says "Not installed", and opening one names the package to install |
-| 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` | The button opens the page of the application in the real Emporium, then the real dnfdragora. Cancelled: nothing is installed, and Arcana says nothing. Accepted: the package comes, and the entry is up to date |
-| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` | The menu of an entry changes the tool that opens, the choice is still there after Arcana is closed, and "Back to the default choice" undoes it. Shift+F10 and the Menu key open the menu |
-| 10. Screen reader: what Orca says of a search, a menu and a missing tool | `screen-reader` | The real Orca says, in French, the number of results, the entry and the key of its menu, each line of the menu, and the message of a missing tool |
+| 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` | The button opens the page of the application in the real Emporium, then the real dnfdragora. Cancelled: nothing is installed, nothing opens, and Arcana says nothing. Accepted: the package comes, and the tool opens by itself |
+| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` | The window "Choose the tools" changes the tool that opens, the choice is still there after Arcana is closed, and choosing the default tool undoes it. The right button of the mouse, Shift+F10 and the Menu key open the window on the entry |
+| 10. Screen reader: what Orca says of a search, the tools of an entry and a missing tool | `screen-reader` | The real Orca says, in French, the number of results, the entry and the key of its tools, the tools in the window "Choose the tools", and the message of a missing tool |
 | 11. GNOME and Xfce: each category, the tool for the date, the dark mode | `gnome`, `xfce` | The same RPM in a real session of GNOME (Wayland) and of Xfce (X11), opened by sddm: the window, each category, the tool for the date. The colours are measured, in light and in dark, in an account that never opened Plasma and in one where Plasma left its colours |
 
 Before the scenarios, the step `install` proves that the RPM builds from the commit, that dnf installs it on a real system with its optional packages, that `rpm -V` finds no difference, and that the French translation is there.
 
-What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs BleachBit with dnfdragora, and the next restore of the snapshot forgets it. `screen-reader` turns on the setting "a screen reader is on" of the session, and puts it back at the end, with the one that it turns on ("the programs describe their windows"), even after a failure. `gnome` and `xfce` install a desktop and open its session in the place of Plasma: the next restore forgets them too. `snapshot restore` drops the current state of the VM: keep nothing in it.
+What it never does: touch a running VM; take, delete or edit a snapshot; change the settings of the VM; show or write the password; open a browser; apply a change in a tool, with one exception: `install-button` installs the disk usage tool of Plasma (Filelight) with dnfdragora, and the next restore of the snapshot forgets it. `screen-reader` turns on the setting "a screen reader is on" of the session, and puts it back at the end, with the one that it turns on ("the programs describe their windows"), even after a failure. `gnome` and `xfce` install a desktop and open its session in the place of Plasma: the next restore forgets them too. `snapshot restore` drops the current state of the VM: keep nothing in it.
 
 ## Before the first run
 
@@ -72,13 +72,13 @@ Without the name of a scenario, the thirteen scenarios are played, in this order
 `start-light`, `start-dark`, `cancelled`, `keyboard`, `other-tool`, `tools`, `left-open`, `missing-tools`, `install-button`, `software`, `screen-reader`, `gnome`, `xfce`.
 
 - `cancelled` comes before any password is typed: polkit keeps a password for a few minutes, and its window would not come.
-- `software` comes late. At its end it removes Emporium, then opens "Install and remove software" and "Software sources" again: they must open rpmdrake and drakrpm-editmedia. `install-button` needs Emporium: it comes before.
+- `software` comes late. At its end it removes Emporium, then opens "Install and remove software", "Updates" and "Software sources" again: they must open rpmdrake, Mageia Update and drakrpm-editmedia. `install-button` needs Emporium: it comes before.
 - `screen-reader` is the last scenario of Plasma: it changes how the programs of the session start ("After the seventh run").
 - `gnome` and `xfce` end the session of Plasma: they always come last.
 - What only a person can see on a picture is "à juger" in the report, and is not counted among the checks.
 - A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played. After a change of session, a VM that gives no answer any more stops the run too: the report gives the last error of VBoxManage, and says which scenarios were not played for that reason.
 
-Time: the sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The two views of 0.9.0 add a little, not measured. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
+Time: the sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The ninth run, with the two views of 0.9.0, took twenty-three minutes. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
 
 ## After the first run
 
@@ -192,20 +192,48 @@ Found by this run, and changed since (0.9.0):
 
 Not proved by this run: the search with sentences, `--version`, `--help`, Ctrl-C, and the voice on the button "Install".
 
-Changed for 0.9.0, not run on a VM yet:
+Changed for 0.9.0, played in the VM since ("After the ninth run"):
 
-- `start-light` and `start-dark` measure the colours in both views, take a picture of the list, of the general menu and of "About Arcana", and check the three lines of the menu and the version. They read the real settings of the account: at the end, even after a failure, the file of the settings is as before.
-- `other-tool` opens the menu of the tools with the right button of the mouse: the small button of the line is gone.
+- `start-light` and `start-dark` measure the colours in both views, take a picture of the list, of the general menu and of "About Arcana", and check the lines of the menu and the version. They read the real settings of the account: at the end, even after a failure, the file of the settings is as before.
+- `other-tool` opened the menu of the tools with the right button of the mouse: the small button of the line was gone.
 - The measure goes to the categories with Down, Home and Left, which work in both views, and to the end of a long view with End.
+
+## After the ninth run
+
+A full run, in the VM, on 2026-12-30 (version 0.9.0, commit `13dd123` of the branch `feature/new-window`): twenty-three minutes, thirteen scenarios played out of thirteen. The report, its records and its 118 pictures were read.
+
+- The new window is good on Plasma, in cards and in a list, in light and in dark: nothing cut, every drawing and every icon to be seen. 77 texts measured, the lowest contrast 6.7 in light and 5.9 in dark. The general menu and "About Arcana" too.
+- GNOME and Xfce are good, in the three accounts, in light and in dark: 67 texts, 6.7 and 5.9. The names of the pictures no longer make them KO.
+- The icon of "System backups", black after a change to dark in 0.8.1, is good: it is a drawing of Arcana now.
+- 27 entries of 28 open and close with the status 0. The last one is the firewall: the known defect of Mageia (bug 37034).
+- A missing tool gives a blue message, not an error. The button "Install" is good, with Emporium, then with dnfdragora cancelled and accepted. Without Emporium, rpmdrake and drakrpm-editmedia open and close with the status 0.
+- Orca says everything in French. No crash in the journal.
+
+Found by this run, and changed since (0.10.0):
+
+- In the list, "Not installed (Mageia package: bleachbit)" took two lines with room left beside it. It stays on one line now.
+- "Printers" said that the print services were not available: CUPS was missing. The RPM of Arcana now brings it on Plasma, with print-manager (ADR 0012).
+- A fact, not a defect: this VM was installed from an ISO, and the only sources of rpmdrake are the two "CD-ROM" of that ISO, without any source for the updates. Mageia Update then begins with questions about a mirror. Played in a container on 2026-12-30, by hand: refused or closed at each question, it gives 255, and Arcana says "was not opened" (ADR 0009, "Launch").
+
+Not proved by this run: the ring that turns, on a real screen; "Report a problem..." in a real browser; the voice of Orca on the button "Install".
+
+Changed for 0.10.0, not run on a VM yet:
+
+- `start-light` and `start-dark` check the four lines of the general menu, and measure the window "Choose the tools" with one line open, in light and in dark, with a picture.
+- `other-tool` and `screen-reader` go through that window: the menu of an entry is gone.
+- `tools` writes for each tool whether it asked for a password, beside the padlock of its entry (column "Mot de passe"). A password asked for without a padlock is KO. A padlock without a password is not: polkit keeps a password for a few minutes.
+- `install-button` takes "Free up space", whose tool on Plasma is Filelight now. Once installed, the tool must open by itself; it is then closed. Cancelled, nothing must open. The button of "Disks and partitions" still opens the page of KDE Partition Manager in Emporium.
+- `software` also opens "Updates", with Emporium (its page of the updates: a person looks at the picture), then without it.
+- `windows.toml` has no line for the new tools: their windows were not seen yet, and the report gives their class. The lines of the tools that left are removed.
 
 ## The scenario `other-tool`
 
 Added on 2026-12-28 for M3b, seen in the VM on 2026-12-29. It installs nothing: on Plasma, "Date and time" opens System Settings, and drakclock is installed by default in Mageia and asks for no password.
 
-1. In the menu of the entry, it chooses drakclock, then opens the entry: the window must not be the one of System Settings, and Arcana must have started `drakclock`.
-2. It closes Arcana and opens it again: the mark of the menu is still on drakclock.
-3. "Back to the default choice": System Settings opens again.
-4. With real keys: "date", Down, Shift+F10, a picture of the menu, Escape; then the Menu key, a picture, Escape. A person looks at the two pictures.
+1. In the window "Choose the tools", opened on the entry with the right button of the mouse, it chooses drakclock, closes the window, then opens the entry: the window must not be the one of System Settings, and Arcana must have started `drakclock`.
+2. It closes Arcana and opens it again: the mark is still on drakclock.
+3. It chooses the tool marked "Default": System Settings opens again.
+4. With real keys: "date", Down, Shift+F10, a picture of the window, Escape; then the Menu key, a picture, Escape. A person looks at the two pictures.
 
 At the end, even after a failure, the entry is back to its default tool.
 
@@ -215,8 +243,8 @@ Added on 2026-12-29 for M3c, seen in the VM the same day (sixth run): 17 checks,
 
 `dnf` installs `orca` and `lib64louis20` (Orca does not start without it, and its package does not ask for it): the next restore of the snapshot forgets them. Orca is loud: the sound of the VM can stay off, the scenario reads the record of Orca and not the sound.
 
-1. Orca starts, then the installed Arcana, used with real keys. "date": the number of results. Down: the entry, and the key of its menu.
-2. Shift+F10, Down, Escape, twice: the second menu must speak as the first one.
+1. Orca starts, then the installed Arcana, used with real keys. "date": the number of results. Down: the entry, and the key of its tools.
+2. Shift+F10, the tools of the entry, Escape, twice: the window must speak the second time as the first one.
 3. Arcana again, without any tool in its `PATH`: Enter on the same entry, and the message of the missing tool.
 
 The report shows every sentence of Orca, in the order ("Orca, sur l'entrée : ..."). The role names, "button" for example, are in the language of Orca. At the end, even after a failure, Orca is stopped and the two settings of the session are as before.
