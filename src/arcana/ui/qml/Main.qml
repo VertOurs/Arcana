@@ -20,14 +20,19 @@ Kirigami.ApplicationWindow {
     // What a screen reader could not say while another window was in front.
     property list<string> unsaid: []
 
-    // Without any entry, the list was empty.
-    function openEntry(entry: var): void {
+    // "withKeyboard": the user pressed a key, and did not use the mouse. Without any entry, the list was
+    // empty.
+    function openEntry(entry: var, withKeyboard: bool): void {
         if (!entry) {
             return;
         }
         // Too late to say how many results there are.
         resultsTimer.stop();
         showAnswer(backend.open(entry.id), entry.id);
+        if (withKeyboard && missingEntry) {
+            // The button "Install" is the next step.
+            installFocus.restart();
+        }
     }
 
     function installTool(): void {
@@ -157,9 +162,28 @@ Kirigami.ApplicationWindow {
 
         interval: 1000
         onTriggered: {
-            // Without any result, "Nothing found" is said (PlaceholderMessage).
             if (root.searching && entryList.count > 0) {
                 root.say(qsTr("Results: {count}").replace("{count}", entryList.count), Accessible.Polite);
+            } else if (root.searching) {
+                // "Nothing found" is already said by PlaceholderMessage. It says this too, but Orca loses
+                // the second of its two sentences.
+                root.say(nothingFound.explanation, Accessible.Polite);
+            }
+        }
+    }
+
+    // Put the keyboard on the button "Install". Kirigami makes it a few frames after the message shows.
+    FrameAnimation {
+        id: installFocus
+
+        onTriggered: {
+            const button = message.nextItemInFocusChain();
+            if (button.action === installAction) {
+                button.forceActiveFocus(Qt.TabFocusReason);
+            }
+            // After one second, the keyboard stays where it is.
+            if (button.action === installAction || !message.visible || elapsedTime > 1) {
+                stop();
             }
         }
     }
@@ -299,7 +323,7 @@ Kirigami.ApplicationWindow {
                 // Without any text, Enter would open a tool that the user did not choose.
                 function openFirstResult(): void {
                     if (root.searching) {
-                        root.openEntry(entryList.model[entryList.currentIndex]);
+                        root.openEntry(entryList.model[entryList.currentIndex], true);
                     }
                 }
             }
@@ -312,6 +336,8 @@ Kirigami.ApplicationWindow {
                 position: Kirigami.InlineMessage.Position.Header
                 type: Kirigami.MessageType.Error
                 showCloseButton: true
+                // From one of its buttons: only the message goes away, and the keyboard goes back to the line.
+                Keys.onEscapePressed: visible = false
                 // Its buttons go away with it: the keyboard goes to the list if it was there.
                 onVisibleChanged: {
                     if (!visible && !searchField.activeFocus && !categoryList.activeFocus) {
@@ -320,6 +346,8 @@ Kirigami.ApplicationWindow {
                 }
                 actions: [
                     Kirigami.Action {
+                        id: installAction
+
                         text: qsTr("Install")
                         icon.name: "system-software-install"
                         visible: root.missingEntry !== ""
@@ -406,8 +434,8 @@ Kirigami.ApplicationWindow {
 
                     onModelChanged: currentIndex = 0
                     Keys.onLeftPressed: categoryList.forceActiveFocus()
-                    Keys.onReturnPressed: root.openEntry(model[currentIndex])
-                    Keys.onEnterPressed: root.openEntry(model[currentIndex])
+                    Keys.onReturnPressed: root.openEntry(model[currentIndex], true)
+                    Keys.onEnterPressed: root.openEntry(model[currentIndex], true)
                     Keys.onUpPressed: event => {
                         event.accepted = currentIndex <= 0;
                         if (event.accepted) {
@@ -433,18 +461,22 @@ Kirigami.ApplicationWindow {
                         current: ListView.isCurrentItem && (entryList.activeFocus || root.searching && searchField.activeFocus)
                         onClicked: {
                             entryList.currentIndex = index;
-                            root.openEntry(modelData);
+                            root.openEntry(modelData, false);
                         }
+                        // Before the line takes this key for a click.
+                        Keys.onSpacePressed: root.openEntry(modelData, true)
                         onMenuRequested: x => root.showToolMenu(index, this, x)
                     }
 
                     Kirigami.PlaceholderMessage {
+                        id: nothingFound
+
                         anchors.centerIn: parent
                         width: parent.width - Kirigami.Units.gridUnit * 4
                         visible: entryList.count === 0
                         icon.name: "system-search"
                         text: qsTr("Nothing found")
-                        explanation: qsTr("Try another word.")
+                        explanation: qsTr("Sound, appearance and accessibility are in the settings of your desktop.")
                     }
                 }
             }

@@ -126,7 +126,8 @@ msgid "Nothing found"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
-msgid "Try another word."
+msgid ""
+"Sound, appearance and accessibility are in the settings of your desktop."
 msgstr ""
 
 #. The name of the category "software"
@@ -166,7 +167,7 @@ msgstr ""
 
 #. The description of the entry "install-software"
 #: src/arcana/data/catalog.toml
-msgid "Find, add and remove applications."
+msgid "Find, add, update and remove applications."
 msgstr ""
 
 #. The keywords of the entry "install-software": words that people type to find it, with ; between them.

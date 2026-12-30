@@ -499,13 +499,12 @@ def test_installs_a_missing_tool_with_the_keyboard(
     locale_dir: Path, tools: Path, installer: str, arguments: str
 ) -> None:
     said = add_installer(tools, installer, "partitionmanager")
-    steps = ("type:partition", "Return", "Tab", "Tab", "Space", "wait-end", "Return")
-    _, searched, missing, _, reached, started, installed, opened = states(locale_dir, tools, "fr", *steps)
+    steps = ("type:partition", "Return", "Space", "wait-end", "Return")
+    _, searched, missing, started, installed, opened = states(locale_dir, tools, "fr", *steps)
     assert "Pas installé" in str(lines(searched, "tools")[0]["texts"])
-    # The cursor stays in the search field. Tab goes to its button "Clear search", then to "Install".
-    assert (missing["focus"], missing["button"]) == ("searchField", "")
+    # The keyboard goes to the button.
     assert ["Installer", "Button"] in cast(list[list[str]], missing["buttons"])
-    assert reached["button"] == "Installer"
+    assert (missing["focus"], missing["button"], missing["keyboard"]) == ("", "Installer", "Installer")
     # The button goes away: the keyboard is on the entry.
     assert (started["message"], started["focus"]) == ("", "entryList")
     # The entry is up to date without a new start of Arcana, and nothing is said about it.
@@ -513,6 +512,32 @@ def test_installs_a_missing_tool_with_the_keyboard(
     assert (installed["message"], installed["search"]) == ("", "partition")
     assert "Ouverture\u00a0: Gestionnaire de partitions de KDE…" in cast(list[str], opened["notifications"])
     assert said.read_text(encoding="utf-8") == f"{arguments}\n"
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize("key", ["Return", "Enter", "Space"])
+def test_escape_leaves_the_button_of_the_message(locale_dir: Path, tools: Path, key: str) -> None:
+    add_installer(tools, "dnfdragora")
+    steps = ("type:partition", "Down", key, "Escape", key, "Tab", "Escape", "Escape")
+    *_, asked, left, _, close, left_again, cleared = states(locale_dir, tools, "en", *steps)
+    assert (asked["button"], close["button"]) == ("Install", "Close")
+    # From both buttons of the message, back to the line. The search stays, until Escape again.
+    for state in (left, left_again):
+        assert (state["message"], state["focus"], state["search"]) == ("", "entryList", "partition")
+        assert state["keyboard"] == "Disks and partitions"
+    assert (cleared["focus"], cleared["search"]) == ("searchField", "")
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_keyboard_only_follows_the_keyboard(locale_dir: Path, tools: Path) -> None:
+    """After a click, and without a button "Install", the keyboard stays where it was."""
+    steps = ("click:Maintenance", "click:Free up space")
+    without = states(locale_dir, tools, "en", "type:partition", "Return")[-1]
+    assert (without["button"], without["focus"]) == ("", "searchField")
+    add_installer(tools, "dnfdragora")
+    state = states(locale_dir, tools, "en", *steps)[-1]
+    assert "Install" in str(state["buttons"])
+    assert state["button"] == ""
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -536,10 +561,32 @@ def test_the_list_keeps_its_place_when_a_tool_is_installed(locale_dir: Path, too
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_says_that_nothing_was_found(locale_dir: Path, tools: Path) -> None:
-    found = states(locale_dir, tools, "fr", "type:xyz", "Escape")
-    placeholder = ["Aucun résultat", "Essayez un autre mot."]
-    assert [state["placeholder"] for state in found] == [[], placeholder, []]
+@pytest.mark.parametrize(
+    ("language", "placeholder"),
+    [
+        (
+            "en",
+            [
+                "Nothing found",
+                "Sound, appearance and accessibility are in the settings of your desktop.",
+            ],
+        ),
+        (
+            "fr",
+            [
+                "Aucun résultat",
+                "Le son, l’apparence et l’accessibilité sont dans les réglages de votre bureau.",
+            ],
+        ),
+    ],
+)
+def test_says_that_nothing_was_found(
+    locale_dir: Path, tools: Path, language: str, placeholder: list[str]
+) -> None:
+    found = states(locale_dir, tools, language, "smallest", "type:xyz", "Escape")
+    assert [state["placeholder"] for state in found] == [[], [], placeholder, []]
+    assert found[2]["size"] == [540, 360]
+    assert found[2]["placeholder_cut"] == []
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -556,7 +603,8 @@ def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path) -> N
     assert [line["reader"] for line in lines(state, "tools")] == [
         [
             "Installer et supprimer des logiciels",
-            "Trouver, ajouter et supprimer des applications. Pas installé (paquet Mageia\u00a0: rpmdrake)",
+            "Trouver, ajouter, mettre à jour et supprimer des applications. "
+            "Pas installé (paquet Mageia\u00a0: rpmdrake)",
         ],
         ["Sources de logiciels", "Choisir d’où viennent les logiciels et les mises à jour."],
     ]
@@ -714,7 +762,7 @@ def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools:
         *(("Up", "Install and remove software"), ("Up", "Search"), ("type:startup", "Search")),
         *(("Down", missing), ("Left", "Software"), ("Right", missing)),
         # Install a missing tool with the button of its message.
-        *(("Return", missing), ("Shift+Tab", "Software"), ("Shift+Tab", "Close"), ("Shift+Tab", "Install")),
+        *(("Return", "Install"), ("Tab", "Close"), ("Escape", missing), ("Return", "Install")),
         *(("Space", missing), ("wait-end", missing)),
         # The menu, a choice, then the menu closed.
         *(("Escape", "Search"), ("type:partition", "Search"), ("Down", disks)),

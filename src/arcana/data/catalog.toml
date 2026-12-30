@@ -69,7 +69,7 @@ icon = "applications-utilities-symbolic"
 id = "install-software"
 category = "software"
 name = "Install and remove software"
-description = "Find, add and remove applications."
+description = "Find, add, update and remove applications."
 keywords = "app;program;package;uninstall;update;rpmdrake;emporium;apps;programs;packages;updates;installation;system update;update the system"
 icon = "system-software-install"
 

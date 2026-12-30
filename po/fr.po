@@ -142,8 +142,11 @@ msgid "Nothing found"
 msgstr "Aucun résultat"
 
 #: src/arcana/ui/qml/Main.qml
-msgid "Try another word."
-msgstr "Essayez un autre mot."
+msgid ""
+"Sound, appearance and accessibility are in the settings of your desktop."
+msgstr ""
+"Le son, l’apparence et l’accessibilité sont dans les réglages de votre "
+"bureau."
 
 #. The name of the category "software"
 #: src/arcana/data/catalog.toml
@@ -182,8 +185,8 @@ msgstr "Installer et supprimer des logiciels"
 
 #. The description of the entry "install-software"
 #: src/arcana/data/catalog.toml
-msgid "Find, add and remove applications."
-msgstr "Trouver, ajouter et supprimer des applications."
+msgid "Find, add, update and remove applications."
+msgstr "Trouver, ajouter, mettre à jour et supprimer des applications."
 
 #. The keywords of the entry "install-software": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.

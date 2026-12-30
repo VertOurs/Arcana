@@ -400,6 +400,11 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "tools": tools,
             # What the list of the tools shows outside its lines.
             "placeholder": [text for text in texts(child("entryList")) if text not in in_lines],
+            "placeholder_cut": [
+                label.property("text")
+                for label in labels(child("entryList"))
+                if not entries and is_cut(label, child("entryList"), child("entryList"))
+            ],
             "readers": {name: [*for_screen_reader(child(name)), role(child(name))] for name in names},
         }
 

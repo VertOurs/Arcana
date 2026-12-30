@@ -42,7 +42,7 @@ def test_reports_a_text_added_to_the_sources(project: Path) -> None:
     [
         ('msgstr "Aucun résultat"', 'msgstr ""', "untranslated: Nothing found"),
         ('msgid "Nothing found"', '#, fuzzy\nmsgid "Nothing found"', "uncertain (fuzzy): Nothing found"),
-        ('msgid "Try another word."', 'msgid "Old text"', "differs from arcana.pot: Old text"),
+        ('msgid "Categories"', 'msgid "Old text"', "differs from arcana.pot: Old text"),
         ('msgstr "Aucun résultat"', "msgstr Aucun", "fr.po"),
     ],
 )
