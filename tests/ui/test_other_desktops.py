@@ -407,33 +407,34 @@ def test_arcana_on_another_desktop(
     def is_dark(expected: bool) -> bool:
         return (luminance(background_of(arcana.press("measure"))) < 0.2) is expected
 
+    def look_at_the_menu_and_the_list() -> None:
+        """The general menu, what it says about Arcana, then the other view."""
+        session.press("F10")
+        wait_for("the general menu", lambda state: len(state["menu"]) == 3)
+        state = arcana.press("measure")
+        assert len(state["menu_drawn"]) == 3
+        can_be_read(state)
+        session.press("Up")
+        session.press("Return")
+        wait_for("the window about Arcana", lambda state: bool(state["dialog"]))
+        about = texts_drawn(arcana.press("measure"))
+        assert len(about) > 6
+        for text, colors in about:
+            assert contrast(*colors) >= READABLE, (text, *colors)
+        session.press("Escape")
+        wait_for("its end", lambda state: state["keyboard"] == "General menu")
+
+        # The other view, with its button.
+        session.press("Shift+Tab")
+        session.press("Return")
+        wait_for("the list", lambda state: state["view"] == "list")
+        session.press("Escape")
+        wait_for("the search field", lambda state: state["focus"] == "searchField")
+        look_at_the_categories("list")
+
     look_at_the_categories("icons")
     fonts = fonts_of(arcana.press("look"))
     assert len(fonts) == 1
-
-    # The general menu, then what it says about Arcana.
-    session.press("F10")
-    wait_for("the general menu", lambda state: len(state["menu"]) == 3)
-    state = arcana.press("measure")
-    assert len(state["menu_drawn"]) == 3
-    can_be_read(state)
-    session.press("Up")
-    session.press("Return")
-    wait_for("the window about Arcana", lambda state: bool(state["dialog"]))
-    about = texts_drawn(arcana.press("measure"))
-    assert len(about) > 6
-    for text, colors in about:
-        assert contrast(*colors) >= READABLE, (text, *colors)
-    session.press("Escape")
-    wait_for("its end", lambda state: state["keyboard"] == "General menu")
-
-    # The other view, with its button.
-    session.press("Shift+Tab")
-    session.press("Return")
-    wait_for("the list", lambda state: state["view"] == "list")
-    session.press("Escape")
-    wait_for("the search field", lambda state: state["focus"] == "searchField")
-    look_at_the_categories("list")
 
     def search(text: str, first: str) -> None:
         """From anywhere, look for a text."""
@@ -458,26 +459,34 @@ def test_arcana_on_another_desktop(
             assert fonts_of(state) == fonts
             yield
 
+    def look_at_the_icons_of_the_theme() -> None:
+        """Those that are not symbolic: the one of an empty search, and of "Install"."""
+        search("zzz", "")
+        assert len(arcana.press("measure")["placeholder_zone"]["icon_drawn"]) == 1
+        for _ in change_of_mode():
+            pass
+        search("rpmdrake", "install-software")
+        session.press("Return")
+        wait_for("the message", lambda state: state["keyboard"] == "Install")
+        (button,) = arcana.press("measure")["message_zone"]["buttons_drawn"]
+        assert button["icon"]
+        for _ in change_of_mode():
+            pass
+        session.press("Escape")
+        wait_for("the end of the message", lambda state: state["focus"] == "entryList")
+
+    if not plasma_before:
+        # Once for each mode is enough: the colours of the account come before all of this.
+        look_at_the_menu_and_the_list()
+
     # The lines made after the change have the font of the first ones.
     for _ in change_of_mode():
         for key in ("Up", "Down"):
             assert fonts_of(turn_page(key)) == fonts
             session.wait_until("the icons", lambda: hidden_icons(arcana.press("measure")) == [])
 
-    # The icons of the theme that are not symbolic: the one of an empty search, and of "Install".
-    search("zzz", "")
-    assert len(arcana.press("measure")["placeholder_zone"]["icon_drawn"]) == 1
-    for _ in change_of_mode():
-        pass
-    search("rpmdrake", "install-software")
-    session.press("Return")
-    wait_for("the message", lambda state: state["keyboard"] == "Install")
-    (button,) = arcana.press("measure")["message_zone"]["buttons_drawn"]
-    assert button["icon"]
-    for _ in change_of_mode():
-        pass
-    session.press("Escape")
-    wait_for("the end of the message", lambda state: state["focus"] == "entryList")
+    if not plasma_before:
+        look_at_the_icons_of_the_theme()
 
     # "Date and time", from the search. In the band: the magnifying glass, the button that clears the
     # search, the two views and the menu.
@@ -538,7 +547,7 @@ def test_the_scenario_of_the_acceptance_test(
         "ARCANA_VM_LOCALES": str(locale_dir),
         "ARCANA_VM_PATIENCE": "30",
         # Long enough for the real settings of GNOME to show their window on a slow machine.
-        "ARCANA_VM_SETTLE": "3",
+        "ARCANA_VM_SETTLE": "3" if kind is Gnome else "1",
     }
     session.environment |= variables
     name = kind.__name__.lower()
