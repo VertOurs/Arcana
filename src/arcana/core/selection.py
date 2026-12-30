@@ -68,6 +68,22 @@ def offered(entry: Entry, desktops: Sequence[str]) -> list[Alternative]:
     return list(dict.fromkeys([*installed[:1], *tools]))
 
 
+def listed(entry: Entry, desktops: Sequence[str], current: Alternative | None) -> list[Alternative]:
+    """The tools to choose from for an entry, installed or not, the best ones first.
+
+    The ones of offered(), and the ones that a Mageia package would bring. The rule of the services goes
+    for all of them. ``current``, the tool that opens the entry now, is always there.
+    """
+    ready = offered(entry, desktops)
+    tools = [
+        tool
+        for tool in by_preference(entry, desktops)
+        if tool in ready or (works_here(tool, desktops) and is_installable(tool) and not is_installed(tool))
+    ]
+    with_service = [tool for tool in tools if needs_service(tool)]
+    return [tool for tool in tools if tool in (with_service or tools) or tool == current]
+
+
 def is_shown(entry: Entry, desktops: Sequence[str]) -> bool:
     """Tell whether an entry has a tool for this desktop, installed or not."""
     return any(not tool.desktops or set(tool.desktops) & set(desktops) for tool in entry.alternatives)

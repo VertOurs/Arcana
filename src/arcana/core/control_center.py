@@ -15,23 +15,12 @@ from arcana.core.catalog import Alternative, Catalog, Category, Entry
 from arcana.core.launcher import Launcher
 from arcana.core.privileges import can_show_root_window
 from arcana.core.search import search
-from arcana.core.selection import choose, installation, is_shown, offered, suggest
-from arcana.core.settings import choose_view, chosen_view, prefer_tool, preferred_tools
+from arcana.core.selection import choose, installation, is_installed, is_shown, listed, suggest
+from arcana.core.settings import choose_view, chosen_view, forget_tools, prefer_tool, preferred_tools
 
 # Exit statuses of pkexec, passed on by the tools that use it. Both can mean that the user closed
 # the password window: 126 by its manual page, 127 with the password window of Plasma (ADR 0009).
 NOT_OPENED = (126, 127)
-
-
-@dataclass(frozen=True)
-class Choice:
-    """A tool that the user may prefer for an entry."""
-
-    # The first word of its command: what the settings of the user keep.
-    command: str
-    name: str
-    # Whether it is the one that the entry opens now.
-    current: bool
 
 
 @dataclass(frozen=True)
@@ -43,10 +32,40 @@ class Item:
     description: str
     # Why the entry cannot be opened. Empty when its tool is installed.
     notice: str
-    # The tools that the user may prefer, the default one first. Empty without a choice to make.
-    choices: tuple[Choice, ...] = ()
-    # Whether the user chose a tool for this entry, even one that is not offered now.
-    has_choice: bool = False
+    # Whether several tools can open it, installed or not: the entry is then in tasks().
+    can_change: bool = False
+
+
+@dataclass(frozen=True)
+class Tool:
+    """A tool of an entry, in the window "Choose the tools"."""
+
+    # The first word of its command: what the settings of the user keep.
+    command: str
+    name: str
+    # A few words that help to choose.
+    note: str
+    # Why it cannot be chosen. Empty when it is installed.
+    notice: str
+    # Whether install_tool() can open something for it.
+    can_install: bool
+    # Whether it is the one that the entry opens now, and the one that it opens without any choice.
+    current: bool
+    default: bool
+
+
+@dataclass(frozen=True)
+class Task:
+    """An entry that several tools can open, in the window "Choose the tools"."""
+
+    id: str
+    name: str
+    # The name of the tool that opens it now, or that nothing is installed.
+    current: str
+    # What to know before another tool is chosen, and whether that can do harm.
+    about_change: str
+    change_is_risky: bool
+    tools: tuple[Tool, ...]
 
 
 @dataclass(frozen=True)
@@ -121,7 +140,7 @@ class ControlCenter:
             missing = suggest(entry, self._desktops)
             installer = installation(self._catalog.installers, missing)
             return Answer(False, self._missing(missing, installer), installer is not None)
-        if self._awaited and self._awaited.entry == entry:
+        if self._awaited and self._awaited.opens and self._awaited.entry == entry:
             # Opened by the user before Arcana did it.
             self._awaited = None
         return self._start(tool)
@@ -132,19 +151,30 @@ class ControlCenter:
         Once it is installed, arrival() opens it.
         """
         entry = self._entry(entry_id)
-        missing = suggest(entry, self._desktops)
-        installer = installation(self._catalog.installers, missing)
+        return self._install(entry, suggest(entry, self._desktops), opens=True)
+
+    def install_tool(self, entry_id: str, command: str) -> Answer:
+        """Start what installs a tool that the user would like for an entry.
+
+        Once it is installed, arrival() makes it the tool of the entry, without opening it.
+        """
+        entry = self._entry(entry_id)
+        tool = next(tool for tool in entry.alternatives if tool.command[0] == command)
+        return self._install(entry, tool, opens=False)
+
+    def _install(self, entry: Entry, tool: Alternative, opens: bool) -> Answer:
+        installer = installation(self._catalog.installers, tool)
         if installer is None:
             # Removed since the button was displayed.
-            return Answer(False, self._missing(missing, installer))
+            return Answer(False, self._missing(tool, installer))
         answer = self._start(installer)
         if answer.started:
             # The last tool that the user asked for wins.
-            self._awaited = Awaited(entry, missing, installer)
+            self._awaited = Awaited(entry, tool, installer, opens)
         return answer
 
     def arrival(self) -> Answer | None:
-        """Look for the tool that the user asked to install, and open it once it is there.
+        """Look for the tool that the user asked to install, and open it, or prefer it, once it is there.
 
         Returns what to say then, and None the rest of the time: nothing is said of an installer that
         was closed without installing anything.
@@ -157,6 +187,15 @@ class ControlCenter:
             self._awaited = None
         if not arrived:
             return None
+        if not awaited.opens:
+            problem = self.prefer(awaited.entry.id, awaited.tool.command[0])
+            message = self._translations.gettext('{tool} is installed. It now opens "{entry}".')
+            entry = self._translations.gettext(awaited.entry.name)
+            return Answer(
+                False,
+                problem or message.format(tool=self._name(awaited.tool), entry=entry),
+                error=problem != "",
+            )
         answer = self._start(awaited.tool)
         if not answer.started:
             return answer
@@ -165,14 +204,46 @@ class ControlCenter:
             True, message.format(tool=self._name(awaited.tool), installer=self._name(awaited.installer))
         )
 
+    def tasks(self) -> list[Task]:
+        """The entries that several tools can open, in the order of the categories."""
+        preferred = preferred_tools(self._settings)
+        order = [category.id for category in self._catalog.categories]
+        tasks = []
+        for entry in sorted(self._shown, key=lambda entry: order.index(entry.category)):
+            current = choose(entry, self._desktops, preferred.get(entry.id))
+            tools = listed(entry, self._desktops, current)
+            if len(tools) > 1:
+                tasks.append(self._task(entry, tools, current))
+        return tasks
+
     def prefer(self, entry_id: str, command: str) -> str:
         """Keep the tool that the user prefers for an entry, by the first word of its command.
 
-        An empty command goes back to the default choice. Returns what to say when the choice could
-        not be kept, or an empty text.
+        The default one is not a choice to keep: a better one may come later. Returns what to say when the
+        choice could not be kept, or an empty text.
         """
+        entry = self._entry(entry_id)
+        default = choose(entry, self._desktops)
+        if self._awaited and self._awaited.entry == entry:
+            # What the user chose since wins over what was to be installed.
+            self._awaited = None
         try:
-            prefer_tool(self._settings, entry_id, command or None)
+            is_default = default is not None and default.command[0] == command
+            prefer_tool(self._settings, entry_id, None if is_default else command)
+        except OSError as error:
+            return self._not_saved(error)
+        return ""
+
+    def has_choices(self) -> bool:
+        """Tell whether the user prefers a tool somewhere, even one that is not offered now."""
+        preferred = preferred_tools(self._settings)
+        return any(entry.id in preferred for entry in self._catalog.entries)
+
+    def forget_choices(self) -> str:
+        """Go back to the default tools everywhere. Returns the same as prefer()."""
+        self._awaited = None
+        try:
+            forget_tools(self._settings)
         except OSError as error:
             return self._not_saved(error)
         return ""
@@ -234,24 +305,63 @@ class ControlCenter:
         return self._translations.gettext(text) if text else ""
 
     def _item(self, entry: Entry, preferred: Mapping[str, str]) -> Item:
-        tools = offered(entry, self._desktops)
         # The same rule as open(): a tool that is not offered any more leaves the default one.
         current = choose(entry, self._desktops, preferred.get(entry.id))
-        choices = [Choice(tool.command[0], self._name(tool), tool == current) for tool in tools]
         return Item(
             id=entry.id,
             name=self._translations.gettext(entry.name),
             description=self._translations.gettext(entry.description),
-            notice="" if tools else self._notice(entry),
-            choices=tuple(choices) if len(choices) > 1 else (),
-            has_choice=entry.id in preferred,
+            notice="" if current else self._notice(suggest(entry, self._desktops)),
+            can_change=len(listed(entry, self._desktops, current)) > 1,
         )
 
-    def _notice(self, entry: Entry) -> str:
-        package = suggest(entry, self._desktops).package
-        if package is None:
+    def _task(self, entry: Entry, tools: Sequence[Alternative], current: Alternative | None) -> Task:
+        default = choose(entry, self._desktops)
+        return Task(
+            id=entry.id,
+            name=self._translations.gettext(entry.name),
+            current=self._name(current) if current else self._translations.gettext("Not installed"),
+            about_change=self._translate(entry.about_change)
+            or self._translations.gettext("Changing the tool changes no setting of the computer."),
+            change_is_risky=entry.change_is_risky,
+            tools=tuple(self._tool(tool, tool == current, tool == default) for tool in tools),
+        )
+
+    def _tool(self, tool: Alternative, current: bool, default: bool) -> Tool:
+        installed = is_installed(tool)
+        can_install = not installed and installation(self._catalog.installers, tool) is not None
+        if installed:
+            notice = ""
+        elif can_install:
+            # The button "Install" knows the package.
+            notice = self._translations.gettext("Not installed")
+        else:
+            notice = self._notice(tool)
+        return Tool(
+            command=tool.command[0],
+            name=self._name(tool),
+            note=self._note(tool),
+            notice=notice,
+            can_install=can_install,
+            current=current,
+            default=default,
+        )
+
+    def _note(self, tool: Alternative) -> str:
+        if tool.note:
+            return self._translations.gettext(tool.note)
+        if set(tool.desktops) & set(self._desktops):
+            return self._translations.gettext("Tool of your desktop")
+        if tool.root_window:
+            return self._translations.gettext("Tool of Mageia")
+        return self._translations.gettext("Works on every desktop")
+
+    def _notice(self, tool: Alternative) -> str:
+        if tool.package is None:
             return self._translations.gettext("Not installed")
-        return self._translations.gettext("Not installed (Mageia package: {package})").format(package=package)
+        return self._translations.gettext("Not installed (Mageia package: {package})").format(
+            package=tool.package
+        )
 
     def _missing(self, tool: Alternative, installer: Alternative | None) -> str:
         if installer:

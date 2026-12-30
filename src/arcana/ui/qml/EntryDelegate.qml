@@ -18,10 +18,8 @@ QQC2.ItemDelegate {
     required property bool animated
     // Whether the Enter key opens this entry now.
     required property bool current
-    // Two installed tools or more can open the entry.
-    readonly property bool hasChoice: modelData.choices.length > 1
-    // Nothing else shows how to open the menu: the screen reader names the key.
-    readonly property string spokenDescription: hasChoice ? `${modelData.description} ${qsTr("Menu key: other tools.")}` : modelData.description
+    // Nothing else shows how to choose another tool: the screen reader names the key.
+    readonly property string spokenDescription: modelData.can_change ? `${modelData.description} ${qsTr("Menu key: other tools.")}` : modelData.description
     // A card is narrow: the message names the package when the entry is opened.
     readonly property string notice: card && modelData.notice ? qsTr("Not installed") : modelData.notice
     // Half of the room between two entries.
@@ -29,15 +27,8 @@ QQC2.ItemDelegate {
     // The thin line that follows the edge of a card, inside it.
     readonly property real thinLine: Kirigami.Units.smallSpacing + Kirigami.Units.smallSpacing / 2
 
-    // The user asks for the menu of the tools, at this distance from the left of the entry.
-    signal menuRequested(x: real)
-
-    // The menu, for the keyboard.
-    function openMenu(): void {
-        if (hasChoice) {
-            menuRequested(leftPadding);
-        }
-    }
+    // The user would like to choose the tool of this entry.
+    signal toolsAsked
 
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Button
@@ -81,11 +72,9 @@ QQC2.ItemDelegate {
         }
     }
 
-    // The menu of the tools.
     TapHandler {
         acceptedButtons: Qt.RightButton
-        enabled: delegate.hasChoice
-        onTapped: point => delegate.menuRequested(point.position.x)
+        onTapped: delegate.toolsAsked()
     }
 
     contentItem: GridLayout {
@@ -133,24 +122,10 @@ QQC2.ItemDelegate {
                 }
             }
 
-            // A label with its own background: readable on every theme, and on the selected entry too.
-            QQC2.Label {
-                Layout.fillWidth: true
-                // As wide as its text, and never wider than the entry: then the text wraps.
-                Layout.maximumWidth: implicitWidth
+            Tag {
                 Layout.alignment: delegate.card ? Qt.AlignHCenter : Qt.AlignLeft | Qt.AlignVCenter
                 visible: delegate.notice !== ""
                 text: delegate.notice
-                font.pointSize: Kirigami.Theme.smallFont.pointSize
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                leftPadding: Kirigami.Units.smallSpacing
-                rightPadding: Kirigami.Units.smallSpacing
-
-                background: Rectangle {
-                    color: Kirigami.Theme.neutralBackgroundColor
-                    radius: Kirigami.Units.cornerRadius
-                }
             }
         }
 

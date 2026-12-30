@@ -61,6 +61,9 @@ Kirigami.ApplicationWindow {
 
     // Show again what is installed. The list keeps its place, and does not move when nothing changed.
     function refresh(): void {
+        if (toolsDialog.visible) {
+            toolsDialog.refresh();
+        }
         const isInstalled = entry => entry.id === missingEntry && entry.notice === "";
         // Without any word, the search gives every entry.
         if (missingEntry && backend.search("").some(isInstalled)) {
@@ -84,26 +87,15 @@ Kirigami.ApplicationWindow {
         return category ? backend.entries(category.id) : [];
     }
 
-    // Open the menu of the tools of a line of the list, at this distance from its left.
-    function showToolMenu(index: int, from: Item, x: real): void {
+    // Open the window of the tools on an entry of the list, when there is something to choose.
+    function chooseTool(index: int): void {
         const entry = entryList.model[index];
-        // The line that the menu speaks about is the current one.
-        entryList.currentIndex = index;
-        toolMenu.line = index;
-        // Emptied first: the menu is made again, even for the same entry.
-        toolMenu.entry = null;
-        toolMenu.entry = entry;
-        toolMenu.popup(from, x, from.height);
-    }
-
-    // Keep the tool that the user prefers for an entry. An empty command: the default one.
-    function preferTool(entry: string, command: string): void {
-        message.visible = false;
-        const problem = backend.prefer(entry, command);
-        if (problem) {
-            showMessage(problem, "", true, true);
+        if (entry?.can_change) {
+            // The entry that the window speaks about is the current one.
+            entryList.currentIndex = index;
+            toolsDialog.fromEntry = entry.id;
+            toolsDialog.open();
         }
-        refresh();
     }
 
     // Show the entries as cards or in a list, now and at the next start.
@@ -122,9 +114,11 @@ Kirigami.ApplicationWindow {
     // "aloud": a screen reader must be told.
     function showMessage(text: string, entry: string, error: bool, aloud: bool): void {
         missingEntry = entry;
-        message.type = error ? Kirigami.MessageType.Error : Kirigami.MessageType.Information;
-        message.text = text;
-        message.visible = true;
+        // The window of the tools hides the message of the big one.
+        const place = toolsDialog.visible ? toolsDialog.message : message;
+        place.type = error ? Kirigami.MessageType.Error : Kirigami.MessageType.Information;
+        place.text = text;
+        place.visible = true;
         if (aloud) {
             say(text, Accessible.Assertive);
         }
@@ -250,61 +244,27 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // One menu for the whole list: the list destroys its lines when it is read again, and a menu
-    // kept in a line would go away with it.
-    QQC2.Menu {
-        id: toolMenu
+    ToolsDialog {
+        id: toolsDialog
 
-        // The entry whose tools the menu shows, and its line in the list.
-        property var entry: null
-        property int line: 0
-        // The last line, only when the user chose a tool. An empty command: the default one.
-        readonly property var back: ({
-                command: "",
-                name: qsTr("Back to the default choice"),
-                current: false
-            })
-
-        // Under its entry, or over it without room under it: pushed back into the window, the menu
-        // would hide the entry that it speaks about. Its height is only known once it is open.
-        function place(): void {
-            if (parent) {
-                const over = parent.mapToItem(root.contentItem, 0, 0).y;
-                const under = root.contentItem.height - over - parent.height;
-                // A card in a small window has no room on either side: at the bottom, the menu leaves the
-                // drawing and the name in sight.
-                y = height <= under ? parent.height : height <= over ? -height : parent.height + under - height;
+        backend: root.backend
+        parent: root.QQC2.Overlay.overlay
+        onChanged: root.refresh()
+        onAnswered: answer => root.showAnswer(answer, "", true)
+        // Orca only says the title by itself after the general menu.
+        onOpened: {
+            if (fromEntry) {
+                root.say(title, Accessible.Polite);
             }
         }
-
-        objectName: "toolMenu"
-
-        // Every line does something: a separator would stop the arrow keys for nothing.
-        Instantiator {
-            model: toolMenu.entry ? toolMenu.entry.choices.concat(toolMenu.entry.has_choice ? [toolMenu.back] : []) : []
-
-            delegate: QQC2.MenuItem {
-                required property var modelData
-
-                text: modelData.name
-                checkable: modelData.command !== ""
-                // A round mark: one tool at a time.
-                autoExclusive: true
-                checked: modelData.current
-                onTriggered: root.preferTool(toolMenu.entry.id, modelData.command)
-            }
-
-            onObjectAdded: (index, object) => toolMenu.insertItem(index, object as QQC2.MenuItem)
-            onObjectRemoved: (index, object) => toolMenu.removeItem(object as QQC2.MenuItem)
-        }
-
-        onHeightChanged: place()
-        // The keyboard is on the first line, and the screen reader says it.
-        onOpened: currentIndex = 0
-        // The keyboard goes back to the list, on the line of the menu.
         onClosed: {
-            entryList.currentIndex = line;
-            entryList.forceActiveFocus();
+            // The keyboard goes back to where it was.
+            if (fromEntry) {
+                root.focusEntries();
+            } else {
+                menuButton.forceActiveFocus();
+            }
+            fromEntry = "";
         }
     }
 
@@ -312,6 +272,7 @@ Kirigami.ApplicationWindow {
         id: generalMenu
 
         button: menuButton
+        toolsDialog: toolsDialog
         version: root.backend.version()
         onPageNotOpened: address => root.showMessage(qsTr("No browser could open this page: {address}").replace("{address}", address), "", true, true)
     }
@@ -482,7 +443,7 @@ Kirigami.ApplicationWindow {
                 // Its buttons go away with it: the keyboard goes to the list if it was there.
                 onVisibleChanged: {
                     const elsewhere = [searchField, iconsButton, listButton, menuButton, categoryList];
-                    if (!visible && !elsewhere.some(item => item.activeFocus)) {
+                    if (!visible && !toolsDialog.visible && !elsewhere.some(item => item.activeFocus)) {
                         root.focusEntries();
                     }
                 }
@@ -654,12 +615,12 @@ Kirigami.ApplicationWindow {
                             currentIndex = count - 1;
                         }
                     }
-                    // The two usual ways to a context menu with the keyboard.
-                    Keys.onMenuPressed: (currentItem as EntryDelegate)?.openMenu()
+                    // The two usual keys of a context menu.
+                    Keys.onMenuPressed: root.chooseTool(currentIndex)
                     Keys.onPressed: event => {
                         event.accepted = true;
                         if (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier) {
-                            (currentItem as EntryDelegate)?.openMenu();
+                            root.chooseTool(currentIndex);
                         } else if (event.key === Qt.Key_Home) {
                             currentIndex = 0;
                         } else if (event.key === Qt.Key_End) {
@@ -674,8 +635,8 @@ Kirigami.ApplicationWindow {
                         height: GridView.view.cellHeight
                         card: entryList.cards
                         animated: root.animated
-                        // While the menu is open, the list has no keyboard: its entry must still show.
-                        highlighted: GridView.isCurrentItem && (entryList.activeFocus || root.searching || toolMenu.visible)
+                        // While the tools of the entry show, the list has no keyboard: the entry must still show.
+                        highlighted: GridView.isCurrentItem && (entryList.activeFocus || root.searching || toolsDialog.fromEntry !== "")
                         // During a search, Enter opens the first result from the search field too.
                         current: GridView.isCurrentItem && (entryList.activeFocus || root.searching && searchField.activeFocus)
                         onImplicitHeightChanged: Qt.callLater(entryList.fitCells)
@@ -685,7 +646,7 @@ Kirigami.ApplicationWindow {
                         }
                         // Before the entry takes this key for a click.
                         Keys.onSpacePressed: root.openEntry(modelData, true)
-                        onMenuRequested: x => root.showToolMenu(index, this, x)
+                        onToolsAsked: root.chooseTool(index)
                     }
 
                     Kirigami.PlaceholderMessage {

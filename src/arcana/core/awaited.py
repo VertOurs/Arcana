@@ -17,10 +17,12 @@ PATIENCE = 30 * 60
 class Awaited:
     """What the user asked to install, and what installs it. Nobody tells when it is done: Arcana looks."""
 
-    def __init__(self, entry: Entry, tool: Alternative, installer: Alternative) -> None:
+    def __init__(self, entry: Entry, tool: Alternative, installer: Alternative, opens: bool) -> None:
         self.entry = entry
         self.tool = tool
         self.installer = installer
+        # Whether it opens once it is there. Otherwise it becomes the tool of the entry.
+        self.opens = opens
         self._until = time.monotonic() + PATIENCE
         self._seen = 0
 

@@ -7,7 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from arcana.core.settings import choose_view, chosen_view, prefer_tool, preferred_tools, settings_file
+from arcana.core.settings import (
+    choose_view,
+    chosen_view,
+    forget_tools,
+    prefer_tool,
+    preferred_tools,
+    settings_file,
+)
 
 
 def test_the_file_is_in_the_folder_of_the_settings(tmp_path: Path) -> None:
@@ -58,6 +65,14 @@ def test_keeps_what_it_does_not_know(settings: Path) -> None:
         "window": {"width": 900},
         "tools": {"logs": "ksystemlog", "later": ["a", "list"], "disks": "gparted"},
     }
+
+
+def test_forgets_every_tool_and_nothing_else(settings: Path) -> None:
+    prefer_tool(settings, "disks", "gparted")
+    prefer_tool(settings, "logs", "ksystemlog")
+    choose_view(settings, "list")
+    forget_tools(settings)
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}, "view": "list"}
 
 
 def test_reads_the_file_again_before_writing(settings: Path) -> None:

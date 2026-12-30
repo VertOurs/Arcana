@@ -42,11 +42,11 @@ from arcana.core.selection import choose, current_desktops, is_installed, is_sho
 from arcana.core.settings import preferred_tools, settings_file
 
 if TYPE_CHECKING:
-    from scripts.acceptance.measure import measure_window
+    from scripts.acceptance.measure import Measure, measure_window
     from scripts.acceptance.screen_reader import ScreenReader, change, settings, turn_on
 else:
     # Next to this file, wherever it is started from.
-    from measure import measure_window
+    from measure import Measure, measure_window
     from screen_reader import ScreenReader, change, settings, turn_on
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -711,11 +711,11 @@ class Scenarios:
                 self.settings.unlink()
         self.report.judge(
             "sur chaque capture, les dessins et les icônes se voient, et rien n'est coupé ; en liste, sur le "
-            "menu et sur « À propos d'Arcana » aussi"
+            "menu, dans la fenêtre « Choisir les outils » et sur « À propos d'Arcana » aussi"
         )
 
     def look_at_both_views(self, probe: Probe, mode: str, dark: bool) -> None:
-        """The colours of the cards and of the list, then the general menu and one of its small windows."""
+        """The colours of the cards and of the list, then the general menu and two of its small windows."""
         translate = self.translations.gettext
         views = (("icons", "View as icons", "icônes"), ("list", "View as a list", "liste"))
         for view, button, name in views:
@@ -728,14 +728,39 @@ class Scenarios:
             self.report.check(not problems, f"vue en {name} : {problems}")
         self.host.shot("list-view")
         state = probe.press("F10")
-        self.report.check(len(state["menu"]) == 3, f"F10 ouvre un menu de {len(state['menu'])} ligne(s)")
+        self.report.check(len(state["menu"]) == 4, f"F10 ouvre un menu de {len(state['menu'])} ligne(s)")
         self.host.shot("general-menu")
+        self.look_at_the_tools(probe, mode, dark)
         # The last line of the menu.
+        probe.press("F10")
         probe.press("Up")
         state = probe.press("Return")
         about = " ".join(state["dialog"].get("texts", []))
         self.report.check(f"Arcana {__version__}" in about, f"« À propos » ne dit pas la version : {about}")
         self.host.shot("about")
+        probe.press("Escape")
+
+    def look_at_the_tools(self, probe: Probe, mode: str, dark: bool) -> None:
+        """The first line of the general menu: the window of the tools, with one of its lines open."""
+        # The menu, the first line of the window, then its tools.
+        for key in ("Return", "Down", "Return"):
+            probe.press(key)
+        state = probe.press("measure")
+        self.host.shot("tools-window")
+        opened = state["dialog"]
+        self.report.check(
+            opened.get("name") == "toolsDialog" and len(opened.get("choices", [])) > 1,
+            f"la fenêtre des outils ne montre pas les outils d'une ligne : {opened.get('texts')}",
+        )
+        measure = Measure(dark)
+        measure.look(state)
+        say(
+            "INFO",
+            f"mesuré, {mode}, fenêtre des outils : {len(measure.texts)} textes, contraste le plus faible "
+            f"{measure.lowest:.1f}",
+        )
+        problems = " ; ".join(measure.problems)[:LONGEST]
+        self.report.check(not problems, f"fenêtre des outils : {problems}")
         probe.press("Escape")
 
     def tools(self) -> None:
@@ -851,52 +876,54 @@ class Scenarios:
             names = ", ".join(tool.tool for tool in tools) or "aucun"
             raise ScenarioError(f"{OTHER_TOOL} n'est pas proposé pour « {entry.name} » (outils : {names})")
         try:
-            self.prefer_with_the_menu(tools[0], other)
-            self.menu_with_keys()
+            self.prefer_in_the_window(tools[0], other)
+            self.window_with_keys()
         finally:
             # Even after a failure, the entry opens its default tool again.
-            said = self.center.prefer(OTHER_ENTRY, "")
+            said = self.center.prefer(OTHER_ENTRY, tools[0].command[0])
             left = preferred_tools(self.settings).get(OTHER_ENTRY)
             self.report.check(
                 not said and left is None, f"le choix par défaut n'est pas revenu : {said or left}"
             )
 
-    def prefer_with_the_menu(self, default: Alternative, other: Alternative) -> None:
+    def prefer_in_the_window(self, default: Alternative, other: Alternative) -> None:
         probe = self.open_probe()
-        self.check_menu(self.open_menu(probe), default, "avant le choix")
-        self.host.shot("menu")
-        state = probe.press(f"click:{self.name_of(other)}")
-        self.report.check(not state["menu"], "le menu reste ouvert après le choix")
-        self.report.check(not state["message"], f"après le choix : message « {state['message']} »")
-        self.report.check(not state["watching"], "choisir un outil l'a ouvert")
+        self.check_choice(self.open_choices(probe), default, "avant le choix")
+        self.host.shot("choices")
+        self.take(probe, other)
         self.open_preferred(probe, other, default, "chosen")
         # Arcana closed, then open again: the choice is in the settings of the user.
         self.close_probe()
         probe = self.open_probe()
-        self.check_menu(self.open_menu(probe), other, "après un nouveau démarrage")
-        self.host.shot("menu-after-restart")
-        back = self.translations.gettext("Back to the default choice")
-        state = probe.press(f"click:{back}")
-        self.report.check(
-            not state["message"], f"retour au choix par défaut : message « {state['message']} »"
-        )
+        self.check_choice(self.open_choices(probe), other, "après un nouveau démarrage")
+        self.host.shot("choices-after-restart")
+        self.take(probe, default)
         self.open_preferred(probe, default, other, "default")
         self.close_probe()
 
-    def open_menu(self, probe: Probe) -> list[list[Any]]:
-        """Click on the entry with the right button of the mouse, and give the lines of its menu."""
+    def open_choices(self, probe: Probe) -> dict[str, Any]:
+        """Click on the entry with the right button of the mouse: the window of the tools opens on it."""
         entry = self.entry(OTHER_ENTRY)
         category = next(found for found in self.center.categories() if found.id == entry.category)
         item = next(found for found in self.center.entries(entry.category) if found.id == entry.id)
         probe.press(f"click:{category.name}")
-        menu: list[list[Any]] = probe.press(f"right-click:{item.name}")["menu"]
-        return menu
+        return probe.press(f"right-click:{item.name}")
 
-    def check_menu(self, menu: list[list[Any]], expected: Alternative, when: str) -> None:
-        """The mark of the menu must be on this tool."""
-        marked = [name for name, checked, _ in menu if checked]
+    def take(self, probe: Probe, tool: Alternative) -> None:
+        """Choose a tool in the window of the tools, then close the window."""
+        name = self.name_of(tool)
+        state = probe.press(f"click:{name}")
+        self.check_choice(state, tool, f"après un clic sur {name}")
+        self.report.check(not state["message"], f"{name} choisi : message « {state['message']} »")
+        self.report.check(not state["watching"], f"choisir {name} l'a ouvert")
+        state = probe.press("Escape")
+        self.report.check(not state["dialog"], "la fenêtre des outils reste ouverte après Échap")
+
+    def check_choice(self, state: dict[str, Any], expected: Alternative, when: str) -> None:
+        """The mark of the window must be on this tool."""
+        marked = [name for name, _, checked in state["dialog"].get("choices", []) if checked]
         name = self.name_of(expected)
-        self.report.check(marked == [name], f"{when}, le menu coche {marked} au lieu de {name}")
+        self.report.check(marked == [name], f"{when}, la fenêtre coche {marked} au lieu de {name}")
 
     def open_preferred(self, probe: Probe, expected: Alternative, other: Alternative, name: str) -> None:
         """Open the entry, and tell which of its two tools came: by its window, and by what Arcana started."""
@@ -930,20 +957,20 @@ class Scenarios:
         )
         say("INFO", f"« {self.entry(OTHER_ENTRY).name} » a ouvert {expected.tool} : {ended()}")
 
-    def menu_with_keys(self) -> None:
-        """The same menu with real keys, in the window of the installed command."""
+    def window_with_keys(self) -> None:
+        """The same window with real keys, in the installed command."""
         window = self.start_installed()
         self.front(window)
         self.host.type("date")
         first = self.center.search("date")[0]
         self.report.check(first.id == OTHER_ENTRY, f"« date » trouve d'abord {first.name}")
         self.host.keys("Down ShiftF10")
-        self.host.shot("menu-shift-f10")
+        self.host.shot("choices-shift-f10")
         self.host.keys("Escape Menu")
-        self.host.shot("menu-key")
+        self.host.shot("choices-key")
         self.host.keys("Escape")
         self.report.judge(
-            "sur les deux dernières images, le menu des outils est ouvert à côté de l'entrée choisie"
+            "sur les deux dernières images, la fenêtre « Choisir les outils » est ouverte sur la bonne ligne"
         )
         self.close_arcana(window)
 
@@ -959,7 +986,7 @@ class Scenarios:
                 # Its first words say that it is ready. Before, it would miss the window of Arcana.
                 if not wait_until(orca.said):
                     raise ScenarioError("Orca ne dit rien, même à son démarrage")
-                self.speak_of_the_menu(orca)
+                self.speak_of_the_tools(orca)
                 self.speak_of_a_missing_tool(orca)
             finally:
                 orca.stop()
@@ -998,18 +1025,24 @@ class Scenarios:
         self.host.keys("Down")
         return window, found[0]
 
-    def speak_of_the_menu(self, orca: ScreenReader) -> None:
+    def speak_of_the_tools(self, orca: ScreenReader) -> None:
         window, item = self.search_aloud(orca)
-        if len(item.choices) < 2:
-            raise ScenarioError(f"« {item.name} » n'a pas de menu : il faut deux outils installés")
-        menu_key = self.translations.gettext("Menu key: other tools.")
+        translate = self.translations.gettext
+        if not item.can_change:
+            raise ScenarioError(f"« {item.name} » n'a pas d'autre outil à choisir")
+        task = next(task for task in self.center.tasks() if task.id == item.id)
+        menu_key = translate("Menu key: other tools.")
         self.listen(orca, "sur l'entrée", item.name, f"{item.description} {menu_key}")
-        # Twice: the second menu must speak as the first one.
+        # Twice: the second time, the window must speak as the first one.
         for turn_name in ("première", "seconde"):
             self.host.keys("ShiftF10")
-            self.listen(orca, f"au menu, la {turn_name} fois", item.choices[0].name)
-            self.host.keys("Down")
-            self.listen(orca, "plus bas dans le menu", item.choices[1].name)
+            line = f"{task.current}. {translate('Expanded')}"
+            self.listen(
+                orca, f"dans la fenêtre, la {turn_name} fois", translate("Choose the tools"), item.name, line
+            )
+            for tool in task.tools[:2]:
+                self.host.keys("Down")
+                self.listen(orca, "plus bas dans la fenêtre", tool.name)
             self.host.keys("Escape")
             self.listen(orca, "au retour sur l'entrée", item.name)
         self.close_arcana(window)

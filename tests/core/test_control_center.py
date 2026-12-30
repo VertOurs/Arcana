@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import gettext
+import json
 import time
 from collections.abc import Callable
 from dataclasses import replace
@@ -12,8 +13,8 @@ import pytest
 from arcana.core import awaited
 from arcana.core.awaited import LOOKS, PATIENCE
 from arcana.core.catalog import Alternative, Catalog, Category, Entry, Installer
-from arcana.core.control_center import Answer, Choice, ControlCenter, Ending, Item
-from arcana.core.settings import chosen_view, preferred_tools
+from arcana.core.control_center import Answer, ControlCenter, Ending, Item, Task, Tool
+from arcana.core.settings import chosen_view, prefer_tool, preferred_tools
 
 CATALOG = Catalog(
     (Category("system", "System", "computer"), Category("disks", "Disks", "drive-harddisk")),
@@ -81,7 +82,7 @@ def test_lists_the_categories_and_their_entries(install: Callable[..., Path], ce
     install("neutral-clock")
     install("disk-tool")
     assert center.categories() == list(CATALOG.categories)
-    assert center.entries("system") == [Item("clock", "Clock", "Set the date.", "")]
+    assert center.entries("system") == [Item("clock", "Clock", "Set the date.", "", can_change=True)]
     assert [item.id for item in center.entries("disks")] == ["disks"]
 
 
@@ -317,6 +318,71 @@ def test_does_not_open_again_what_the_user_opened(
     assert not waits(shop)
 
 
+def test_a_tool_that_the_user_would_like_is_chosen_and_not_opened(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock, settings: Path
+) -> None:
+    install("disk-tool")
+    assert shop.install_tool("disks", "other-tool") == Answer(True, "Opening Package Tool...")
+    # The present tool, opened meanwhile, changes nothing to that wish.
+    assert shop.open("disks") == Answer(True, "Opening Disk Tool...")
+    install("other-tool")
+    assert looks(shop, clock, 10) == [Answer(False, 'Other Tool is installed. It now opens "disks".')]
+    assert preferred_tools(settings) == {"disks": "other-tool"}
+    # Only the installer and the tool that the user opened.
+    endings(shop, 2)
+    assert not waits(shop)
+
+
+def test_the_best_tool_becomes_the_default_one_once_installed(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock, settings: Path
+) -> None:
+    install("other-tool")
+    shop.install_tool("disks", "disk-tool")
+    install("disk-tool")
+    assert looks(shop, clock, 10) == [Answer(False, 'Disk Tool is installed. It now opens "disks".')]
+    assert preferred_tools(settings) == {}
+    assert [tool.name for task in shop.tasks() for tool in task.tools if tool.current] == ["Disk Tool"]
+    endings(shop)
+
+
+@pytest.mark.parametrize("newer", ["prefer", "forget"])
+def test_a_newer_choice_wins_over_what_was_to_be_installed(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock, settings: Path, newer: str
+) -> None:
+    install("disk-tool")
+    shop.install_tool("disks", "other-tool")
+    # Another entry changes nothing.
+    install("clock-tool")
+    shop.prefer("clock", "clock-tool")
+    assert waits(shop)
+    said = shop.prefer("disks", "disk-tool") if newer == "prefer" else shop.forget_choices()
+    install("other-tool")
+    assert (said, looks(shop, clock, 10)) == ("", [])
+    assert preferred_tools(settings) == {}
+    endings(shop)
+
+
+def test_says_that_the_installed_tool_could_not_be_kept(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock, settings: Path
+) -> None:
+    install("disk-tool")
+    shop.install_tool("disks", "other-tool")
+    settings.parent.parent.mkdir()
+    settings.parent.write_text("not a folder", encoding="utf-8")
+    install("other-tool")
+    (answer,) = looks(shop, clock, 10)
+    assert (answer.started, answer.error) == (False, True)
+    assert answer.message.startswith("Your choice could not be saved.")
+    endings(shop)
+
+
+def test_the_installer_of_a_tool_may_be_gone(install: Callable[..., Path], shop: ControlCenter) -> None:
+    install("package-tool").unlink()
+    message = "Other Tool is not installed. The Mageia package to install is: other"
+    assert shop.install_tool("disks", "other-tool") == Answer(False, message)
+    assert not waits(shop)
+
+
 def test_an_installed_tool_that_cannot_open_says_why(
     install: Callable[..., Path], shop: ControlCenter, clock: Clock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -407,14 +473,21 @@ def test_a_tool_may_have_its_own_way_to_say_no(
 
 
 def choices(center: ControlCenter, entry_id: str = "clock") -> list[tuple[str, str, bool]]:
-    (item,) = [item for item in center.search("") if item.id == entry_id]
-    return [(choice.command, choice.name, choice.current) for choice in item.choices]
+    """The tools to choose from for an entry: the command, the name, and whether it opens now."""
+    return [
+        (tool.command, tool.name, tool.current)
+        for task in center.tasks()
+        if task.id == entry_id
+        for tool in task.tools
+    ]
 
 
 def test_one_tool_is_not_a_choice(install: Callable[..., Path], center: ControlCenter) -> None:
-    install("desk-settings")
+    """Two installed tools, or one more that a package brings. Nobody can install the disk tool."""
+    assert [(item.id, item.can_change) for item in center.search("")] == [("clock", True), ("disks", False)]
+    assert [task.id for task in center.tasks()] == ["clock"]
     install("disk-tool")
-    assert [(item.choices, item.has_choice) for item in center.search("")] == [((), False), ((), False)]
+    assert [task.id for task in center.tasks()] == ["clock"]
 
 
 def test_the_user_prefers_another_tool_and_goes_back(
@@ -423,32 +496,48 @@ def test_the_user_prefers_another_tool_and_goes_back(
     result = tmp_path / "result"
     install("neutral-clock", f"echo neutral > '{result}'")
     install("desk-settings", f"echo desk > '{result}'")
-    (item,) = center.entries("system")
-    assert item.choices == (
-        Choice("desk-settings", "Desk Settings", True),
-        Choice("neutral-clock", "Neutral Clock", False),
+    about = "Changing the tool changes no setting of the computer."
+    desk = Tool("desk-settings", "Desk Settings", "Tool of your desktop", "", False, True, default=True)
+    neutral = Tool(
+        "neutral-clock", "Neutral Clock", "Works on every desktop", "", False, False, default=False
     )
-    assert not item.has_choice
+    assert center.tasks() == [Task("clock", "Clock", "Desk Settings", about, False, (desk, neutral))]
+    assert not center.has_choices()
     assert center.prefer("clock", "neutral-clock") == ""
-    # At once, in the list of the category and in the search.
-    assert center.entries("system")[0].has_choice
-    assert choices(center) == [
-        ("desk-settings", "Desk Settings", False),
-        ("neutral-clock", "Neutral Clock", True),
-    ]
+    # At once.
+    assert center.has_choices()
+    chosen = (replace(desk, current=False), replace(neutral, current=True))
+    assert center.tasks() == [Task("clock", "Clock", "Neutral Clock", about, False, chosen)]
     assert center.open("clock") == Answer(True, "Opening Neutral Clock...")
     assert endings(center) == [Ending(False, "")]
     assert result.read_text(encoding="utf-8") == "neutral\n"
     # Another Arcana, later: the choice is in the file.
     again = ControlCenter(CATALOG, gettext.NullTranslations(), ("DESK",), settings)
     assert choices(again) == choices(center)
-    # Back to the default choice: the line of the entry goes away.
-    assert center.prefer("clock", "") == ""
+    # The default tool is not a choice to keep: the line of the entry goes away.
+    assert center.prefer("clock", "desk-settings") == ""
     assert settings.read_text(encoding="utf-8") == '{\n  "tools": {}\n}\n'
-    assert not center.entries("system")[0].has_choice
+    assert not center.has_choices()
     assert center.open("clock") == Answer(True, "Opening Desk Settings...")
     assert endings(center) == [Ending(False, "")]
     assert result.read_text(encoding="utf-8") == "desk\n"
+
+
+def test_goes_back_to_the_default_tools_everywhere(
+    install: Callable[..., Path], center: ControlCenter, settings: Path
+) -> None:
+    install("neutral-clock")
+    install("desk-settings")
+    center.choose_view("list")
+    center.prefer("clock", "neutral-clock")
+    prefer_tool(settings, "disks", "gone-tool")
+    assert center.forget_choices() == ""
+    # The rest of the file stays.
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"view": "list", "tools": {}}
+    assert choices(center)[0] == ("desk-settings", "Desk Settings", True)
+    # An entry that is not in the catalog any more is not a choice that the user can see.
+    prefer_tool(settings, "old-kernels", "remove-old-kernels")
+    assert not center.has_choices()
 
 
 def test_a_preferred_tool_that_was_removed_comes_back_with_it(
@@ -460,15 +549,77 @@ def test_a_preferred_tool_that_was_removed_comes_back_with_it(
     removed.unlink()
     # The default tool opens, without a word, and the choice stays written.
     (item,) = center.entries("system")
-    assert (item.choices, item.has_choice, item.notice) == ((), True, "")
+    assert (item.can_change, item.notice) == (True, "")
     assert center.open("clock") == Answer(True, "Opening Desk Settings...")
     assert "neutral-clock" in settings.read_text(encoding="utf-8")
+    assert center.has_choices()
+    (task,) = center.tasks()
+    assert [(tool.name, tool.current, tool.notice) for tool in task.tools] == [
+        ("Desk Settings", True, ""),
+        ("Neutral Clock", False, "Not installed (Mageia package: neutral-clock)"),
+    ]
     install("neutral-clock")
     assert choices(center) == [
         ("desk-settings", "Desk Settings", False),
         ("neutral-clock", "Neutral Clock", True),
     ]
     endings(center)
+
+
+def test_says_what_helps_to_choose_a_tool(install: Callable[..., Path], settings: Path) -> None:
+    tools = (
+        Alternative("Noted", ("noted",), "noted", ("DESK",), note="For experts"),
+        Alternative("Desk", ("desk",), "desk", ("DESK",), root_window=True),
+        Alternative("Root", ("root",), "root", root_window=True),
+        Alternative("Visitor", ("visitor",), "visitor", ("OTHER",), elsewhere=True),
+        # Nobody can bring this one.
+        Alternative("Store", ("store-front",)),
+    )
+    entry = Entry(
+        *("space", "system", "Space", "Free it.", tools),
+        about_change="Noted deletes files.",
+        change_is_risky=True,
+    )
+    catalog = Catalog((Category("system", "System", "x"),), (entry,), (PACKAGES,))
+    center = ControlCenter(catalog, gettext.NullTranslations(), ("DESK",), settings)
+
+    def said() -> list[tuple[str, str, str, bool, bool]]:
+        (task,) = center.tasks()
+        assert (task.about_change, task.change_is_risky) == ("Noted deletes files.", True)
+        return [(tool.name, tool.note, tool.notice, tool.can_install, tool.default) for tool in task.tools]
+
+    install("desk")
+    notes = [
+        ("Noted", "For experts"),
+        ("Desk", "Tool of your desktop"),
+        ("Root", "Tool of Mageia"),
+        ("Visitor", "Works on every desktop"),
+    ]
+    missing = [(name, note) for name, note in notes if name != "Desk"]
+    # Without an installer, the name of the package.
+    found = said()
+    assert found.pop(1) == ("Desk", "Tool of your desktop", "", False, True)
+    assert found == [
+        (name, note, f"Not installed (Mageia package: {name.lower()})", False, False)
+        for name, note in missing
+    ]
+    install("package-tool")
+    found = said()
+    assert found.pop(1) == ("Desk", "Tool of your desktop", "", False, True)
+    assert found == [(name, note, "Not installed", True, False) for name, note in missing]
+
+
+def test_the_tasks_are_in_the_order_of_the_categories(settings: Path) -> None:
+    tools = (Alternative("One", ("one",), "one"), Alternative("Two", ("two",), "two"))
+    entries = tuple(
+        Entry(name, category, name.title(), "x", tools)
+        for name, category in (("a", "disks"), ("b", "system"), ("c", "disks"), ("d", "system"))
+    )
+    center = ControlCenter(replace(CATALOG, entries=entries), gettext.NullTranslations(), (), settings)
+    assert [(task.id, task.current) for task in center.tasks()] == [
+        *(("b", "Not installed"), ("d", "Not installed")),
+        *(("a", "Not installed"), ("c", "Not installed")),
+    ]
 
 
 @pytest.mark.parametrize("content", ["{", '{"tools": {"clock": "no-such-tool"}}', '{"tools": {"clock": 3}}'])
@@ -494,7 +645,7 @@ def test_says_why_a_choice_was_not_kept(center: ControlCenter, settings: Path) -
     said = center.prefer("clock", "neutral-clock")
     assert said.startswith("Your choice could not be saved. Reason given by the system: ")
     assert said.endswith(("File exists", "Not a directory"))
-    assert center.choose_view("list") == said
+    assert center.forget_choices() == center.choose_view("list") == said
     assert center.view() == "icons"
 
 

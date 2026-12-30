@@ -181,11 +181,12 @@ def test_start(play: Play, desktop: Desktop, name: str, scheme: str) -> None:
     settings.write_text('{"view": "list", "other": 1}', encoding="utf-8")
     said = play(name)
     assert passed(said), said
-    assert of(said, "SHOT") == [*CATEGORIES, "list-view", "general-menu", "about"]
+    assert of(said, "SHOT") == [*CATEGORIES, "list-view", "general-menu", "tools-window", "about"]
     assert of(said, "KEYS") == ["Down Left", *["Down"] * 5]
     mode = "sombre" if scheme == "BreezeDark" else "clair"
     measured = [line.partition(" : ")[0] for line in of(said, "INFO") if line.startswith("mesuré, ")]
-    assert measured == [f"mesuré, {mode}, vue en icônes", f"mesuré, {mode}, vue en liste"]
+    parts = ("vue en icônes", "vue en liste", "fenêtre des outils")
+    assert measured == [f"mesuré, {mode}, {part}" for part in parts]
     assert settings.read_text(encoding="utf-8") == '{"view": "list", "other": 1}'
 
 
@@ -265,8 +266,8 @@ def test_other_tool(play: Play, desktop: Desktop) -> None:
     said = play("other-tool")
     assert passed(said), said
     assert of(said, "SHOT") == [
-        *("menu", "other-tool-chosen", "menu-after-restart", "other-tool-default"),
-        *("menu-shift-f10", "menu-key"),
+        *("choices", "other-tool-chosen", "choices-after-restart", "other-tool-default"),
+        *("choices-shift-f10", "choices-key"),
     ]
     assert of(said, "TYPE") == ["date"]
     assert of(said, "KEYS") == ["Down ShiftF10", "Escape Menu", "Escape"]
@@ -303,15 +304,15 @@ def test_screen_reader(play: Play, desktop: Desktop, require: Callable[[bool, st
     said = play("screen-reader", language="fr")
     assert passed(said), said
     assert of(said, "TYPE") == ["date", "date"]
-    menu = ["ShiftF10", "Down", "Escape"]
-    assert of(said, "KEYS") == ["Down", *menu, *menu, "Down", "Return"]
+    window = ["ShiftF10", "Down", "Down", "Escape"]
+    assert of(said, "KEYS") == ["Down", *window, *window, "Down", "Return"]
     # The report has what was said, in the order.
     spoken = [line.removeprefix("Orca, ") for line in of(said, "INFO") if line.startswith("Orca, ")]
     assert [line.partition(" : ")[0] for line in spoken[:4]] == [
         "à l'ouverture",
         "après la recherche « date »",
         "sur l'entrée",
-        "au menu, la première fois",
+        "dans la fenêtre, la première fois",
     ]
     line = "« Date et heure. » ; « Régler l’horloge et le fuseau horaire. Touche Menu : autres outils. »"
     assert line in spoken[2]

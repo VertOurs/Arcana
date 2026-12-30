@@ -22,8 +22,9 @@ from PySide6.QtCore import QLibraryInfo
 from arcana import __version__
 from arcana.core import selection
 from arcana.core.catalog import load_catalog
+from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
-from arcana.core.selection import is_shown, offered
+from arcana.core.selection import is_shown
 from arcana.ui.application import MAIN_QML
 
 if TYPE_CHECKING:
@@ -88,6 +89,15 @@ def with_theme(plasma: dict[str, str], home: Path, theme: str, icons: str = "bre
     settings.mkdir(parents=True, exist_ok=True)
     settings.joinpath("kdeglobals").write_text(chosen + colors, encoding="utf-8")
     return plasma | {"HOME": str(home), "XDG_CONFIG_HOME": str(settings), "QT_QUICK_BACKEND": "software"}
+
+
+def with_letters(plasma: dict[str, str], home: Path, size: int) -> dict[str, str]:
+    """The same in light, for a user who chose the size of the letters, in points."""
+    variables = with_theme(plasma, home, "Light")
+    fonts = f"font=Noto Sans,{size}\nsmallestReadableFont=Noto Sans,{size - 2}\n"
+    file = home / ".config" / "kdeglobals"
+    file.write_text(file.read_text(encoding="utf-8").replace("[General]\n", f"[General]\n{fonts}", 1))
+    return variables
 
 
 @pytest.fixture
@@ -548,27 +558,50 @@ def test_every_text_outside_the_lists_can_be_read(
 ) -> None:
     add_tool(tools, "dnfdragora", "exit 0")
     add_tool(tools, "drakhardware", "exit 3")
+    add_tool(tools, "drakxservices", "exit 0")
     steps = [
         *("measure", "Down", "Return", "measure", "Escape"),
         *("Escape", "type:hardware", "Return", "wait:stopped", "measure"),
         *("type:xyz", "measure", "Escape"),
-        *("F10", "measure", "Return", "measure", "Escape", "F10", "Up", "Return", "measure"),
+        *(
+            "F10",
+            "measure",
+            "Down",
+            "Return",
+            "measure",
+            "Escape",
+            "F10",
+            "Up",
+            "Return",
+            "measure",
+            "Escape",
+        ),
+        # The window of the tools: its lines, then the one that has a warning.
+        *("F10", "Return", "measure", "Escape", "click:System", "right-click:System services", "measure"),
     ]
     variables = with_theme(plasma, tmp_path / "home", theme)
+    # A choice, for the button that forgets it.
+    settings = tmp_path / "home" / ".config" / "arcana" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text('{"tools": {"disks": "gparted"}}', encoding="utf-8")
     found = states(locale_dir, tools, "en", *steps, variables=variables)
-    band, missing, error, nothing, menu, keys, about = (
+    band, missing, error, nothing, menu, keys, about, tasks, choices = (
         dict(texts_drawn(state)) for step, state in zip(steps, found[1:], strict=True) if step == "measure"
     )
-    seen = band | missing | error | nothing | menu | keys | about
+    seen = band | missing | error | nothing | menu | keys | about | tasks | choices
     assert [(text, *drawn) for text, drawn in seen.items() if contrast(*drawn) < READABLE] == []
     # Each part was there.
     assert {"Search", "Software", "Arcana", "Alternative control center for Mageia"} <= set(band)
     assert {MISSING.format("rpmdrake"), "Install"} <= set(missing)
     assert any("stopped with an error" in text for text in error)
     assert "Nothing found" in nothing
-    assert {"Keyboard shortcuts", "Report a problem...", "About Arcana"} <= set(menu)
+    assert {"Choose the tools...", "Keyboard shortcuts", "Report a problem...", "About Arcana"} <= set(menu)
     assert {"Ctrl+F", "Open the general menu", "Close"} <= set(keys)
     assert {"License: GPL-2.0-or-later", "https://github.com/VertOurs/Arcana", "Close"} <= set(about)
+    assert {"Choose the tools", "Date and time", "Not installed", RESET, "Close"} <= set(tasks)
+    # The labels, a note and the button of a missing tool. The warning has two parts.
+    assert {"Default", "Not installed", "Tool of Mageia", "Install"} <= set(choices)
+    assert any("Stopping one at random" in text for text in choices)
 
 
 @pytest.mark.parametrize(("scale", "size"), [("1", 10), ("2", 10), ("1", 18), ("2", 18)])
@@ -586,16 +619,13 @@ def test_no_text_is_cut_in_the_smallest_window(
     add_tool(tools, "dnfdragora", "exit 0")
     categories = len(CATALOG.categories)
     # The categories, with the keyboard: with big letters, the last ones are out of sight at first. Then a
-    # message with its button, the menu and its two small windows.
+    # message with its button, the menu and its two small windows with a text.
     steps = [
         *("smallest", "Down", "Left", *["Down"] * (categories - 1)),
         *("Right", "Return", "Escape", "Up", "type:xyz", "Escape"),
-        *("F10", "Return", "End", "Escape", "F10", "Up", "Return", "End"),
+        *("F10", "Down", "Return", "End", "Escape", "F10", "Up", "Return", "End"),
     ]
-    variables = with_theme(plasma, tmp_path / "home", "Light") | {"QT_SCALE_FACTOR": scale}
-    fonts = f"font=Noto Sans,{size}\nsmallestReadableFont=Noto Sans,{size - 2}\n"
-    file = tmp_path / "home" / ".config" / "kdeglobals"
-    file.write_text(file.read_text(encoding="utf-8").replace("[General]\n", f"[General]\n{fonts}", 1))
+    variables = with_letters(plasma, tmp_path / "home", size) | {"QT_SCALE_FACTOR": scale}
     # No tool of the catalog is installed: every line has its longest form.
     found = states(locale_dir, tools, language, *steps, variables=variables)[3:]
     assert [state["size"] for state in found] == [[540, 360]] * len(found)
@@ -866,7 +896,8 @@ def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path, view
 
 
 DISKS = "Disks and partitions"
-BACK = "Back to the default choice"
+KDE_DISKS, GPARTED, GNOME_DISKS = "KDE Partition Manager", "GParted", "GNOME Disks"
+RESET = "Back to the default choices"
 ABOUT = (
     f"Arcana {__version__}. Alternative control center for Mageia. Arcana is an unofficial project, not made "
     "by Mageia. Author: VertOurs. License: GPL-2.0-or-later"
@@ -879,6 +910,12 @@ def menu(state: dict[str, object]) -> list[str]:
     return [
         ("(x) " if checked else "") + ("" if enabled else "- ") + text for text, checked, enabled in found
     ]
+
+
+def choices(state: dict[str, object]) -> list[str]:
+    """The tools in the window "Choose the tools": "(x)" before the one that opens now."""
+    found = cast(list[tuple[str, str, bool]], zone(state, "dialog").get("choices", []))
+    return [("(x) " if checked else "") + name for name, _, checked in found]
 
 
 def add_disk_tools(tools: Path) -> tuple[Path, Path]:
@@ -913,28 +950,35 @@ def test_prefers_another_tool_with_the_mouse(
     locale_dir: Path, tools: Path, settings: Path, view: str
 ) -> None:
     default, other = add_disk_tools(tools)
+    add_tool(tools, "drakhardware", "exit 0")
     steps = (
-        "click:Hardware and disks",
-        f"right-click:{DISKS}",
-        "click:GParted",
-        f"click:{DISKS}",
-        "wait-end",
-        f"right-click:{DISKS}",
+        *("click:Hardware and disks", "right-click:Hardware", f"right-click:{DISKS}"),
+        *("click:GNOME Disks", "click:GParted", "click:Close"),
+        *(f"click:{DISKS}", "wait-end", f"right-click:{DISKS}"),
     )
-    _, _, opened, chosen, started, _, again = states(locale_dir, tools, "en", *steps)
-    # The right button opens the menu and not the tool. The line of the menu stays in colour.
-    assert menu(opened) == ["(x) KDE Partition Manager", "GParted"]
+    found = states(locale_dir, tools, "en", *steps)[2:]
+    without, opened, missing, chosen, closed, started, _, again = found
+    # An entry with only one tool has nothing to choose, and the right button does not open it.
+    assert (without["dialog"], without["notifications"]) == ({}, [])
+    # The window opens on the entry, which stays in colour behind it.
+    assert zone(opened, "dialog")["name"] == "toolsDialog"
+    assert choices(opened) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
     assert_selected(opened, "tools", 1)
-    assert opened["notifications"] == []
-    # Choosing closes the menu and opens nothing. The keyboard is on the same line of the list.
-    assert (menu(chosen), chosen["notifications"], chosen["message"]) == ([], [], "")
-    assert (chosen["focus"], chosen["current"]) == ("entryList", 1)
+    # A tool that is not installed cannot be chosen.
+    assert choices(missing) == choices(opened)
+    # Choosing does something at once, and opens nothing.
+    assert choices(chosen) == [KDE_DISKS, f"(x) {GPARTED}", GNOME_DISKS]
+    assert [DISKS, GPARTED] in zone(chosen, "dialog")["tasks"]
     assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {"disks": "gparted"}}
-    # At once, without a new start of Arcana.
+    # The keyboard goes back to the entry.
+    assert (closed["dialog"], closed["focus"], closed["current"]) == ({}, "entryList", 1)
+    assert [state["notifications"] for state in found[:5]] == [[]] * 5
+    # Without a new start of Arcana.
     assert started["notifications"] == ["Opening GParted..."]
     assert starts(other) == 1
     assert not was_started(default)
-    assert menu(again) == ["KDE Partition Manager", "(x) GParted", BACK]
+    assert choices(again) == choices(chosen)
+    assert {state["message"] for state in found} == {""}
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -945,33 +989,29 @@ def test_prefers_another_tool_with_the_keyboard_during_a_search(
     default, other = add_disk_tools(tools)
     steps = (
         *("type:partition", "Down", key, "Escape"),
-        *(key, "Down", "Return", "Return", "wait-end"),
-        *(key, "Up", "Return", "Return", "wait-end"),
+        *(key, "Down", "Down", "Return", "Escape", "Return", "wait-end"),
+        *(key, "Down", "Space", "Escape", "Return", "wait-end"),
     )
     found = states(locale_dir, tools, "en", *steps)
     opened, closed = found[3:5]
-    assert menu(opened) == ["(x) KDE Partition Manager", "GParted"]
+    assert choices(opened) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
     assert_selected(opened, "tools", 0)
-    # Escape closes the menu only: the search stays, and the keyboard goes back to the line.
-    assert (menu(closed), closed["search"], closed["focus"], closed["current"]) == (
-        [],
-        "partition",
-        "entryList",
-        0,
+    # The keyboard is on the line of the entry. Escape closes the window only: the search stays, and the
+    # keyboard goes back to the entry.
+    assert opened["keyboard"] == DISKS
+    for state in (closed, found[9], found[15]):
+        assert state["dialog"] == {}
+        assert [state[name] for name in ("search", "focus", "current")] == ["partition", "entryList", 0]
+        assert state["entries"] == ["disks"]
+    # The second tool, then Enter on the entry.
+    assert (choices(found[8]), found[8]["keyboard"]) == (
+        [KDE_DISKS, f"(x) {GPARTED}", GNOME_DISKS],
+        GPARTED,
     )
-    # The second line of the menu, then Enter on the entry.
-    chosen, started = found[7], found[9]
-    assert (menu(chosen), chosen["search"], chosen["focus"], chosen["entries"]) == (
-        [],
-        "partition",
-        "entryList",
-        ["disks"],
-    )
-    assert started["notifications"] == ["Opening GParted..."]
-    # The arrow up goes to the last line: back to the default choice.
-    assert menu(found[10]) == menu(found[11]) == ["KDE Partition Manager", "(x) GParted", BACK]
-    assert found[11]["keyboard"] == BACK
-    assert (menu(found[12]), found[12]["focus"]) == ([], "entryList")
+    assert found[10]["notifications"] == ["Opening GParted..."]
+    # The first one again: it is the default one, and the choice is forgotten.
+    assert choices(found[12]) == choices(found[8])
+    assert choices(found[14]) == choices(opened)
     assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}}
     assert found[-1]["notifications"] == ["Opening GParted...", "Opening KDE Partition Manager..."]
     assert starts(default) == starts(other) == 1
@@ -979,22 +1019,104 @@ def test_prefers_another_tool_with_the_keyboard_during_a_search(
 
 
 @pytest.mark.usefixtures("kirigami")
-@pytest.mark.parametrize("chosen", [False, True])
-def test_every_stop_of_the_arrows_in_the_menu_does_something(
-    locale_dir: Path, tools: Path, settings: Path, chosen: bool
+def test_the_keyboard_reaches_everything_in_the_window_of_the_tools(
+    locale_dir: Path, tools: Path, settings: Path
 ) -> None:
+    """The arrows go to the same places as the Tab key, in the same order, and all around."""
     add_disk_tools(tools)
-    names = ["KDE Partition Manager", "GParted"]
-    if chosen:
-        settings.parent.mkdir(parents=True)
-        settings.write_text('{"tools": {"disks": "gparted"}}', encoding="utf-8")
-        names.append(BACK)
-    # Around the menu, and once more.
-    steps = ("type:partition", "Down", "Menu", *["Down"] * (len(names) + 1))
-    found = states(locale_dir, tools, "en", *steps)[3:]
-    assert [text.removeprefix("(x) ") for text in menu(found[0])] == names
-    # The keyboard is on the first line as soon as the menu opens.
-    assert [state["keyboard"] for state in found] == [*names, *names][: len(found)]
+    add_installer(tools, "dnfdragora")
+    settings.parent.mkdir(parents=True)
+    settings.write_text('{"tools": {"disks": "gparted"}, "view": "list"}', encoding="utf-8")
+    steps = ("type:partition", "Down", "Menu")
+    names = [name for name, _ in zone(states(locale_dir, tools, "en", *steps)[-1], "dialog")["tasks"]]
+    assert len(names) == 11
+    line = names.index(DISKS)
+    about = "Changing the tool is safe. Changing a disk can erase data: make a backup first."
+    intro = "For each task, Arcana opens the tool chosen for your desktop. You can take another one here."
+    stops = [
+        # After the line that is open: its tools, the button of the one that is missing, what to know.
+        *(KDE_DISKS, GPARTED, GNOME_DISKS, "Install", about, *names[line + 1 :]),
+        *(RESET, "Close", intro, *names[: line + 1]),
+    ]
+    around = [*["Down"] * len(stops), *["Tab"] * len(stops), *["Up"] * len(stops)]
+    after = ["Escape", "F10", "Return", "Down", "Return", "Return"]
+    found = states(locale_dir, tools, "en", *steps, *around, *after)[4:]
+    visited = [state["keyboard"] for state in found[: len(around)]]
+    assert visited == [*stops, *stops, *stops[-2::-1], stops[-1]]
+    # From the general menu, every line is closed. Enter opens one, and closes it.
+    left, _, opened, first, unfolded, folded = found[len(around) :]
+    assert (left["focus"], opened["keyboard"], first["keyboard"]) == ("entryList", intro, names[0])
+    assert (choices(opened), choices(folded)) == ([], [])
+    assert len(choices(unfolded)) > 1
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_goes_back_to_the_default_choices(locale_dir: Path, tools: Path, settings: Path) -> None:
+    add_disk_tools(tools)
+    settings.parent.mkdir(parents=True)
+    settings.write_text('{"tools": {"disks": "gparted"}, "view": "list"}', encoding="utf-8")
+    steps = ("F10", "Return", f"click:{DISKS}", f"click:{RESET}", "Return", "Return", "Return")
+    found = states(locale_dir, tools, "en", *steps)
+    before, after, closed, _, again = found[3], found[4], *found[5:]
+    assert choices(before) == [KDE_DISKS, f"(x) {GPARTED}", GNOME_DISKS]
+    assert zone(before, "dialog")["actions"] == [[RESET, True], ["Close", True]]
+    assert choices(after) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
+    # Nothing is left to forget: the keyboard is on the next button.
+    assert (zone(after, "dialog")["actions"], after["keyboard"]) == (
+        [[RESET, False], ["Close", True]],
+        "Close",
+    )
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}, "view": "list"}
+    # Closed with this button: back to the general menu, and the window has no open line.
+    assert (closed["dialog"], closed["keyboard"]) == ({}, "General menu")
+    assert (zone(again, "dialog")["name"], choices(again)) == ("toolsDialog", [])
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize("key", ["click:Install", "Space", "Return"])
+def test_installs_the_tool_that_the_user_would_like(
+    locale_dir: Path, tools: Path, settings: Path, key: str
+) -> None:
+    baobab = add_tool(tools, "baobab", "exit 0")
+    said = add_installer(tools, "dnfdragora", "filelight")
+    steps = ("type:clean", "Down", "Menu", "Down", "Tab", key, "look", "wait:is installed", "Escape")
+    found = states(locale_dir, tools, "en", *steps)
+    asked, _, arrived, closed = found[-4:]
+    assert found[5]["keyboard"] == "Install"
+    names = ["Filelight", "Disk Usage Analyzer", "BleachBit"]
+    assert choices(found[5]) == [names[0], f"(x) {names[1]}", names[2]]
+    # The button is about to go away: the keyboard is on the tool.
+    assert (asked["keyboard"], asked["notifications"]) == ("Filelight", ["Opening dnfdragora..."])
+    # It is the tool of the entry now. It does not open: the user is choosing.
+    message = 'Filelight is installed. It now opens "Free up space".'
+    assert (arrived["message"], arrived["error"], arrived["keyboard"]) == (message, False, "Filelight")
+    assert choices(arrived) == [f"(x) {names[0]}", *names[1:]]
+    assert zone(arrived, "dialog")["choices"][0][1] == "Tool of your desktop. Default"
+    assert arrived["ended"] == [["dnfdragora", 0]]
+    assert said.read_text(encoding="utf-8") == "--install filelight\n"
+    assert not was_started(baobab)
+    # The best tool of the desktop is no choice to keep.
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}}
+    assert (closed["message"], closed["looking"]) == ("", False)
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_names_the_package_of_a_missing_tool_without_an_installer(locale_dir: Path, tools: Path) -> None:
+    add_tool(tools, "gparted", "exit 0")
+    state = states(locale_dir, tools, "fr", "type:partition", "Down", "Menu")[-1]
+    dialog = zone(state, "dialog")
+    assert [(name, said) for name, said, _ in dialog["choices"]] == [
+        (
+            "Gestionnaire de partitions de KDE",
+            "Outil de votre bureau. Pas installé (paquet Mageia\u00a0: partitionmanager)",
+        ),
+        ("GParted", "Marche sur tous les bureaux. Par défaut"),
+        (
+            "Disques (GNOME)",
+            "Marche sur tous les bureaux. Pas installé (paquet Mageia\u00a0: gnome-disk-utility)",
+        ),
+    ]
+    assert dialog["actions"] == [["Revenir aux choix par défaut", False], ["Fermer", True]]
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -1012,9 +1134,9 @@ def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools:
         *((("Tab", as_list), ("Space", as_list)) if view == "list" else (("Tab", as_list),)),
         *(
             ("Tab", general),
-            ("Return", "Keyboard shortcuts"),
+            ("Return", "Choose the tools..."),
             ("Escape", general),
-            ("F10", "Keyboard shortcuts"),
+            ("F10", "Choose the tools..."),
         ),
         *(("Up", "About Arcana"), ("Return", ABOUT), ("Escape", general)),
         # Choose a category, open a tool, close its message.
@@ -1028,10 +1150,10 @@ def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools:
         # Install a missing tool with the button of its message.
         *(("Return", "Install"), ("Tab", "Close"), ("Escape", missing), ("Return", "Install")),
         *(("Space", missing), ("wait-end", missing)),
-        # The menu, a choice, then the menu closed.
+        # The window of the tools, a choice, then the window closed.
         *(("Escape", "Search"), ("type:partition", "Search"), ("Down", disks)),
-        *(("Menu", "KDE Partition Manager"), ("Down", "GParted"), ("Return", disks)),
-        *(("Shift+F10", "KDE Partition Manager"), ("Escape", disks)),
+        *(("Menu", disks), ("Down", KDE_DISKS), ("Down", GPARTED), ("Return", GPARTED), ("Escape", disks)),
+        *(("Shift+F10", disks), ("Escape", disks)),
         # Enter on a category shows its tools, even during a search.
         *(("Left", "Software"), ("Return", "Install and remove software"), ("Escape", "Search")),
     ]
@@ -1083,7 +1205,7 @@ def test_a_change_of_view_keeps_the_entry_and_the_search(locale_dir: Path, tools
 
 @pytest.mark.usefixtures("kirigami")
 def test_the_general_menu_opens_in_every_way(locale_dir: Path, tools: Path) -> None:
-    names = ["Keyboard shortcuts", "Report a problem...", "About Arcana"]
+    names = ["Choose the tools...", "Keyboard shortcuts", "Report a problem...", "About Arcana"]
     ways = [
         ("F10",),
         ("click:General menu",),
@@ -1100,19 +1222,20 @@ def test_the_general_menu_opens_in_every_way(locale_dir: Path, tools: Path) -> N
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_general_menu_leaves_the_search_and_the_menu_of_the_tools(locale_dir: Path, tools: Path) -> None:
+def test_the_general_menu_leaves_the_search_and_the_tools(locale_dir: Path, tools: Path) -> None:
     add_disk_tools(tools)
-    # F10 during a search, then Shift+F10 on an entry: another menu.
+    # F10 during a search, then Shift+F10 on an entry: not the menu, the tools of the entry.
     steps = ("type:partition", "F10", "Escape", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Down", "Shift+F10")
     found = states(locale_dir, tools, "en", *steps)
-    assert menu(found[2])[0] == "Keyboard shortcuts"
+    assert menu(found[2])[0] == "Choose the tools..."
     assert {state["search"] for state in found[1:]} == {"partition"}
-    assert menu(found[-1]) == ["(x) KDE Partition Manager", "GParted"]
+    assert menu(found[-1]) == []
+    assert choices(found[-1]) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
 
 
 @pytest.mark.usefixtures("kirigami")
 def test_reports_a_problem_in_the_browser(locale_dir: Path, tools: Path) -> None:
-    state = states(locale_dir, tools, "en", "F10", "Down", "Return")[-1]
+    state = states(locale_dir, tools, "en", "F10", "Down", "Down", "Return")[-1]
     assert state["pages"] == ["https://github.com/VertOurs/Arcana/issues"]
     assert (state["message"], state["keyboard"]) == ("", "General menu")
 
@@ -1120,7 +1243,7 @@ def test_reports_a_problem_in_the_browser(locale_dir: Path, tools: Path) -> None
 @pytest.mark.usefixtures("kirigami")
 def test_says_that_no_browser_opened(locale_dir: Path, tools: Path) -> None:
     # Not states(): this Qt, without a desktop, also says that it opens nothing.
-    result = probe(locale_dir, tools, "en", "no-browser", "F10", "Down", "Return")
+    result = probe(locale_dir, tools, "en", "no-browser", "F10", "Down", "Down", "Return")
     state = json.loads(result.stdout.splitlines()[-1])
     address = "https://github.com/VertOurs/Arcana/issues"
     assert (state["message"], state["error"]) == (f"No browser could open this page: {address}", True)
@@ -1177,29 +1300,13 @@ def test_the_name_of_arcana_is_under_the_categories_when_there_is_room(locale_di
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_right_button_of_the_mouse_opens_the_menu(locale_dir: Path, tools: Path, view: str) -> None:
-    default, other = add_disk_tools(tools)
-    add_tool(tools, "drakhardware", "exit 0")
-    steps = ("click:Hardware and disks", f"right-click:{DISKS}", "Escape", "right-click:Hardware")
-    _, _, opened, _, without = states(locale_dir, tools, "en", *steps)
-    assert menu(opened) == ["(x) KDE Partition Manager", "GParted"]
-    assert_selected(opened, "tools", 1)
-    assert opened["menu_hides"] == []
-    # An entry without a choice has no menu. Neither click opened a tool.
-    assert menu(without) == []
-    assert without["notifications"] == []
-    assert not was_started(default)
-    assert not was_started(other)
-
-
-@pytest.mark.usefixtures("kirigami")
 def test_the_choice_is_still_there_at_the_next_start(locale_dir: Path, tools: Path, settings: Path) -> None:
     _, other = add_disk_tools(tools)
     states(locale_dir, tools, "en", "click:Hardware and disks", f"right-click:{DISKS}", "click:GParted")
     # Arcana was closed. The same settings, a new window.
     steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
-    assert menu(found[3]) == ["KDE Partition Manager", "(x) GParted", BACK]
+    assert choices(found[3]) == [KDE_DISKS, f"(x) {GPARTED}", GNOME_DISKS]
     assert found[-1]["notifications"] == ["Opening GParted..."]
     assert starts(other) == 1
 
@@ -1215,8 +1322,9 @@ def test_a_preferred_tool_that_was_removed_leaves_the_default_one(
     settings.write_text(written, encoding="utf-8")
     steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
-    # GParted is not offered, and the user can still forget it.
-    assert menu(found[3]) == ["(x) KDE Partition Manager", "GNOME Disks", BACK]
+    # GParted is not there, and the user can still forget it.
+    assert choices(found[3]) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
+    assert zone(found[3], "dialog")["actions"][0] == [RESET, True]
     assert found[-1]["notifications"] == ["Opening KDE Partition Manager..."]
     assert starts(default) == 1
     assert {state["message"] for state in found} == {""}
@@ -1234,7 +1342,7 @@ def test_a_damaged_file_of_settings_is_not_an_error(
     settings.write_bytes(content)
     steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
-    assert menu(found[3]) == ["(x) KDE Partition Manager", "GParted"]
+    assert choices(found[3]) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
     assert found[-1]["notifications"] == ["Opening KDE Partition Manager..."]
     assert {state["message"] for state in found} == {""}
     assert not was_started(other)
@@ -1248,25 +1356,17 @@ def test_says_why_a_choice_was_not_saved(
     default, other = add_disk_tools(tools)
     settings.parent.parent.mkdir()
     settings.parent.parent.chmod(0o500)
-    steps = (
-        "type:partition",
-        "Down",
-        "Menu",
-        "Down",
-        "Return",
-        "Menu",
-        "Escape",
-        "Return",
-        "wait-end",
-    )
+    steps = ("type:partition", "Down", "Menu", "Down", "Down", "Return", "Escape", "Return", "wait-end")
     try:
         found = states(locale_dir, tools, "fr", *steps)
     finally:
         settings.parent.parent.chmod(0o700)
+    # Said in the window of the tools. The mark is still on the default tool, which opens.
     reason = "Votre choix n’a pas pu être enregistré. Raison donnée par le système\u00a0: Permission denied"
-    assert [state["message"] for state in found[5:]] == [reason] * 3 + [""] * 2
-    # Nothing changed: the mark is still on the default tool, which opens.
-    assert menu(found[6]) == ["(x) Gestionnaire de partitions de KDE", "GParted"]
+    assert [state["message"] for state in found] == [""] * 6 + [reason] + [""] * 3
+    assert found[6]["error"]
+    names = ["(x) Gestionnaire de partitions de KDE", "GParted", "Disques (GNOME)"]
+    assert choices(found[5]) == choices(found[6]) == names
     assert found[-1]["notifications"] == ["Ouverture\u00a0: Gestionnaire de partitions de KDE…"]
     assert starts(default) == 1
     assert not was_started(other)
@@ -1313,9 +1413,9 @@ def test_every_symbolic_icon_has_the_colour_of_the_text(
     variables = with_theme(kept, tools.parent / "colours", theme, icons)
     variables.pop("QT_QUICK_BACKEND")
     variables |= {"LIBGL_ALWAYS_SOFTWARE": "1", "PATH": str(tools)}
-    result = probe(locale_dir, tools, "en", "measure", variables=variables)
+    result = probe(locale_dir, tools, "en", "measure", "F10", "Return", "measure", variables=variables)
     assert result.returncode == 0, result.stderr
-    state = json.loads(result.stdout.splitlines()[-1])
+    _, state, _, _, choosing = map(json.loads, result.stdout.splitlines())
     # The three buttons of the band.
     band = zone(state, "band")
     text, _ = cast(list[tuple[str, str]], band["drawn"])[-1]
@@ -1329,54 +1429,71 @@ def test_every_symbolic_icon_has_the_colour_of_the_text(
         for icon, behind_icon in icons_drawn:
             assert behind_icon == behind
             assert contrast(icon, text) < 1.1, (line["texts"], icon, text)
+    # The arrows of the window of the tools, the ones that are in sight.
+    dialog = zone(choosing, "dialog")
+    text, _ = dialog["drawn"][0]
+    arrows = [
+        drawn
+        for name, drawn in zip(dialog["icons"], dialog["icon_drawn"], strict=True)
+        if name == "go-down-symbolic" and drawn
+    ]
+    assert len(arrows) > 3
+    # Thin lines: a little of what is behind stays in their colour.
+    assert [icon for icon, _ in arrows if contrast(icon, text) >= 1.4] == []
 
 
-@pytest.mark.parametrize("scale", ["1", "2"])
-@pytest.mark.parametrize("language", ["en", "fr"])
-def test_no_menu_is_cut_in_the_smallest_window(
+@pytest.mark.parametrize(
+    ("language", "scale", "size", "installer"),
+    [
+        ("en", "1", 10, "dnfdragora"),
+        ("fr", "1", 18, "dnfdragora"),
+        # Without an installer, a missing tool has a longer label, and no button.
+        ("en", "2", 18, ""),
+        ("fr", "2", 10, ""),
+    ],
+)
+def test_nothing_is_cut_in_the_window_of_the_tools(
     locale_dir: Path,
     tools: Path,
+    tmp_path: Path,
     plasma: dict[str, str],
-    monkeypatch: pytest.MonkeyPatch,
     settings: Path,
-    view: str,
+    monkeypatch: pytest.MonkeyPatch,
     language: str,
     scale: str,
+    size: int,
+    installer: str,
 ) -> None:
-    add_every_tool(tools)
-    # The user chose a tool everywhere: each menu has its longest form, with "Back to the default choice".
-    settings.parent.mkdir(parents=True)
-    chosen = {entry.id: entry.alternatives[0].command[0] for entry in CATALOG.entries}
-    settings.write_text(json.dumps({"tools": chosen}), encoding="utf-8")
+    if installer:
+        add_installer(tools, installer)
+    # In each entry the last tool, which is not the default one.
+    for tool in {entry.alternatives[-1].command[0] for entry in CATALOG.entries}:
+        add_tool(tools, tool, "exit 0")
     # The test finds the same tools as the window.
     monkeypatch.setenv("PATH", str(tools))
     monkeypatch.setattr(selection, "ROOT", tools.parent / "root")
-    translate = load_translations(locale_dir, [language]).gettext
-    # With the keyboard: the list moves by itself to a line that is out of sight.
-    steps = ["smallest"]
-    with_choice = []
-    for category in CATALOG.categories:
-        steps += [f"click:{translate(category.name)}", "Right"]
-        for entry in (entry for entry in CATALOG.entries if entry.category == category.id):
-            if len(offered(entry, ["KDE"])) > 1:
-                with_choice.append(entry)
-                steps += ["Menu", "Escape"]
-            steps.append("Down")
-    variables = plasma | {"QT_SCALE_FACTOR": scale}
-    found = states(locale_dir, tools, language, *steps, variables=variables)[2:]
+    tasks = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ["KDE"], settings).tasks()
+    steps = ["smallest", "F10", "Return"]
+    stops = 0
+    for task in tasks:
+        # To the next line, which opens and closes the other one, then through its tools.
+        steps += ["Down"] * (stops + 1) + ["Return"]
+        stops = len(task.tools) + sum(tool.can_install for tool in task.tools) + 1
+    steps += ["Down"] * stops
+    variables = with_letters(plasma, tmp_path / "home", size) | {"QT_SCALE_FACTOR": scale}
+    found = states(locale_dir, tools, language, *steps, variables=variables)[3:]
     assert {tuple(cast(list[int], state["size"])) for state in found} == {(540, 360)}
     assert cut_texts(found) == []
-    # Every menu was open, whole, with its last line.
-    menus = [state for state in found if state["menu"]]
-    assert len(menus) == len(with_choice) == 11
-    assert [state["menu_cut"] for state in menus] == [[]] * len(menus)
-    # Under its line, or over it at the bottom of the window: the line of the menu stays in sight.
-    assert [state["menu_hides"] for state in menus] == [[]] * len(menus)
-    assert all(any(line["selected"] for line in lines(state, "tools")) for state in menus)
-    assert {menu(state)[-1] for state in menus} == {translate(BACK)}
-    assert [len(menu(state)) - 1 for state in menus] == [
-        len(offered(entry, ["KDE"])) for entry in with_choice
-    ]
+    assert [state["overlaps"] for state in found if state["overlaps"]] == []
+    # Every line was open once.
+    expected = [[("(x) " if tool.current else "") + tool.name for tool in task.tools] for task in tasks]
+    opened = [choices(state) for step, state in zip(steps[2:], found, strict=True) if step == "Return"]
+    assert opened[1:] == expected
+    # What the keyboard is on is whole in the window. A button has no text of its own.
+    names = {task.name for task in tasks} | {tool.name for task in tasks for tool in task.tools}
+    places = [(state["keyboard"], zone(state, "dialog")) for state in found[1:]]
+    assert [name for name, dialog in places if name in names and name not in dialog["in_sight"]] == []
+    assert names <= {name for name, _ in places}
 
 
 def test_a_broken_window_gives_a_readable_error(locale_dir: Path, tools: Path, tmp_path: Path) -> None:

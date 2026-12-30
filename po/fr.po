@@ -50,6 +50,11 @@ msgstr "Arcana n’a pas pu lire sa liste d’outils :"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "{tool} is installed. It now opens \"{entry}\"."
+msgstr "{tool} est installé. Il ouvre maintenant « {entry} »."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} is installed and opens. You can close {installer}."
 msgstr "{tool} est installé et s’ouvre. Vous pouvez fermer {installer}."
 
@@ -82,6 +87,22 @@ msgstr "Ouverture : {tool}…"
 #: src/arcana/core/control_center.py
 msgid "Not installed"
 msgstr "Pas installé"
+
+#: src/arcana/core/control_center.py
+msgid "Changing the tool changes no setting of the computer."
+msgstr "Changer d’outil ne modifie aucun réglage de l’ordinateur."
+
+#: src/arcana/core/control_center.py
+msgid "Tool of your desktop"
+msgstr "Outil de votre bureau"
+
+#: src/arcana/core/control_center.py
+msgid "Tool of Mageia"
+msgstr "Outil de Mageia"
+
+#: src/arcana/core/control_center.py
+msgid "Works on every desktop"
+msgstr "Marche sur tous les bureaux"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
@@ -159,9 +180,17 @@ msgstr "Licence : GPL-2.0-or-later"
 msgid "Open this page in the browser"
 msgstr "Ouvrir cette page dans le navigateur"
 
+#: src/arcana/ui/qml/BaseDialog.qml
+msgid "Close"
+msgstr "Fermer"
+
 #: src/arcana/ui/qml/EntryDelegate.qml
 msgid "Menu key: other tools."
 msgstr "Touche Menu : autres outils."
+
+#: src/arcana/ui/qml/GeneralMenu.qml
+msgid "Choose the tools..."
+msgstr "Choisir les outils…"
 
 #: src/arcana/ui/qml/GeneralMenu.qml src/arcana/ui/qml/ShortcutsDialog.qml
 msgid "Keyboard shortcuts"
@@ -174,10 +203,6 @@ msgstr "Signaler un problème…"
 #: src/arcana/ui/qml/Main.qml
 msgid "Results: {count}"
 msgstr "Résultats : {count}"
-
-#: src/arcana/ui/qml/Main.qml
-msgid "Back to the default choice"
-msgstr "Revenir au choix par défaut"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "No browser could open this page: {address}"
@@ -207,7 +232,7 @@ msgstr "Vue en liste"
 msgid "General menu"
 msgstr "Menu général"
 
-#: src/arcana/ui/qml/Main.qml
+#: src/arcana/ui/qml/Main.qml src/arcana/ui/qml/ToolDelegate.qml
 msgid "Install"
 msgstr "Installer"
 
@@ -286,9 +311,37 @@ msgstr "Ouvrir le menu général"
 msgid "Close Arcana"
 msgstr "Fermer Arcana"
 
-#: src/arcana/ui/qml/SmallWindow.qml
-msgid "Close"
-msgstr "Fermer"
+#: src/arcana/ui/qml/TaskDelegate.qml
+msgid "Expanded"
+msgstr "Déplié"
+
+#: src/arcana/ui/qml/TaskDelegate.qml
+msgid "Collapsed"
+msgstr "Replié"
+
+#: src/arcana/ui/qml/TaskDelegate.qml
+msgid "Read this before you change."
+msgstr "À savoir avant de changer."
+
+#: src/arcana/ui/qml/ToolDelegate.qml
+msgid "Default"
+msgstr "Par défaut"
+
+#: src/arcana/ui/qml/ToolsDialog.qml
+msgid "Choose the tools"
+msgstr "Choisir les outils"
+
+#: src/arcana/ui/qml/ToolsDialog.qml
+msgid "Back to the default choices"
+msgstr "Revenir aux choix par défaut"
+
+#: src/arcana/ui/qml/ToolsDialog.qml
+msgid ""
+"For each task, Arcana opens the tool chosen for your desktop. You can take "
+"another one here."
+msgstr ""
+"Pour chaque tâche, Arcana ouvre l’outil choisi pour votre bureau. Vous "
+"pouvez en prendre un autre ici."
 
 #. The name of the category "software"
 #: src/arcana/data/catalog.toml
@@ -1203,11 +1256,6 @@ msgstr "KSystemLog"
 #: src/arcana/data/catalog.toml
 msgid "More complete, menus in English"
 msgstr "Plus complet, menus en anglais"
-
-#. A few words under the name of the tool draklocale, to help to choose it. Keep it short.
-#: src/arcana/data/catalog.toml
-msgid "Tool of Mageia"
-msgstr "Outil de Mageia"
 
 #. A few words under the name of the tool BleachBit, to help to choose it. Keep it short.
 #: src/arcana/data/catalog.toml

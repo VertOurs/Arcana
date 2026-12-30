@@ -36,9 +36,15 @@ label = QLabel("Autre")
 label.show()
 app.exec()
 """
-SOURCES = "Sources de logiciels."
-MENU_KEY = "Choisir d’où viennent les logiciels et les mises à jour. Touche Menu\u00a0: autres outils."
-BACK = "Revenir au choix par défaut."
+SERVICES = "Services du système."
+MENU_KEY = (
+    "Démarrer, arrêter et vérifier les programmes qui tournent en arrière-plan. "
+    "Touche Menu\u00a0: autres outils."
+)
+WARNING = (
+    "À savoir avant de changer. SystemdGenie montre tous les services, même ceux dont le système a besoin "
+    "pour démarrer. En arrêter un au hasard peut bloquer l’ordinateur."
+)
 SOFTWARE = "Installer et supprimer des logiciels."
 SENTENCE = "Trouver, ajouter et supprimer des applications."
 # What the line of a missing tool says, in each view. The message names the package in both.
@@ -103,12 +109,6 @@ def arcana(desktop: Desktop, orca: Orca, start_arcana: Callable[[str], Arcana]) 
     return arcana
 
 
-def add_sources(desktop: Desktop) -> None:
-    """Two tools for "Software sources": the line then has a menu."""
-    desktop.add_command("emporium")
-    desktop.add_command("drakrpm-editmedia")
-
-
 def test_says_that_a_tool_is_missing(view: str, arcana: Arcana, orca: Orca) -> None:
     arcana.press("Down")
     # The entry, its description and its notice, each one once.
@@ -128,7 +128,10 @@ def test_says_that_a_missing_tool_can_be_installed(
     arcana.press("Return")
     # The message once, then its button, which has the keyboard.
     said = orca.hears("Installer button.")
-    message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
+    message = (
+        "rpmdrake n’est pas installé. «\u00a0Installer\u00a0» ouvre dnfdragora, "
+        "puis rpmdrake s’ouvrira tout seul."
+    )
     assert times(said, message) == 1
     arcana.press("Escape")
     orca.hears(SOFTWARE)
@@ -147,7 +150,21 @@ def test_says_which_view_is_chosen(arcana: Arcana, orca: Orca) -> None:
 
 def test_reads_the_general_menu_and_its_windows(arcana: Arcana, orca: Orca) -> None:
     arcana.press("F10")
-    orca.hears("Menu général push button menu.", "Raccourcis clavier.")
+    orca.hears("Menu général push button menu.", "Choisir les outils…")
+    arcana.press("Return")
+    intro = (
+        "Pour chaque tâche, Arcana ouvre l’outil choisi pour votre bureau. "
+        "Vous pouvez en prendre un autre ici."
+    )
+    said = orca.hears("Choisir les outils dialog", intro)
+    # Nothing of the lines under it.
+    assert said[said.index("Choisir les outils dialog") + 1 :] == [intro]
+    arcana.press("Escape")
+    orca.hears("Menu général push button menu.")
+    arcana.press("F10")
+    orca.hears("Choisir les outils…")
+    arcana.press("Down")
+    orca.hears("Raccourcis clavier.")
     arcana.press("Down")
     orca.hears("Signaler un problème…")
     arcana.press("Down")
@@ -165,6 +182,7 @@ def test_reads_the_general_menu_and_its_windows(arcana: Arcana, orca: Orca) -> N
     arcana.press("Escape")
     orca.hears("Menu général push button menu.")
     arcana.press("F10")
+    arcana.press("Down")
     orca.hears("Raccourcis clavier.")
     arcana.press("Return")
     keys = "Ctrl+F: Rechercher. Entrée, Espace: Ouvrir l’outil."
@@ -231,30 +249,65 @@ def test_says_how_many_results_once(arcana: Arcana, orca: Orca) -> None:
     assert "Résultats\u00a0: 0" not in said
 
 
-def test_reads_the_menu_each_time_it_opens(desktop: Desktop, view: str, arcana: Arcana, orca: Orca) -> None:
-    add_sources(desktop)
-    arcana.press("Escape")
+def test_reads_the_window_of_the_tools_part_by_part(
+    desktop: Desktop, view: str, arcana: Arcana, orca: Orca
+) -> None:
+    desktop.add_command("drakxservices")
+    desktop.add_command("systemdgenie")
     # The list is read again when it changes: the tools were just installed.
-    arcana.press("type:dépôt")
+    arcana.press("type:daemon")
     arcana.press("Down")
     # The line names the key, once.
-    assert times(orca.hears(SOURCES, MENU_KEY), "Touche Menu") == 1
+    assert times(orca.hears(SERVICES, MENU_KEY), "Touche Menu") == 1
+    # The second time, it speaks as the first time.
     for _ in range(2):
         arcana.press("Shift+F10")
-        orca.hears("Emporium checked.")
-        arcana.press("Down")
-        orca.hears("drakrpm-editmedia not checked.")
+        orca.hears("Services du système button.", "drakxservices. Déplié.", "Choisir les outils")
         arcana.press("Escape")
-        orca.hears(SOURCES)
-    # Choose the second tool: the menu then has its last line. No line is a separator.
-    arcana.press("Shift+F10")
-    orca.hears("Emporium checked.")
-    arcana.press("Down")
-    arcana.press("Return")
-    orca.hears(SOURCES)
+        orca.hears(SERVICES)
     arcana.press("Menu")
-    orca.hears("Emporium not checked.")
+    orca.hears("Choisir les outils")
+    # Each tool, whether it is the chosen one, and its note.
+    arcana.press("Down")
+    said = orca.hears("drakxservices selected radio button.", "Outil de Mageia. Par défaut.")
+    assert len(said) == 2
+    arcana.press("Down")
+    said = orca.hears("SystemdGenie not selected radio button.", "Plus complet, menus en anglais.")
+    assert len(said) == 2
+    # Orca says what a real space bar does to such a button: here the keys do not go through it.
+    arcana.press("Space")
+    # The warning, once.
+    arcana.press("Down")
+    assert orca.hears(WARNING) == [WARNING]
+    arcana.press("Up")
+    orca.hears("SystemdGenie selected radio button.")
+    arcana.press("Down")
+    orca.hears(WARNING)
+    # The next line, which is closed. Then this one, with its new tool.
+    arcana.press("Down")
+    orca.hears("Utilisateurs button.", "Configuration du système (Plasma). Replié.")
+    for _ in range(4):
+        arcana.press("Up")
+    orca.hears("Services du système button.", "SystemdGenie. Déplié.")
+    arcana.press("Return")
+    orca.hears("SystemdGenie. Replié")
+
+
+def test_says_that_a_tool_of_the_window_was_installed(
+    desktop: Desktop, arcana: Arcana, orca: Orca, tmp_path: Path
+) -> None:
+    desktop.add_command("drakxservices")
+    desktop.add_command("dnfdragora")
+    arcana.press("type:daemon")
+    arcana.press("Down")
+    arcana.press("Menu")
     arcana.press("Down")
     arcana.press("Down")
-    said = orca.hears("drakrpm-editmedia checked.", BACK)
-    assert "separator" not in " ".join(said)
+    orca.hears("SystemdGenie not selected radio button.", "Plus complet, menus en anglais. Pas installé.")
+    arcana.press("Down")
+    orca.hears("Installer button.", "SystemdGenie.")
+    arcana.press("Return")
+    orca.hears("Ouverture\u00a0: dnfdragora…")
+    desktop.add_command("systemdgenie")
+    message = "SystemdGenie est installé. Il ouvre maintenant «\u00a0Services du système\u00a0»."
+    assert times(orca.hears(message), "SystemdGenie est installé") == 1

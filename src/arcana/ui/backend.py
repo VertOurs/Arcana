@@ -9,7 +9,7 @@ from dataclasses import asdict
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
 from arcana import __version__
-from arcana.core.control_center import Answer, ControlCenter, Item
+from arcana.core.control_center import Answer, ControlCenter, Item, Task
 from arcana.ui.images import entry_image
 from arcana.ui.motion import allows_animations
 
@@ -17,10 +17,9 @@ from arcana.ui.motion import allows_animations
 INTERVAL = 1000
 
 
-def _plain(item: Item) -> dict[str, object]:
-    """An entry as QML reads it: a JavaScript object, with an array for its tools, and its drawing."""
-    choices = [asdict(choice) for choice in item.choices]
-    return asdict(item) | {"choices": choices, "image": entry_image(item.id)}
+def _plain(item: Item | Task) -> dict[str, object]:
+    """An entry as QML reads it: a JavaScript object, with its drawing."""
+    return asdict(item) | {"image": entry_image(item.id)}
 
 
 class Backend(QObject):
@@ -54,13 +53,28 @@ class Backend(QObject):
     def search(self, query: str) -> list[dict[str, object]]:
         return [_plain(item) for item in self._control_center.search(query)]
 
+    @Slot(result=list)
+    def tasks(self) -> list[dict[str, object]]:
+        """The entries that several tools can open, each one with an array of its tools."""
+        return [
+            _plain(task) | {"tools": [asdict(tool) for tool in task.tools]}
+            for task in self._control_center.tasks()
+        ]
+
     @Slot(str, str, result=str)
     def prefer(self, entry_id: str, command: str) -> str:
-        """Keep another tool for an entry, or the default one with an empty command.
-
-        The answer is the text to display when the choice could not be kept.
-        """
+        """Keep another tool for an entry. The answer is the text to display when that could not be done."""
         return self._control_center.prefer(entry_id, command)
+
+    @Slot(result=bool)
+    def has_choices(self) -> bool:
+        """Whether the user prefers a tool somewhere."""
+        return self._control_center.has_choices()
+
+    @Slot(result=str)
+    def forget_choices(self) -> str:
+        """Go back to the default tools everywhere. The answer is the same as the one of prefer()."""
+        return self._control_center.forget_choices()
 
     @Slot(result=str)
     def view(self) -> str:
@@ -88,6 +102,11 @@ class Backend(QObject):
     @Slot(str, result=dict)
     def install(self, entry_id: str) -> dict[str, object]:
         return self._started(self._control_center.install(entry_id))
+
+    @Slot(str, str, result=dict)
+    def install_tool(self, entry_id: str, command: str) -> dict[str, object]:
+        """Install a tool that the user would like for an entry: it does not open."""
+        return self._started(self._control_center.install_tool(entry_id, command))
 
     def _started(self, answer: Answer) -> dict[str, object]:
         if self._control_center.is_waiting:

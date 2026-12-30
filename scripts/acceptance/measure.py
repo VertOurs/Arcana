@@ -106,6 +106,11 @@ class Measure:
         self.background = background_of(state)
         if is_dark(state) is not self.dark:
             self.problems.append(f"{category} : le fond est {self.background}")
+        self.look(state)
+        return {line["texts"][0] for line in state["tools"] if all(line["drawn"])}
+
+    def look(self, state: dict[str, Any]) -> None:
+        """Note the texts and the icons that cannot be seen in what the window shows now."""
         for part in parts_of(state):
             for text, colors in zip(part["texts"], part["drawn"], strict=True):
                 if colors:
@@ -115,7 +120,6 @@ class Measure:
                         self.problems.append(f"« {text} » : {colors[0]} sur {colors[1]}")
         for name, color, behind in hidden_icons(state):
             self.problems.append(f"icône de « {name} » invisible : {color} sur {behind}")
-        return {line["texts"][0] for line in state["tools"] if all(line["drawn"])}
 
     def __str__(self) -> str:
         return f"fond {self.background}, {len(self.texts)} textes, contraste le plus faible {self.lowest:.1f}"
