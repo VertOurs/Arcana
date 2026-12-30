@@ -11,7 +11,8 @@ QQC2.Label {
     property color tint: Kirigami.Theme.neutralBackgroundColor
 
     Layout.fillWidth: true
-    Layout.maximumWidth: implicitWidth
+    // A layout only gives whole pixels: rounded down, the last word would go to the next line.
+    Layout.maximumWidth: Math.ceil(implicitWidth)
     font.pointSize: Kirigami.Theme.smallFont.pointSize
     horizontalAlignment: Text.AlignHCenter
     wrapMode: Text.Wrap

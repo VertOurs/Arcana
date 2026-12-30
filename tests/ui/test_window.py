@@ -318,6 +318,20 @@ def test_the_cards_fit_their_texts_after_a_change_of_size(locale_dir: Path, tool
 
 
 @pytest.mark.usefixtures("kirigami")
+def test_a_notice_stays_on_one_line_when_there_is_room(
+    locale_dir: Path, tools: Path, tmp_path: Path, plasma: dict[str, str]
+) -> None:
+    # The letters of Plasma: the width of a text is never a round number of pixels.
+    variables = with_letters(plasma, tmp_path / "home", 10) | {"ARCANA_TEST_VIEW": "list"}
+    steps = ("size:1044x648", "Down", "Left", *["Down"] * (len(CATALOG.categories) - 1))
+    found = states(locale_dir, tools, "fr", *steps, variables=variables)[3:]
+    entries = [line for state in found for line in lines(state, "tools")]
+    assert len(entries) == sum(is_shown(entry, ["KDE"]) for entry in CATALOG.entries)
+    # The name, the description and the notice, which has the name of the package.
+    assert [line["texts"] for line in entries if line["rows"] != [1, 1, 1]] == []
+
+
+@pytest.mark.usefixtures("kirigami")
 def test_searches_opens_and_clears_with_the_keyboard(locale_dir: Path, tools: Path) -> None:
     started = add_tool(tools, "drakboot", "exit 0")
     # Enter does nothing before a search. The accent of "démarrage" is left out.
