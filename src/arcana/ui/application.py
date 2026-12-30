@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import gettext
 import os
+import signal
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -70,6 +71,9 @@ def run(
             cause = problems[-1].toString()
             print(translations.gettext("Cause given by Qt: {cause}").format(cause=cause), file=sys.stderr)
         return 1
+    # Python only sees a signal between two of its own instructions, and Qt gives it none while it
+    # waits: Ctrl-C in a terminal would do nothing.
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
     status = app.exec()
     # The engine must go before the application: Qt does not support the other order.
     del engine

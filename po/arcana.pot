@@ -13,6 +13,18 @@ msgstr ""
 
 #: src/arcana/__main__.py
 msgid ""
+"Usage: arcana [options]\n"
+"\n"
+"Open Arcana, an unofficial control center for Mageia.\n"
+"\n"
+"  -h, --help   show this help and exit\n"
+"  --version    show the version and exit\n"
+"\n"
+"The other options go to Qt."
+msgstr ""
+
+#: src/arcana/__main__.py
+msgid ""
 "Arcana does not run as root. Start it as an ordinary user: the tools it "
 "opens ask for the administrator password themselves."
 msgstr ""

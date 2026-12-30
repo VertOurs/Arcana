@@ -6,8 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `arcana --version` and `arcana --help` answer in the terminal, without opening the window.
+
 ### Fixed
 
+- Ctrl-C in a terminal stops Arcana. It did nothing.
 - On GNOME and Xfce, the window follows the light or dark mode of the desktop also when the account has opened Plasma before. It stayed light under a dark title bar: Plasma leaves its colours in the settings of the account, and Arcana took them for a choice.
 - The search understands a sentence: "add a user", "no space left" or "internet marche pas" find their entry, and so do "l'heure" and "coeur". It looks for whole words or their beginning: "ram" no longer finds "programme". More everyday words are known, in both languages: "drivers", "sauvegarder", "journal", "mises à jour".
 - The button "Install" of a message takes the keyboard when the message comes from a key: Enter or Space presses it, Escape closes the message and goes back to the line. A screen reader says it.

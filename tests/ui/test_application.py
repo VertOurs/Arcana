@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -18,6 +20,14 @@ import QtQml
 QtObject {
     property var backend
     Component.onCompleted: Qt.callLater(() => Qt.exit(7))
+}
+"""
+# Says when it is there, and stays.
+WINDOW_THAT_STAYS = """
+import QtQml
+QtObject {
+    property var backend
+    Component.onCompleted: Qt.callLater(() => console.warn("ready"))
 }
 """
 RUN = """
@@ -53,3 +63,22 @@ def test_the_application(tmp_path: Path, chosen: str, style: str) -> None:
     # Wayland finds the icon and the name of the window with the name of the desktop file.
     (desktop_file,) = PACKAGING.glob("*.desktop.in")
     assert result.stdout.split() == [desktop_file.name.removesuffix(".desktop.in"), style]
+
+
+def test_ctrl_c_in_a_terminal_stops_arcana(tmp_path: Path) -> None:
+    window = tmp_path / "Window.qml"
+    window.write_text(WINDOW_THAT_STAYS, encoding="utf-8")
+    environment = os.environ | {"QT_QPA_PLATFORM": "offscreen", "QT_FORCE_STDERR_LOGGING": "1"}
+    command = [sys.executable, "-c", RUN, str(window), str(tmp_path / "settings.json")]
+    with subprocess.Popen(command, env=environment, stderr=subprocess.PIPE, text=True) as process:
+        assert process.stderr is not None
+        # Without any line, the reading would wait for ever.
+        watchdog = threading.Timer(30, process.kill)
+        watchdog.start()
+        try:
+            assert any("ready" in line for line in process.stderr)
+            process.send_signal(signal.SIGINT)
+            assert process.wait(10) == -signal.SIGINT
+        finally:
+            watchdog.cancel()
+            process.kill()
