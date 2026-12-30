@@ -141,8 +141,9 @@ Kirigami.ApplicationWindow {
 
     // The name of the application: the same in every language, never translated.
     title: "Arcana"
-    width: Kirigami.Units.gridUnit * 50
-    height: Kirigami.Units.gridUnit * 32
+    // Four cards in a row.
+    width: Kirigami.Units.gridUnit * 58
+    height: Kirigami.Units.gridUnit * 36
     minimumWidth: Kirigami.Units.gridUnit * 30
     minimumHeight: Kirigami.Units.gridUnit * 20
     visible: true
@@ -274,58 +275,87 @@ Kirigami.ApplicationWindow {
         header: ColumnLayout {
             spacing: 0
 
-            Kirigami.SearchField {
-                id: searchField
+            RowLayout {
+                objectName: "topBand"
+                spacing: 0
 
-                objectName: "searchField"
-                Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.largeSpacing
-                focus: true
-                // The list follows the text by itself. "Accepted" must not depend on a delay.
-                autoAccept: false
-                placeholderText: qsTr("Search")
-                Accessible.name: qsTr("Search")
-                // The magnifying glass of Kirigami keeps the dark grey of its file with the icons of
-                // Adwaita: as a mask, it takes the colour that the field gives it.
-                Component.onCompleted: {
-                    for (const child of children) {
-                        if (child instanceof Kirigami.Icon) {
-                            child.isMask = true;
+                // Above the categories, and as wide as they are: the field has the same edges as the
+                // coloured line of a category. In the column itself, the Tab key would not reach the
+                // button of a message (tried during M3a).
+                Item {
+                    Layout.preferredWidth: categoryColumn.Layout.preferredWidth
+                    implicitHeight: searchField.implicitHeight + Kirigami.Units.largeSpacing * 2
+
+                    Kirigami.SearchField {
+                        id: searchField
+
+                        objectName: "searchField"
+                        anchors.fill: parent
+                        anchors.margins: Kirigami.Units.largeSpacing
+                        focus: true
+                        // The list follows the text by itself. "Accepted" must not depend on a delay.
+                        autoAccept: false
+                        placeholderText: qsTr("Search")
+                        Accessible.name: qsTr("Search")
+                        // The magnifying glass of Kirigami keeps the dark grey of its file with the icons of
+                        // Adwaita: as a mask, it takes the colour that the field gives it.
+                        Component.onCompleted: {
+                            for (const child of children) {
+                                if (child instanceof Kirigami.Icon) {
+                                    child.isMask = true;
+                                }
+                            }
+                        }
+
+                        // The button of Kirigami has the same defect, and no way to change its icon.
+                        rightActions: []
+                        rightPadding: clearButton.width + Kirigami.Units.smallSpacing * 2
+
+                        SymbolicButton {
+                            id: clearButton
+
+                            anchors.right: parent.right
+                            anchors.rightMargin: Kirigami.Units.smallSpacing
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Kirigami.Units.iconSizes.smallMedium
+                            height: width
+                            padding: 0
+                            visible: searchField.text !== ""
+                            text: qsTr("Clear the search")
+                            symbol: "edit-clear-symbolic"
+                            focusPolicy: Qt.TabFocus
+                            onClicked: root.clearSearch()
+                        }
+
+                        Keys.onDownPressed: root.focusEntries()
+                        onTextChanged: resultsTimer.restart()
+                        // Elsewhere, the screen reader reads what the keyboard is on.
+                        onActiveFocusChanged: resultsTimer.stop()
+                        Keys.onReturnPressed: openFirstResult()
+                        Keys.onEnterPressed: openFirstResult()
+
+                        // Without any text, Enter would open a tool that the user did not choose.
+                        function openFirstResult(): void {
+                            if (root.searching) {
+                                root.openEntry(entryList.model[entryList.currentIndex], true);
+                            }
                         }
                     }
                 }
 
-                // The button of Kirigami has the same defect, and no way to change its icon.
-                rightActions: []
-                rightPadding: clearButton.width + Kirigami.Units.smallSpacing * 2
+                // Shown whole or not at all: never cut.
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
 
-                SymbolicButton {
-                    id: clearButton
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: Kirigami.Units.smallSpacing
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Kirigami.Units.iconSizes.smallMedium
-                    height: width
-                    padding: 0
-                    visible: searchField.text !== ""
-                    text: qsTr("Clear the search")
-                    symbol: "edit-clear-symbolic"
-                    focusPolicy: Qt.TabFocus
-                    onClicked: root.clearSearch()
-                }
-
-                Keys.onDownPressed: root.focusEntries()
-                onTextChanged: resultsTimer.restart()
-                // Elsewhere, the screen reader reads what the keyboard is on.
-                onActiveFocusChanged: resultsTimer.stop()
-                Keys.onReturnPressed: openFirstResult()
-                Keys.onEnterPressed: openFirstResult()
-
-                // Without any text, Enter would open a tool that the user did not choose.
-                function openFirstResult(): void {
-                    if (root.searching) {
-                        root.openEntry(entryList.model[entryList.currentIndex], true);
+                    Kirigami.Heading {
+                        objectName: "heading"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: implicitWidth <= parent.width
+                        text: root.searching ? qsTr("Search results") : categoryList.model[categoryList.currentIndex]?.name ?? ""
+                        font.weight: Font.DemiBold
+                        level: 2
                     }
                 }
             }
@@ -368,6 +398,8 @@ Kirigami.ApplicationWindow {
             spacing: 0
 
             QQC2.ScrollView {
+                id: categoryColumn
+
                 Layout.fillHeight: true
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 14
 

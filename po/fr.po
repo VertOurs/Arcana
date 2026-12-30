@@ -146,6 +146,10 @@ msgid "Clear the search"
 msgstr "Effacer la recherche"
 
 #: src/arcana/ui/qml/Main.qml
+msgid "Search results"
+msgstr "Résultats de la recherche"
+
+#: src/arcana/ui/qml/Main.qml
 msgid "Install"
 msgstr "Installer"
 
