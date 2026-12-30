@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search: VertOurs, 2026-12-30)
 
 ## Context
 
@@ -49,7 +49,17 @@ root_window = true                   # optional: its window runs as root, see "L
 
 ### Keywords and search
 
-`keywords` is one text, with ";" between the words, as in a desktop file: a translator can write more or fewer words than the English text has. It holds the usual words and the name of the tool of the current control center (diskdrake, drakfont). Nobody sees them. The search puts first the entries whose name holds the words, then those that also need the keywords, then those that also need the description.
+`keywords` is one text, with ";" between the words, as in a desktop file: a translator can write more or fewer words than the English text has. It holds the usual words and the name of the tool of the current control center (diskdrake, drakfont). Nobody sees them.
+
+The search takes a whole sentence, "ajouter un utilisateur" for example (`core/search.py`; VertOurs, 2026-12-30). Before, every word typed had to be somewhere in the texts of the entry, as a run of letters: an article was enough to find nothing, and "ram" was found in "programme".
+
+1. The query and the texts are cut into words, at the apostrophes and the hyphens too, without regard to capital letters and accents. "œ" is "oe".
+2. The small words of the query are left out: articles, pronouns, prepositions, negations. One list for the two languages. "son" is not in it: it is the French for "his" and for "sound". When nothing is left, the words count as typed.
+3. A word typed counts when a word of the entry starts with it. The middle of a word does not count.
+4. When entries have every word, only they are shown. Otherwise, those that have the most words.
+5. Among them, in this order: those that have the most words exactly as typed; the name before the keywords before the description, by the last text that is needed; the order of the catalog.
+
+So a plural finds nothing in a singular ("drivers" in "driver"): the keywords have both when people type both.
 
 ### Installed or not
 

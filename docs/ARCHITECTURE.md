@@ -36,7 +36,9 @@ When no tool of the entry is installed, the message has a button "Install" if on
 3. A line of the menu calls `prefer()` of `ui/backend.py`, then of `core/control_center.py`. `core/settings.py` writes the choice in `settings.json`, in the folder of the settings of the user (`$XDG_CONFIG_HOME/arcana`, or `~/.config/arcana`), and the window reads its list again.
 4. The file is read once for each list displayed, and once when an entry opens. Missing or damaged, it means no choice. When it cannot be written, `prefer()` gives the window a message with the reason of the system.
 
-The search (`core/search.py`) compares the translated names, keywords and descriptions, in this order of importance (`core/control_center.py`, ADR 0009).
+## From the search field to the list
+
+The window gives the text to `core/control_center.py`, which gives `core/search.py` the translated name, keywords and description of each entry, in this order of importance. The search cuts the text into words and leaves the small ones out ("the", "un", "pas"). A word counts when a word of the entry starts with it. The entries that have the most words are shown, and the ones that have them exactly as typed come first (ADR 0009, "Keywords and search").
 
 ## Rules for QML files
 

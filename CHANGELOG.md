@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - On GNOME and Xfce, the window follows the light or dark mode of the desktop also when the account has opened Plasma before. It stayed light under a dark title bar: Plasma leaves its colours in the settings of the account, and Arcana took them for a choice.
+- The search understands a sentence: "add a user", "no space left" or "internet marche pas" find their entry, and so do "l'heure" and "coeur". It looks for whole words or their beginning: "ram" no longer finds "programme". More everyday words are known, in both languages: "drivers", "sauvegarder", "journal", "mises à jour".
 - After a change between light and dark while Arcana is open, the new lines no longer have a fixed-width font.
 
 ## [0.8.0] - 2026-12-29
