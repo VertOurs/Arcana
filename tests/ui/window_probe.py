@@ -207,6 +207,7 @@ def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
     return [
         {
             "texts": texts(delegate),
+            "fonts": [label.property("font").family() for label in labels(delegate)],
             # The background shows which line is selected, and its border which one Enter opens.
             "background": background(delegate),
             "cut": [label.property("text") for label in labels(delegate) if is_cut(label, delegate, view)],

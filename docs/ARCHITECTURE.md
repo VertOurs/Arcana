@@ -16,7 +16,7 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 3. As root, Arcana prints a message and stops, before any Qt code is loaded (`core/privileges.py`).
 4. The catalog is read and checked (`core/catalog.py`). A mistake in it stops Arcana with a message that names the entry and the field.
 5. `ui/application.py` chooses the `org.kde.desktop` style unless another one is set, creates the application (a `QApplication`, so that Plasma keeps this style: `docs/DEPENDENCIES.md`, "Traps"), installs the translator and loads `ui/qml/Main.qml`.
-6. `ui/colors.py` makes the window dark when the desktop is dark, outside Plasma, and follows a change (ADR 0010). It uses `core/colors.py`, which reads the files of KDE.
+6. `ui/colors.py` makes the window light or dark as the desktop is, outside Plasma, and follows a change (ADR 0010). It uses `core/colors.py`, which reads the colour schemes of KDE.
 7. If the window cannot be created, Arcana prints a message with the cause given by Qt, and stops with status 1.
 
 ## From a click to a tool

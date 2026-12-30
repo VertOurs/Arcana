@@ -68,7 +68,7 @@ The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
 - **Wayland sessions of Xfce and LXQt**: the tools of Mageia that run as root (the firewall, the startup, the hardware, the users and others) cannot open a window there. Arcana says so, and to use an X11 session. Seen in a container.
 - **Emporium is not published yet.** Until it is, "Install and remove software" and "Software sources" open rpmdrake and its media manager, and the button "Install" opens dnfdragora.
 - **English and French only.** On a system installed without French, rpm leaves the French texts out.
-- **Dark mode outside Plasma** needs the package breeze-common, installed with Arcana by default. On LXQt the window stays light.
+- **Outside Plasma**, the window follows the light or dark mode of the desktop with the package breeze-common, installed with Arcana by default. The colours chosen in the settings of KDE only count on Plasma. On LXQt the window stays light.
 
 ## Develop
 

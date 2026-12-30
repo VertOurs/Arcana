@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- On GNOME and Xfce, the window follows the light or dark mode of the desktop also when the account has opened Plasma before. It stayed light under a dark title bar: Plasma leaves its colours in the settings of the account, and Arcana took them for a choice.
+- After a change between light and dark while Arcana is open, the new lines no longer have a fixed-width font.
+
 ## [0.8.0] - 2026-12-29
 
 The release candidate of version 1. Nothing was released before it, so this section describes the whole of Arcana. Its known limits are in the [README](README.md#known-limits).
