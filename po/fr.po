@@ -81,6 +81,11 @@ msgstr "{tool} n’a pas pu démarrer. Raison donnée par le système : {reason
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "Opening {tool}... A password may be asked for."
+msgstr "Ouverture : {tool}… Un mot de passe peut être demandé."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "Opening {tool}..."
 msgstr "Ouverture : {tool}…"
 
@@ -254,6 +259,10 @@ msgid ""
 msgstr ""
 "Le son, l’apparence et l’accessibilité sont dans les réglages de votre "
 "bureau."
+
+#: src/arcana/ui/qml/Padlock.qml
+msgid "Asks for a password"
+msgstr "Demande un mot de passe"
 
 #: src/arcana/ui/qml/ShortcutsDialog.qml
 msgid "Enter, Space"

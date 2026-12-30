@@ -40,7 +40,7 @@ GridLayout {
         // The style only knows the space bar.
         Keys.onReturnPressed: click()
         Keys.onEnterPressed: click()
-        Accessible.description: [delegate.tool.note, delegate.tool.default ? defaultTag.text : "", delegate.tool.notice].filter(text => text !== "").join(". ")
+        Accessible.description: [delegate.tool.note, delegate.tool.default ? defaultTag.text : "", delegate.tool.asks_password ? padlock.words : "", delegate.tool.notice].filter(text => text !== "").join(". ")
 
         background: LineBackground {
             selected: false
@@ -65,6 +65,12 @@ GridLayout {
                     text: radio.text
                     wrapMode: Text.Wrap
                     Accessible.ignored: true
+                }
+
+                Padlock {
+                    id: padlock
+
+                    visible: delegate.tool.asks_password
                 }
 
                 Tag {

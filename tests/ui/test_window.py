@@ -57,6 +57,8 @@ TO_CATEGORIES = ("Home", "Left")
 # The message of a missing tool, with dnfdragora.
 MISSING = '{0} is not installed. "Install" opens dnfdragora, then {0} will open by itself.'
 BUTTONS = ["View as icons", "View as a list", "General menu"]
+# The icon of ui/qml/Padlock.qml.
+PADLOCK = "changes-prevent-symbolic"
 
 
 @pytest.fixture(params=["icons", "list"])
@@ -167,6 +169,11 @@ def with_border(state: dict[str, object]) -> list[tuple[str, int]]:
 def zone(state: dict[str, object], name: str) -> dict[str, Any]:
     """A part of the window that is not a list: "band", "brand", "message_zone", "dialog"..."""
     return cast(dict[str, Any], state[name])
+
+
+def opening(tool: str, asks_password: bool = False) -> str:
+    """What the window says when a tool opens."""
+    return f"Opening {tool}..." + (" A password may be asked for." if asks_password else "")
 
 
 def cut_texts(found: Iterable[dict[str, object]]) -> list[str]:
@@ -384,7 +391,10 @@ def test_a_closed_password_window_is_not_an_error(locale_dir: Path, tools: Path,
     add_tool(tools, "drakhardware", f"exit {status}")
     said = "HardDrake n’a pas été ouvert."
     found = states(locale_dir, tools, "fr", "type:périphériques", "Return", f"wait:{said}")
-    assert found[-1]["notifications"] == ["Ouverture\u00a0: HardDrake…", said]
+    assert found[-1]["notifications"] == [
+        "Ouverture\u00a0: HardDrake… Un mot de passe peut être demandé.",
+        said,
+    ]
     assert {state["message"] for state in found} == {""}
 
 
@@ -419,8 +429,8 @@ def test_every_icon_is_in_breeze(require: Callable[[bool, str], None], theme: st
     files = {file.stem: file.resolve() for file in sorted(folder.glob("*/*/*.svg"))}
     # The exact names: Breeze replaces a missing "-symbolic" by the icon in colour.
     qml = "".join(file.read_text(encoding="utf-8") for file in sorted(MAIN_QML.parent.glob("*.qml")))
-    buttons = set(re.findall(r'(?:symbol|icon\.name): (?:[^"\n]+ \? )?"([^"]+)"', qml))
-    assert {"edit-clear-symbolic", "system-software-install", "system-search-symbolic"} <= buttons
+    buttons = set(re.findall(r'(?:symbol|icon\.name|source): (?:[^"\n]+ \? )?"([^"/]+)"', qml))
+    assert {"edit-clear-symbolic", "system-software-install", "system-search-symbolic", PADLOCK} <= buttons
     icons = [category.icon for category in CATALOG.categories]
     assert buttons | set(icons) <= set(files)
     # Two names can be the same picture: no category may look like another one.
@@ -439,7 +449,8 @@ def test_shows_what_an_entry_is(locale_dir: Path, tools: Path, view: str) -> Non
     assert installed["texts"] == [second.name, second.description]
     ring = [["orbit-light.svg"]] if view == "icons" else []
     assert missing["icons"] == [*ring, ["medallion.svg"], [f"{first.id}.svg"]]
-    assert installed["icons"] == [*ring, ["medallion.svg"], [f"{second.id}.svg"]]
+    # The tool that opens it asks for a password.
+    assert installed["icons"] == [[PADLOCK, "unknown"], *ring, ["medallion.svg"], [f"{second.id}.svg"]]
 
 
 def turns(state: dict[str, object]) -> list[float]:
@@ -677,8 +688,8 @@ def test_both_enter_keys_open_a_tool(locale_dir: Path, tools: Path, view: str, k
     steps = ("Down", *[NEXT[view]] * 2, key, "Escape", "type:startup", key)
     found = states(locale_dir, tools, "en", *steps)
     assert starts(from_list) == starts(from_search) == 1
-    assert found[4]["notifications"] == ["Opening drakrpm-editmedia..."]
-    assert found[-1]["notifications"] == ["Opening drakrpm-editmedia...", "Opening drakboot..."]
+    assert found[4]["notifications"] == [opening("drakrpm-editmedia", True)]
+    assert found[-1]["notifications"] == [opening("drakrpm-editmedia", True), opening("drakboot", True)]
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -741,7 +752,7 @@ def test_an_old_message_goes_away_when_a_tool_opens(locale_dir: Path, tools: Pat
     assert "is not installed" in str(missing["message"])
     assert missing["notifications"] == []
     assert opened["message"] == ""
-    assert opened["notifications"] == ["Opening drakrpm-editmedia..."]
+    assert opened["notifications"] == [opening("drakrpm-editmedia", True)]
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -837,7 +848,7 @@ def test_an_installation_that_is_cancelled_is_not_an_error(locale_dir: Path, too
     steps = ("click:Maintenance", "click:Free up space", "click:Install", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
     assert found[2]["message"]
-    assert (found[-1]["message"], found[-1]["notifications"]) == ("", ["Opening dnfdragora..."])
+    assert (found[-1]["message"], found[-1]["notifications"]) == ("", [opening("dnfdragora")])
     assert found[-1]["ended"] == [["dnfdragora", 0]]
     assert "Not installed" in str(lines(found[-1], "tools")[1]["texts"])
     # The installer may still be open for a user who has a doubt.
@@ -905,7 +916,11 @@ def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path, view
             f"Trouver, ajouter et supprimer des applications. {notice}",
         ],
         ["Mises à jour", f"Installer les nouvelles versions du système et des applications. {notice}"],
-        ["Sources de logiciels", "Choisir d’où viennent les logiciels et les mises à jour."],
+        # Its tool is installed, and has a padlock.
+        [
+            "Sources de logiciels",
+            "Choisir d’où viennent les logiciels et les mises à jour. Demande un mot de passe.",
+        ],
     ]
 
 
@@ -941,6 +956,40 @@ def was_started(started: Path) -> bool:
     return started.exists()
 
 
+def has_padlock(line: dict[str, object]) -> bool:
+    return PADLOCK in [names[0] for names in cast(list[list[str]], line["icons"])]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_a_padlock_on_what_asks_for_a_password(locale_dir: Path, tools: Path, view: str) -> None:
+    add_tool(tools, "drakxservices", "exit 0")
+    add_tool(tools, "systemdgenie", "exit 0")
+    services = "Services du système"
+    steps = (
+        *("click:Système", f"right-click:{services}"),
+        *("click:SystemdGenie", "Escape", f"click:{services}", "wait-end"),
+    )
+    _, before, choosing, _, after, _, last = states(locale_dir, tools, "fr", *steps)
+
+    def locked(state: dict[str, object]) -> list[str]:
+        """The entries with a padlock: the screen reader says it of the same ones, once."""
+        found = lines(state, "tools")
+        times = [str(line["reader"]).count("Demande un mot de passe") for line in found]
+        assert times == [int(has_padlock(line)) for line in found]
+        return [cast(list[str], line["texts"])[0] for line in found if has_padlock(line)]
+
+    # The other entries have no tool here, although theirs asks for a password too.
+    assert locked(before) == [services]
+    # In the window, on each tool that asks for one.
+    dialog = zone(choosing, "dialog")
+    asking = [name for name, about, _ in cast(list[list[str]], dialog["choices"]) if "mot de passe" in about]
+    assert asking == ["drakxservices"]
+    assert cast(list[str], dialog["icons"]).count(PADLOCK) == 1
+    # It follows the choice.
+    assert locked(after) == []
+    assert last["notifications"] == ["Ouverture\u00a0: SystemdGenie…"]
+
+
 @pytest.mark.usefixtures("kirigami")
 def test_only_a_screen_reader_hears_of_the_menu_key(locale_dir: Path, tools: Path, view: str) -> None:
     add_disk_tools(tools)
@@ -950,7 +999,8 @@ def test_only_a_screen_reader_hears_of_the_menu_key(locale_dir: Path, tools: Pat
     # Only where there is a choice: one tool, or none, has no menu.
     assert disks["reader"] == [
         "Disques et partitions",
-        "Créer, redimensionner et supprimer des partitions. Touche Menu\u00a0: autres outils.",
+        "Créer, redimensionner et supprimer des partitions. Demande un mot de passe. "
+        "Touche Menu\u00a0: autres outils.",
     ]
     assert disks["texts"] == [
         "Disques et partitions",
@@ -982,13 +1032,13 @@ def test_prefers_another_tool_with_the_mouse(
     assert choices(missing) == choices(opened)
     # Choosing does something at once, and opens nothing.
     assert choices(chosen) == [KDE_DISKS, f"(x) {GPARTED}", GNOME_DISKS]
-    assert [DISKS, GPARTED] in zone(chosen, "dialog")["tasks"]
+    assert [DISKS, f"{GPARTED}. Expanded"] in zone(chosen, "dialog")["tasks"]
     assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {"disks": "gparted"}}
     # The keyboard goes back to the entry.
     assert (closed["dialog"], closed["focus"], closed["current"]) == ({}, "entryList", 1)
     assert [state["notifications"] for state in found[:5]] == [[]] * 5
     # Without a new start of Arcana.
-    assert started["notifications"] == ["Opening GParted..."]
+    assert started["notifications"] == [opening("GParted", True)]
     assert starts(other) == 1
     assert not was_started(default)
     assert choices(again) == choices(chosen)
@@ -1022,12 +1072,12 @@ def test_prefers_another_tool_with_the_keyboard_during_a_search(
         [KDE_DISKS, f"(x) {GPARTED}", GNOME_DISKS],
         GPARTED,
     )
-    assert found[10]["notifications"] == ["Opening GParted..."]
+    assert found[10]["notifications"] == [opening("GParted", True)]
     # The first one again: it is the default one, and the choice is forgotten.
     assert choices(found[12]) == choices(found[8])
     assert choices(found[14]) == choices(opened)
     assert json.loads(settings.read_text(encoding="utf-8")) == {"tools": {}}
-    assert found[-1]["notifications"] == ["Opening GParted...", "Opening KDE Partition Manager..."]
+    assert found[-1]["notifications"] == [opening("GParted", True), opening("KDE Partition Manager", True)]
     assert starts(default) == starts(other) == 1
     assert {state["message"] for state in found} == {""}
 
@@ -1100,7 +1150,7 @@ def test_installs_the_tool_that_the_user_would_like(
     names = ["Filelight", "Disk Usage Analyzer", "BleachBit"]
     assert choices(found[5]) == [names[0], f"(x) {names[1]}", names[2]]
     # The button is about to go away: the keyboard is on the tool.
-    assert (asked["keyboard"], asked["notifications"]) == ("Filelight", ["Opening dnfdragora..."])
+    assert (asked["keyboard"], asked["notifications"]) == ("Filelight", [opening("dnfdragora")])
     # It is the tool of the entry now. It does not open: the user is choosing.
     message = 'Filelight is installed. It now opens "Free up space".'
     assert (arrived["message"], arrived["error"], arrived["keyboard"]) == (message, False, "Filelight")
@@ -1122,9 +1172,10 @@ def test_names_the_package_of_a_missing_tool_without_an_installer(locale_dir: Pa
     assert [(name, said) for name, said, _ in dialog["choices"]] == [
         (
             "Gestionnaire de partitions de KDE",
-            "Outil de votre bureau. Pas installé (paquet Mageia\u00a0: partitionmanager)",
+            "Outil de votre bureau. Demande un mot de passe. "
+            "Pas installé (paquet Mageia\u00a0: partitionmanager)",
         ),
-        ("GParted", "Marche sur tous les bureaux. Par défaut"),
+        ("GParted", "Marche sur tous les bureaux. Par défaut. Demande un mot de passe"),
         (
             "Disques (GNOME)",
             "Marche sur tous les bureaux. Pas installé (paquet Mageia\u00a0: gnome-disk-utility)",
@@ -1321,7 +1372,7 @@ def test_the_choice_is_still_there_at_the_next_start(locale_dir: Path, tools: Pa
     steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
     assert choices(found[3]) == [KDE_DISKS, f"(x) {GPARTED}", GNOME_DISKS]
-    assert found[-1]["notifications"] == ["Opening GParted..."]
+    assert found[-1]["notifications"] == [opening("GParted", True)]
     assert starts(other) == 1
 
 
@@ -1339,7 +1390,7 @@ def test_a_preferred_tool_that_was_removed_leaves_the_default_one(
     # GParted is not there, and the user can still forget it.
     assert choices(found[3]) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
     assert zone(found[3], "dialog")["actions"][0] == [RESET, True]
-    assert found[-1]["notifications"] == ["Opening KDE Partition Manager..."]
+    assert found[-1]["notifications"] == [opening("KDE Partition Manager", True)]
     assert starts(default) == 1
     assert {state["message"] for state in found} == {""}
     # The choice stays written: it serves again when GParted comes back.
@@ -1357,7 +1408,7 @@ def test_a_damaged_file_of_settings_is_not_an_error(
     steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
     assert choices(found[3]) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
-    assert found[-1]["notifications"] == ["Opening KDE Partition Manager..."]
+    assert found[-1]["notifications"] == [opening("KDE Partition Manager", True)]
     assert {state["message"] for state in found} == {""}
     assert not was_started(other)
     assert settings.read_bytes() == content
@@ -1381,7 +1432,9 @@ def test_says_why_a_choice_was_not_saved(
     assert found[6]["error"]
     names = ["(x) Gestionnaire de partitions de KDE", "GParted", "Disques (GNOME)"]
     assert choices(found[5]) == choices(found[6]) == names
-    assert found[-1]["notifications"] == ["Ouverture\u00a0: Gestionnaire de partitions de KDE…"]
+    assert found[-1]["notifications"] == [
+        "Ouverture\u00a0: Gestionnaire de partitions de KDE… Un mot de passe peut être demandé."
+    ]
     assert starts(default) == 1
     assert not was_started(other)
     assert not settings.parent.exists()

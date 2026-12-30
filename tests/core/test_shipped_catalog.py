@@ -653,6 +653,6 @@ def test_an_old_choice_for_a_removed_entry_is_harmless(install: Callable[..., Pa
     install("partitionmanager")
     center = ControlCenter(CATALOG, NullTranslations(), ["KDE"], settings)
     assert len(center.search("")) == len(CATALOG.entries)
-    assert center.open("disks").message == "Opening GParted..."
+    assert center.open("disks").message.startswith("Opening GParted...")
     assert center.view() == "list"
     assert settings.read_text(encoding="utf-8") == written

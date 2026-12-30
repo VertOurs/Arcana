@@ -37,7 +37,7 @@ class FakeCenter(ControlCenter):
         return [Item(query, "Name", "Description.", "Not installed")]
 
     def tasks(self) -> list[Task]:
-        tool = Tool("desk-tool", "Desk Tool", "Note", "", False, True, default=True)
+        tool = Tool("desk-tool", "Desk Tool", "Note", "", False, True, current=True, default=True)
         return [Task("disks", "Disks", "Desk Tool", "About.", True, (tool,))]
 
     def prefer(self, entry_id: str, command: str) -> str:
@@ -166,8 +166,10 @@ def test_gives_the_entries_as_plain_values(bridge: Backend) -> None:
     # Neither "system" nor "words" is the id of an entry of the catalog: the plain drawing.
     plain = QUrl.fromLocalFile(str(IMAGES / "entry.svg")).toString()
     entry = {"id": "system", "name": "Name", "description": "Description.", "image": plain}
-    assert bridge.entries("system") == [entry | {"notice": "", "can_change": True}]
-    assert bridge.search("words") == [entry | {"id": "words", "notice": "Not installed", "can_change": False}]
+    choice = {"notice": "", "can_change": True, "asks_password": False}
+    assert bridge.entries("system") == [entry | choice]
+    missing = {"id": "words", "notice": "Not installed", "can_change": False, "asks_password": False}
+    assert bridge.search("words") == [entry | missing]
 
 
 def test_gives_the_tasks_as_plain_values(bridge: Backend) -> None:
@@ -175,7 +177,7 @@ def test_gives_the_tasks_as_plain_values(bridge: Backend) -> None:
     drawing = QUrl.fromLocalFile(str(IMAGES / "entries" / "disks.svg")).toString()
     task = {"id": "disks", "name": "Disks", "current": "Desk Tool", "image": drawing}
     words = {"command": "desk-tool", "name": "Desk Tool", "note": "Note", "notice": ""}
-    tool = words | {"can_install": False, "current": True, "default": True}
+    tool = words | {"can_install": False, "asks_password": True, "current": True, "default": True}
     about = {"about_change": "About.", "change_is_risky": True}
     assert bridge.tasks() == [task | about | {"tools": [tool]}]
 

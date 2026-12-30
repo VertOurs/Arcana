@@ -39,7 +39,7 @@ app.exec()
 SERVICES = "Services du système."
 MENU_KEY = (
     "Démarrer, arrêter et vérifier les programmes qui tournent en arrière-plan. "
-    "Touche Menu\u00a0: autres outils."
+    "Demande un mot de passe. Touche Menu\u00a0: autres outils."
 )
 WARNING = (
     "À savoir avant de changer. SystemdGenie montre tous les services, même ceux dont le système a besoin "
@@ -208,7 +208,7 @@ def test_says_that_a_tool_opens_and_how_it_ends(
     desktop.add_command("drakboot", f"exit {status}")
     arcana.press("type:amorçage")
     arcana.press("Return")
-    orca.hears("Ouverture\u00a0: drakboot…", sentence)
+    orca.hears("Ouverture\u00a0: drakboot… Un mot de passe peut être demandé.", sentence)
 
 
 def test_says_the_message_that_came_behind_another_window(
@@ -218,7 +218,7 @@ def test_says_the_message_that_came_behind_another_window(
     desktop.add_command("drakboot", f"while [ ! -e '{over}' ]; do sleep 0.1; done; exit 3")
     arcana.press("type:amorçage")
     arcana.press("Return")
-    orca.hears("Ouverture\u00a0: drakboot…")
+    orca.hears("Ouverture\u00a0: drakboot… Un mot de passe peut être demandé.")
     with subprocess.Popen([sys.executable, "-c", OTHER_WINDOW], env=desktop.environment) as other:
         try:
             desktop.wait_until("the other window", lambda: desktop.active() == OTHER)
@@ -257,8 +257,9 @@ def test_reads_the_window_of_the_tools_part_by_part(
     # The list is read again when it changes: the tools were just installed.
     arcana.press("type:daemon")
     arcana.press("Down")
-    # The line names the key, once.
-    assert times(orca.hears(SERVICES, MENU_KEY), "Touche Menu") == 1
+    # The line says the padlock and names the key, once each.
+    said = orca.hears(SERVICES, MENU_KEY)
+    assert [times(said, text) for text in ("Demande un mot de passe", "Touche Menu")] == [1, 1]
     # The second time, it speaks as the first time.
     for _ in range(2):
         arcana.press("Shift+F10")
@@ -269,7 +270,9 @@ def test_reads_the_window_of_the_tools_part_by_part(
     orca.hears("Choisir les outils")
     # Each tool, whether it is the chosen one, and its note.
     arcana.press("Down")
-    said = orca.hears("drakxservices selected radio button.", "Outil de Mageia. Par défaut.")
+    said = orca.hears(
+        "drakxservices selected radio button.", "Outil de Mageia. Par défaut. Demande un mot de passe."
+    )
     assert len(said) == 2
     arcana.press("Down")
     said = orca.hears("SystemdGenie not selected radio button.", "Plus complet, menus en anglais.")

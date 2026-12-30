@@ -5,8 +5,8 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// One entry, as a card or as a row: its drawing, its name, one sentence, and a notice when its tool is
-// not installed. Only the places differ: what an entry says and does is the same in both views.
+// One entry, as a card or as a row: its drawing, its name, one sentence, a padlock when its tool asks for
+// a password, and a notice when it is not installed. Only the places differ: what an entry says and does is the same in both views.
 QQC2.ItemDelegate {
     id: delegate
 
@@ -18,8 +18,8 @@ QQC2.ItemDelegate {
     required property bool animated
     // Whether the Enter key opens this entry now.
     required property bool current
-    // Nothing else shows how to choose another tool: the screen reader names the key.
-    readonly property string spokenDescription: modelData.can_change ? `${modelData.description} ${qsTr("Menu key: other tools.")}` : modelData.description
+    // The padlock is a drawing, and nothing shows how to choose another tool: the screen reader says both.
+    readonly property string spokenDescription: [modelData.description, modelData.asks_password ? `${padlock.words}.` : "", modelData.can_change ? qsTr("Menu key: other tools.") : ""].filter(text => text !== "").join(" ")
     // A card is narrow: the message names the package when the entry is opened.
     readonly property string notice: card && modelData.notice ? qsTr("Not installed") : modelData.notice
     // Half of the room between two entries.
@@ -40,6 +40,8 @@ QQC2.ItemDelegate {
     padding: gap + Kirigami.Units.largeSpacing + (card ? Kirigami.Units.smallSpacing : 0)
     // The style has a smaller one, for lines that touch each other.
     bottomPadding: padding
+    // The end of a row is for the padlock.
+    rightPadding: padding + (padlock.visible && !card ? padlock.width + Kirigami.Units.largeSpacing : 0)
     // Nothing happens between two entries.
     containmentMask: background
     // The list takes the focus of the Tab key, not each of its entries.
@@ -75,6 +77,16 @@ QQC2.ItemDelegate {
     TapHandler {
         acceptedButtons: Qt.RightButton
         onTapped: delegate.toolsAsked()
+    }
+
+    Padlock {
+        id: padlock
+
+        anchors.right: parent.right
+        anchors.rightMargin: delegate.padding
+        // In the corner of a card, and in the middle of the end of a row.
+        y: delegate.card ? delegate.padding : Math.round((delegate.height - height) / 2)
+        visible: delegate.modelData.asks_password
     }
 
     contentItem: GridLayout {

@@ -34,6 +34,8 @@ class Item:
     notice: str
     # Whether several tools can open it, installed or not: the entry is then in tasks().
     can_change: bool = False
+    # Whether the tool that opens it asks for a password. Never when nothing is installed.
+    asks_password: bool = False
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,8 @@ class Tool:
     notice: str
     # Whether install_tool() can open something for it.
     can_install: bool
+    # Whether it asks for a password when it opens.
+    asks_password: bool
     # Whether it is the one that the entry opens now, and the one that it opens without any choice.
     current: bool
     default: bool
@@ -284,7 +288,12 @@ class ControlCenter:
                 "{tool} could not start. Reason given by the system: {reason}"
             )
             return Answer(False, message.format(tool=self._name(tool), reason=error.strerror), error=True)
-        return Answer(True, self._translations.gettext("Opening {tool}...").format(tool=self._name(tool)))
+        if tool.asks_password:
+            # Not always: the system keeps some of them for a few minutes.
+            message = self._translations.gettext("Opening {tool}... A password may be asked for.")
+        else:
+            message = self._translations.gettext("Opening {tool}...")
+        return Answer(True, message.format(tool=self._name(tool)))
 
     @property
     def is_waiting(self) -> bool:
@@ -313,6 +322,7 @@ class ControlCenter:
             description=self._translations.gettext(entry.description),
             notice="" if current else self._notice(suggest(entry, self._desktops)),
             can_change=len(listed(entry, self._desktops, current)) > 1,
+            asks_password=current is not None and current.asks_password,
         )
 
     def _task(self, entry: Entry, tools: Sequence[Alternative], current: Alternative | None) -> Task:
@@ -343,6 +353,7 @@ class ControlCenter:
             note=self._note(tool),
             notice=notice,
             can_install=can_install,
+            asks_password=tool.asks_password,
             current=current,
             default=default,
         )

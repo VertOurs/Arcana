@@ -497,9 +497,18 @@ def test_the_user_prefers_another_tool_and_goes_back(
     install("neutral-clock", f"echo neutral > '{result}'")
     install("desk-settings", f"echo desk > '{result}'")
     about = "Changing the tool changes no setting of the computer."
-    desk = Tool("desk-settings", "Desk Settings", "Tool of your desktop", "", False, True, default=True)
+    desk = Tool(
+        "desk-settings", "Desk Settings", "Tool of your desktop", "", False, False, current=True, default=True
+    )
     neutral = Tool(
-        "neutral-clock", "Neutral Clock", "Works on every desktop", "", False, False, default=False
+        "neutral-clock",
+        "Neutral Clock",
+        "Works on every desktop",
+        "",
+        False,
+        False,
+        current=False,
+        default=False,
     )
     assert center.tasks() == [Task("clock", "Clock", "Desk Settings", about, False, (desk, neutral))]
     assert not center.has_choices()
@@ -521,6 +530,38 @@ def test_the_user_prefers_another_tool_and_goes_back(
     assert center.open("clock") == Answer(True, "Opening Desk Settings...")
     assert endings(center) == [Ending(False, "")]
     assert result.read_text(encoding="utf-8") == "desk\n"
+
+
+def test_a_padlock_only_when_the_tool_that_opens_asks_for_a_password(
+    install: Callable[..., Path], settings: Path
+) -> None:
+    clock, disks = CATALOG.entries
+    neutral, desk = clock.alternatives
+    entry = replace(clock, alternatives=(neutral, replace(desk, asks_password=True)))
+    center = ControlCenter(
+        replace(CATALOG, entries=(entry, disks)), gettext.NullTranslations(), ("DESK",), settings
+    )
+
+    def locked() -> list[tuple[str, bool]]:
+        return [(item.id, item.asks_password) for item in center.search("")]
+
+    # Nothing would open.
+    assert locked() == [("clock", False), ("disks", False)]
+    install("neutral-clock")
+    install("desk-settings")
+    assert locked() == [("clock", True), ("disks", False)]
+    # The window of the tools says it of each tool.
+    assert [(tool.command, tool.asks_password) for tool in center.tasks()[0].tools] == [
+        ("desk-settings", True),
+        ("neutral-clock", False),
+    ]
+    # Not always: the system keeps some passwords for a few minutes.
+    assert center.open("clock").message == "Opening Desk Settings... A password may be asked for."
+    # It follows the choice of the user.
+    center.prefer("clock", "neutral-clock")
+    assert locked() == [("clock", False), ("disks", False)]
+    assert center.open("clock").message == "Opening Neutral Clock..."
+    endings(center, 2)
 
 
 def test_goes_back_to_the_default_tools_everywhere(

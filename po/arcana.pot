@@ -62,6 +62,11 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "Opening {tool}... A password may be asked for."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "Opening {tool}..."
 msgstr ""
 
@@ -225,6 +230,10 @@ msgstr ""
 #: src/arcana/ui/qml/Main.qml
 msgid ""
 "Sound, appearance and accessibility are in the settings of your desktop."
+msgstr ""
+
+#: src/arcana/ui/qml/Padlock.qml
+msgid "Asks for a password"
 msgstr ""
 
 #: src/arcana/ui/qml/ShortcutsDialog.qml

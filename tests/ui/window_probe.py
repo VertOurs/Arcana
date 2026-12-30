@@ -50,7 +50,7 @@ from PySide6.QtGui import (
     QKeyEvent,
     QMouseEvent,
 )
-from PySide6.QtQml import QQmlProperty
+from PySide6.QtQml import QQmlProperty, qmlEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
 
@@ -284,7 +284,7 @@ def background(line: QQuickItem) -> tuple[bool, bool]:
 
 
 def is_icon(item: QQuickItem) -> bool:
-    return str(item.metaObject().className()) == "Icon" or item.inherits("QQuickImage")
+    return item.inherits("Icon") or item.inherits("QQuickImage")
 
 
 def icons(item: QQuickItem) -> list[QQuickItem]:
@@ -425,6 +425,12 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
 
     def play(self) -> None:
         window = self.window()
+        engine = qmlEngine(window)
+        controller = engine.incubationController() if engine else None
+        if controller and controller.incubatingObjectCount():
+            # A line that is only half made, on a slow machine: it has neither its colours nor its texts.
+            QTimer.singleShot(DELAY, self.play)
+            return
         state = self.state(window, window.grabWindow() if self.measuring else None)
         if self.steps and self.steps[0].startswith("wait") and self.must_wait(state):
             QTimer.singleShot(DELAY, self.play)
