@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -43,7 +44,7 @@ Play = Callable[..., list[str]]
 
 
 @pytest.fixture
-def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
+def play(desktop: Desktop, locale_dir: Path, tmp_path: Path, picture_name: re.Pattern[str]) -> Play:
     """Play a scenario, answer it as vm-acceptance.sh does, and return what it said."""
     folder = tmp_path / "fakes"
     commands = folder / "bin"
@@ -114,6 +115,7 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path) -> Play:
             if verb not in ("SHOT", "PASSWORD", "KEYS", "TYPE"):
                 continue
             requests += 1
+            assert verb != "SHOT" or picture_name.search(argument), f"the host refuses {argument}"
             if verb == "PASSWORD":
                 answer = {"type": "typed", "cancel": "cancelled"}[argument]
                 folder.joinpath("password").write_text(answer)
@@ -165,11 +167,18 @@ def use_colors(desktop: Desktop, scheme: str) -> None:
 @pytest.mark.parametrize(("name", "scheme"), [("start-light", "BreezeLight"), ("start-dark", "BreezeDark")])
 def test_start(play: Play, desktop: Desktop, name: str, scheme: str) -> None:
     use_colors(desktop, scheme)
+    # The view that the user chose comes back at the end, in the file as it was.
+    settings = desktop.folder / "home" / ".config" / "arcana" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text('{"view": "list", "other": 1}', encoding="utf-8")
     said = play(name)
     assert passed(said), said
-    assert of(said, "SHOT") == CATEGORIES
+    assert of(said, "SHOT") == [*CATEGORIES, "list-view", "general-menu", "about"]
     assert of(said, "KEYS") == ["Down Left", *["Down"] * 5]
-    assert len([line for line in of(said, "INFO") if line.startswith("mesuré, ")]) == 1
+    mode = "sombre" if scheme == "BreezeDark" else "clair"
+    measured = [line.partition(" : ")[0] for line in of(said, "INFO") if line.startswith("mesuré, ")]
+    assert measured == [f"mesuré, {mode}, vue en icônes", f"mesuré, {mode}, vue en liste"]
+    assert settings.read_text(encoding="utf-8") == '{"view": "list", "other": 1}'
 
 
 def test_start_with_the_wrong_colours(play: Play, desktop: Desktop) -> None:
@@ -177,8 +186,12 @@ def test_start_with_the_wrong_colours(play: Play, desktop: Desktop) -> None:
     use_colors(desktop, "BreezeLight")
     said = play("start-dark")
     (result,) = of(said, "RESULT")
-    assert result.startswith("1 échec(s) sur ")
-    assert "Software : le fond est #" in result
+    # In both views.
+    assert result.startswith("2 échec(s) sur ")
+    assert "vue en icônes : Software : le fond est #" in result
+    assert "vue en liste : Software : le fond est #" in result
+    # Nothing was there before, and nothing is left.
+    assert not (desktop.folder / "home" / ".config" / "arcana" / "settings.json").exists()
 
 
 def test_tools(play: Play, desktop: Desktop) -> None:
@@ -289,7 +302,7 @@ def test_screen_reader(play: Play, desktop: Desktop, require: Callable[[bool, st
     assert [line.partition(" : ")[0] for line in spoken[:4]] == [
         "à l'ouverture",
         "après la recherche « date »",
-        "sur la ligne",
+        "sur l'entrée",
         "au menu, la première fois",
     ]
     line = "« Date et heure. » ; « Régler l’horloge et le fuseau horaire. Touche Menu : autres outils. »"

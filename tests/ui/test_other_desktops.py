@@ -10,6 +10,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -522,6 +523,7 @@ def test_the_title_bar_of_xfce_has_the_icon(
 def test_the_scenario_of_the_acceptance_test(
     open_session: Callable[[type[Session]], Session],
     locale_dir: Path,
+    picture_name: re.Pattern[str],
     kind: type[Session],
 ) -> None:
     """scripts/acceptance/other_desktops.py, with the host played here: real keys, and no picture."""
@@ -551,6 +553,7 @@ def test_the_scenario_of_the_acceptance_test(
         if verb not in ("SHOT", "KEYS", "TYPE"):
             continue
         if verb == "SHOT":
+            assert picture_name.search(argument), f"the host refuses {argument}"
             pictures.append(argument)
         for key in argument.split() if verb == "KEYS" else argument if verb == "TYPE" else ():
             session.press(key.replace("AltF4", "alt+F4"))

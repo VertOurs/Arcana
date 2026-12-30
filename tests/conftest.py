@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -27,6 +28,14 @@ def locale_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     command = [sys.executable, str(ROOT / "scripts" / "translations.py"), "compile", str(target)]
     subprocess.run(command, check=True)
     return target
+
+
+@pytest.fixture(scope="session")
+def picture_name() -> re.Pattern[str]:
+    """The names that the host accepts for a picture of the acceptance test, read in its script."""
+    script = (ROOT / "scripts" / "acceptance" / "vm-acceptance.sh").read_text(encoding="utf-8")
+    (rule,) = re.findall(r"SHOT\)\n\s+if \[\[ \$argument =~ (\S+) \]\]; then", script)
+    return re.compile(rule)
 
 
 @pytest.fixture(autouse=True)
