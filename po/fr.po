@@ -121,9 +121,41 @@ msgstr ""
 msgid "Cause given by Qt: {cause}"
 msgstr "Cause donnée par Qt : {cause}"
 
+#: src/arcana/ui/qml/AboutDialog.qml src/arcana/ui/qml/GeneralMenu.qml
+msgid "About Arcana"
+msgstr "À propos d’Arcana"
+
+#: src/arcana/ui/qml/AboutDialog.qml src/arcana/ui/qml/Brand.qml
+msgid "Alternative control center for Mageia"
+msgstr "Centre de contrôle alternatif pour Mageia"
+
+#: src/arcana/ui/qml/AboutDialog.qml
+msgid "Arcana is an unofficial project, not made by Mageia."
+msgstr "Arcana est un projet non officiel, qui n’est pas réalisé par Mageia."
+
+#: src/arcana/ui/qml/AboutDialog.qml
+msgid "Author: VertOurs"
+msgstr "Auteur : VertOurs"
+
+#: src/arcana/ui/qml/AboutDialog.qml
+msgid "License: GPL-2.0-or-later"
+msgstr "Licence : GPL-2.0-or-later"
+
+#: src/arcana/ui/qml/AboutDialog.qml
+msgid "Open this page in the browser"
+msgstr "Ouvrir cette page dans le navigateur"
+
 #: src/arcana/ui/qml/EntryDelegate.qml
 msgid "Menu key: other tools."
 msgstr "Touche Menu : autres outils."
+
+#: src/arcana/ui/qml/GeneralMenu.qml src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Keyboard shortcuts"
+msgstr "Raccourcis clavier"
+
+#: src/arcana/ui/qml/GeneralMenu.qml
+msgid "Report a problem..."
+msgstr "Signaler un problème…"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Results: {count}"
@@ -134,6 +166,10 @@ msgid "Back to the default choice"
 msgstr "Revenir au choix par défaut"
 
 #: src/arcana/ui/qml/Main.qml
+msgid "No browser could open this page: {address}"
+msgstr "Aucun navigateur n’a pu ouvrir cette page : {address}"
+
+#: src/arcana/ui/qml/Main.qml src/arcana/ui/qml/ShortcutsDialog.qml
 msgid "Search"
 msgstr "Rechercher"
 
@@ -152,6 +188,10 @@ msgstr "Vue en icônes"
 #: src/arcana/ui/qml/Main.qml
 msgid "View as a list"
 msgstr "Vue en liste"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "General menu"
+msgstr "Menu général"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Install"
@@ -175,6 +215,66 @@ msgid ""
 msgstr ""
 "Le son, l’apparence et l’accessibilité sont dans les réglages de votre "
 "bureau."
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Enter, Space"
+msgstr "Entrée, Espace"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Open the tool"
+msgstr "Ouvrir l’outil"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Arrows"
+msgstr "Flèches"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Go from one tool or category to another"
+msgstr "Passer d’un outil ou d’une catégorie à l’autre"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Home, End"
+msgstr "Début, Fin"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Go to the first or the last tool"
+msgstr "Aller au premier ou au dernier outil"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Menu, Shift+F10"
+msgstr "Menu, Maj+F10"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Choose another tool, when there are several"
+msgstr "Choisir un autre outil, quand il y en a plusieurs"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Escape"
+msgstr "Échap"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Clear the search, or close what is open"
+msgstr "Effacer la recherche, ou fermer ce qui est ouvert"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Tab"
+msgstr "Tab"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Go to the next part of the window"
+msgstr "Aller à la partie suivante de la fenêtre"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Open the general menu"
+msgstr "Ouvrir le menu général"
+
+#: src/arcana/ui/qml/ShortcutsDialog.qml
+msgid "Close Arcana"
+msgstr "Fermer Arcana"
+
+#: src/arcana/ui/qml/SmallWindow.qml
+msgid "Close"
+msgstr "Fermer"
 
 #. The name of the category "software"
 #: src/arcana/data/catalog.toml
@@ -1026,10 +1126,6 @@ msgid "remove-old-kernels"
 msgstr "remove-old-kernels"
 
 #: packaging/io.github.vertours.Arcana.desktop.in
-msgid "Alternative control center for Mageia"
-msgstr "Centre de contrôle alternatif pour Mageia"
-
-#: packaging/io.github.vertours.Arcana.desktop.in
 msgid "Find and open the settings of Mageia"
 msgstr "Trouver et ouvrir les réglages de Mageia"
 
@@ -1044,7 +1140,3 @@ msgid ""
 msgstr ""
 "Arcana rassemble les réglages système de Mageia dans une seule fenêtre. Il "
 "ne remplace pas les outils : il les trouve et les ouvre."
-
-#: packaging/io.github.vertours.Arcana.metainfo.xml.in
-msgid "Arcana is an unofficial project, not made by Mageia."
-msgstr "Arcana est un projet non officiel, qui n’est pas réalisé par Mageia."

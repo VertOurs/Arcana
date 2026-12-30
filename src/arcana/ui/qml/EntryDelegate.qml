@@ -22,6 +22,8 @@ QQC2.ItemDelegate {
     readonly property bool hasChoice: modelData.choices.length > 1
     // Nothing else shows how to open the menu: the screen reader names the key.
     readonly property string spokenDescription: hasChoice ? `${modelData.description} ${qsTr("Menu key: other tools.")}` : modelData.description
+    // A card is narrow: the message names the package when the entry is opened.
+    readonly property string notice: card && modelData.notice ? qsTr("Not installed") : modelData.notice
     // Half of the room between two entries.
     readonly property real gap: card ? Kirigami.Units.mediumSpacing : Kirigami.Units.smallSpacing
     // The thin line that follows the edge of a card, inside it.
@@ -53,7 +55,7 @@ QQC2.ItemDelegate {
     focusPolicy: Qt.ClickFocus
     // What a screen reader hears of the entry. Orca reads the texts inside it instead of its
     // description, when they say the same thing: the sentence has the same end below.
-    Accessible.description: [spokenDescription, modelData.notice].join(" ")
+    Accessible.description: [spokenDescription, notice].join(" ")
 
     background: Surface {
         shadow.size: Kirigami.Units.smallSpacing
@@ -65,13 +67,14 @@ QQC2.ItemDelegate {
             anchors.margins: delegate.thinLine
             visible: delegate.card
             color: "transparent"
-            radius: Math.max(0, parent.radius - 1)
+            radius: Kirigami.Units.cornerRadius
             border.width: 1
             border.color: Qt.alpha(Kirigami.Theme.highlightColor, 0.4)
         }
 
         LineBackground {
             anchors.fill: parent
+            radius: parent.radius
             selected: delegate.highlighted || delegate.down
             hovered: delegate.hovered
             current: delegate.current
@@ -135,9 +138,8 @@ QQC2.ItemDelegate {
                 // As wide as its text, and never wider than the entry: then the text wraps.
                 Layout.maximumWidth: implicitWidth
                 Layout.alignment: delegate.card ? Qt.AlignHCenter : Qt.AlignLeft | Qt.AlignVCenter
-                visible: delegate.modelData.notice !== ""
-                // A card is narrow: the message names the package when the entry is opened.
-                text: delegate.card ? qsTr("Not installed") : delegate.modelData.notice
+                visible: delegate.notice !== ""
+                text: delegate.notice
                 font: Kirigami.Theme.smallFont
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap

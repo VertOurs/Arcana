@@ -33,9 +33,12 @@ Kirigami.ApplicationWindow {
         }
         // Too late to say how many results there are.
         resultsTimer.stop();
-        showAnswer(backend.open(entry.id), entry.id);
-        if (withKeyboard && missingEntry) {
-            // The button "Install" is the next step.
+        const answer = backend.open(entry.id);
+        // The button "Install" is the next step. With the button, a screen reader also reads the message
+        // around it.
+        const toButton = withKeyboard && answer.can_install;
+        showAnswer(answer, entry.id, !toButton);
+        if (toButton) {
             installFocus.restart();
         }
     }
@@ -44,15 +47,15 @@ Kirigami.ApplicationWindow {
         const entry = missingEntry;
         // The button goes away with the message: the keyboard goes back to the entry.
         focusEntries();
-        showAnswer(backend.install(entry), entry);
+        showAnswer(backend.install(entry), entry, true);
     }
 
-    function showAnswer(answer: var, entry: string): void {
+    function showAnswer(answer: var, entry: string, aloud: bool): void {
         message.visible = false;
         if (answer.started) {
             showReminder(answer.message);
         } else {
-            showMessage(answer.message, answer.can_install ? entry : "");
+            showMessage(answer.message, answer.can_install ? entry : "", answer.error, aloud);
         }
     }
 
@@ -98,7 +101,7 @@ Kirigami.ApplicationWindow {
         message.visible = false;
         const problem = backend.prefer(entry, command);
         if (problem) {
-            showMessage(problem, "");
+            showMessage(problem, "", true, true);
         }
         refresh();
     }
@@ -111,15 +114,20 @@ Kirigami.ApplicationWindow {
         entryList.positionViewAtIndex(entryList.currentIndex, GridView.Contain);
         const problem = backend.choose_view(name);
         if (problem) {
-            showMessage(problem, "");
+            showMessage(problem, "", true, true);
         }
     }
 
-    function showMessage(text: string, entry: string): void {
+    // "error": something went wrong. Otherwise it is only an information, as a tool that is missing.
+    // "aloud": a screen reader must be told.
+    function showMessage(text: string, entry: string, error: bool, aloud: bool): void {
         missingEntry = entry;
+        message.type = error ? Kirigami.MessageType.Error : Kirigami.MessageType.Information;
         message.text = text;
         message.visible = true;
-        say(text, Accessible.Assertive);
+        if (aloud) {
+            say(text, Accessible.Assertive);
+        }
     }
 
     // A short text that goes away by itself.
@@ -200,9 +208,12 @@ Kirigami.ApplicationWindow {
             if (found) {
                 button.forceActiveFocus(Qt.TabFocusReason);
             }
-            // After one second, the keyboard stays where it is.
-            if (found || !message.visible || elapsedTime > 1) {
+            if (found || !message.visible) {
                 stop();
+            } else if (elapsedTime > 1) {
+                // The keyboard stays where it is, and nothing else would say the message.
+                stop();
+                root.say(message.text, Accessible.Assertive);
             }
         }
     }
@@ -211,7 +222,7 @@ Kirigami.ApplicationWindow {
         target: root.backend
 
         function onToolFailed(text: string): void {
-            root.showMessage(text, "");
+            root.showMessage(text, "", true, true);
         }
 
         function onToolNotOpened(text: string): void {
@@ -281,6 +292,14 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    GeneralMenu {
+        id: generalMenu
+
+        button: menuButton
+        version: root.backend.version()
+        onPageNotOpened: address => root.showMessage(qsTr("No browser could open this page: {address}").replace("{address}", address), "", true, true)
+    }
+
     // The window already has this title.
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
     pageStack.initialPage: Kirigami.Page {
@@ -290,6 +309,13 @@ Kirigami.ApplicationWindow {
         Accessible.ignored: true
         padding: 0
         Keys.onEscapePressed: root.clearSearch()
+        // Shift+F10 is for the list of the entries.
+        Keys.onPressed: event => {
+            event.accepted = event.key === Qt.Key_F10 && event.modifiers === Qt.NoModifier;
+            if (event.accepted) {
+                generalMenu.toggle();
+            }
+        }
 
         header: ColumnLayout {
             spacing: 0
@@ -387,8 +413,9 @@ Kirigami.ApplicationWindow {
                         id: iconsButton
 
                         text: qsTr("View as icons")
-                        symbol: "view-list-icons-symbolic"
-                        // The name that Adwaita has. The one of Breeze is a grid of small dots.
+                        // In Breeze and in Adwaita. The other name is there too, but it is a grid of tiny
+                        // dots in Breeze; the icons of Xfce only have this one.
+                        symbol: "view-app-grid-symbolic"
                         spareSymbol: "view-grid-symbolic"
                         symbolSize: Kirigami.Units.iconSizes.smallMedium
                         focusPolicy: Qt.TabFocus
@@ -413,6 +440,24 @@ Kirigami.ApplicationWindow {
                         onClicked: root.chooseView("list")
                     }
                 }
+
+                ButtonFrame {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
+
+                    SymbolicButton {
+                        id: menuButton
+
+                        text: qsTr("General menu")
+                        symbol: "open-menu-symbolic"
+                        symbolSize: Kirigami.Units.iconSizes.smallMedium
+                        focusPolicy: Qt.TabFocus
+                        // It stays down while its menu is open.
+                        down: pressed || generalMenu.visible
+                        Accessible.role: Accessible.ButtonMenu
+                        onClicked: generalMenu.toggle()
+                    }
+                }
             }
 
             Kirigami.InlineMessage {
@@ -421,13 +466,12 @@ Kirigami.ApplicationWindow {
                 objectName: "message"
                 Layout.fillWidth: true
                 position: Kirigami.InlineMessage.Position.Header
-                type: Kirigami.MessageType.Error
                 showCloseButton: true
                 // From one of its buttons: only the message goes away, and the keyboard goes back to the line.
                 Keys.onEscapePressed: visible = false
                 // Its buttons go away with it: the keyboard goes to the list if it was there.
                 onVisibleChanged: {
-                    const elsewhere = [searchField, iconsButton, listButton, categoryList];
+                    const elsewhere = [searchField, iconsButton, listButton, menuButton, categoryList];
                     if (!visible && !elsewhere.some(item => item.activeFocus)) {
                         root.focusEntries();
                     }
@@ -453,52 +497,71 @@ Kirigami.ApplicationWindow {
             anchors.fill: parent
             spacing: 0
 
-            QQC2.ScrollView {
+            ColumnLayout {
                 id: categoryColumn
 
+                readonly property real freeHeight: height - categoryList.contentHeight - categoryList.bottomMargin
+
                 Layout.fillHeight: true
+                Layout.fillWidth: false
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+                spacing: 0
 
-                ListView {
-                    id: categoryList
+                QQC2.ScrollView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
 
-                    objectName: "categoryList"
-                    model: root.backend.categories()
-                    clip: true
-                    bottomMargin: Kirigami.Units.largeSpacing
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.List
-                    Accessible.name: qsTr("Categories")
+                    ListView {
+                        id: categoryList
 
-                    Keys.onRightPressed: root.focusEntries()
-                    Keys.onReturnPressed: openCategory()
-                    Keys.onEnterPressed: openCategory()
-                    Keys.onUpPressed: event => {
-                        event.accepted = currentIndex <= 0;
-                        if (event.accepted) {
-                            searchField.forceActiveFocus();
+                        objectName: "categoryList"
+                        model: root.backend.categories()
+                        clip: true
+                        // Every category is made at once: their whole height is known.
+                        cacheBuffer: Kirigami.Units.gridUnit * 100
+                        bottomMargin: Kirigami.Units.largeSpacing
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.List
+                        Accessible.name: qsTr("Categories")
+
+                        Keys.onRightPressed: root.focusEntries()
+                        Keys.onReturnPressed: openCategory()
+                        Keys.onEnterPressed: openCategory()
+                        Keys.onUpPressed: event => {
+                            event.accepted = currentIndex <= 0;
+                            if (event.accepted) {
+                                searchField.forceActiveFocus();
+                            }
                         }
-                    }
-                    // Choosing a category ends the search, which looks in all of them.
-                    onCurrentIndexChanged: searchField.clear()
+                        // Choosing a category ends the search, which looks in all of them.
+                        onCurrentIndexChanged: searchField.clear()
 
-                    function openCategory(): void {
-                        searchField.clear();
-                        entryList.forceActiveFocus();
-                    }
-
-                    delegate: CategoryDelegate {
-                        required property int index
-
-                        width: ListView.view.width
-                        // During a search, only when the keyboard is there: it must show somewhere.
-                        highlighted: ListView.isCurrentItem && (!root.searching || categoryList.activeFocus)
-                        current: ListView.isCurrentItem && categoryList.activeFocus
-                        onClicked: {
-                            categoryList.currentIndex = index;
+                        function openCategory(): void {
                             searchField.clear();
+                            entryList.forceActiveFocus();
+                        }
+
+                        delegate: CategoryDelegate {
+                            required property int index
+
+                            width: ListView.view.width
+                            // During a search, only when the keyboard is there: it must show somewhere.
+                            highlighted: ListView.isCurrentItem && (!root.searching || categoryList.activeFocus)
+                            current: ListView.isCurrentItem && categoryList.activeFocus
+                            open: ListView.isCurrentItem && !root.searching
+                            onClicked: {
+                                categoryList.currentIndex = index;
+                                searchField.clear();
+                            }
                         }
                     }
+                }
+
+                // Only when the categories leave the room for it.
+                Brand {
+                    objectName: "brand"
+                    Layout.fillWidth: true
+                    visible: categoryColumn.freeHeight >= implicitHeight
                 }
             }
 

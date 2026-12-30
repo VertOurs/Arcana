@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import cast
 
 from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSocketNotifier, Qt, QTimer, QUrl
-from PySide6.QtGui import QAccessible, QColor, QImage, QKeyEvent, QMouseEvent
+from PySide6.QtGui import QAccessible, QAccessibleInterface, QColor, QImage, QKeyEvent, QMouseEvent
 from PySide6.QtQml import QQmlProperty
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -92,7 +92,10 @@ def texts(item: QQuickItem) -> list[str]:
 
 def for_screen_reader(item: QObject) -> list[str]:
     """The name and the description that a screen reader gets."""
-    interface = QAccessible.queryAccessibleInterface(item)
+    interface = cast(QAccessibleInterface | None, QAccessible.queryAccessibleInterface(item))
+    if interface is None:
+        # Nothing: a screen reader does not see this item.
+        return [str(item.metaObject().className()), ""]
     return [interface.text(kind).strip() for kind in (QAccessible.Text.Name, QAccessible.Text.Description)]
 
 

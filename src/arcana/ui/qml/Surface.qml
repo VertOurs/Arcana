@@ -9,7 +9,7 @@ Kirigami.ShadowedRectangle {
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Button
     color: Kirigami.Theme.backgroundColor
-    radius: Kirigami.Units.cornerRadius
+    radius: Kirigami.Units.cornerRadius * 2
     border.width: 1
     border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
 }

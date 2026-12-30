@@ -12,6 +12,8 @@ QQC2.ItemDelegate {
     required property var modelData
     // Whether the keyboard is on this line.
     required property bool current
+    // Whether the entries in the window are the ones of this category.
+    required property bool open
 
     // The coloured line starts under the search field: the style draws it smallSpacing outside the
     // content.
@@ -44,7 +46,17 @@ QQC2.ItemDelegate {
             Layout.fillHeight: true
             verticalAlignment: Text.AlignVCenter
             text: delegate.text
+            font.weight: delegate.open ? Font.DemiBold : Font.Normal
             wrapMode: Text.Wrap
+        }
+
+        Kirigami.Icon {
+            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+            visible: delegate.open
+            source: Qt.resolvedUrl("../images/star.svg")
+            isMask: true
+            color: Kirigami.Theme.textColor
         }
     }
 }

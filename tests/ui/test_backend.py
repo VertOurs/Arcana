@@ -9,6 +9,7 @@ from collections.abc import Callable
 import pytest
 from PySide6.QtCore import QCoreApplication, QTimer, QUrl
 
+from arcana import __version__
 from arcana.core.control_center import Answer, Choice, ControlCenter, Ending, Item
 from arcana.ui import backend
 from arcana.ui.backend import Backend
@@ -158,3 +159,7 @@ def test_passes_the_choice_of_a_tool_and_what_went_wrong(bridge: Backend) -> Non
 def test_passes_the_view_and_what_went_wrong(bridge: Backend) -> None:
     assert bridge.view() == "list"
     assert bridge.choose_view("icons") == "icons: refused"
+
+
+def test_gives_the_version_that_the_command_line_says(bridge: Backend) -> None:
+    assert bridge.version() == __version__

@@ -8,6 +8,7 @@ from dataclasses import asdict
 
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
+from arcana import __version__
 from arcana.core.control_center import Answer, ControlCenter, Item
 from arcana.ui.images import entry_image
 from arcana.ui.motion import allows_animations
@@ -68,6 +69,10 @@ class Backend(QObject):
     def choose_view(self, view: str) -> str:
         """Keep the view that the user chose. The answer is the same as the one of prefer()."""
         return self._control_center.choose_view(view)
+
+    @Slot(result=str)
+    def version(self) -> str:
+        return __version__
 
     @Slot(result=bool)
     def animated(self) -> bool:
