@@ -65,11 +65,7 @@ def offered(entry: Entry, desktops: Sequence[str]) -> list[Alternative]:
     # for Shorewall, nor NetworkManager for the service "network".
     tools = [tool for tool in tools if needs_service(tool)] or tools
     # The default tool is always there, even the settings of another desktop when nothing else is.
-    # One line for each name, the first one: the same tool can have one command for each desktop.
-    names: dict[str, Alternative] = {}
-    for tool in (*installed[:1], *tools):
-        names.setdefault(tool.tool, tool)
-    return list(names.values())
+    return list(dict.fromkeys([*installed[:1], *tools]))
 
 
 def is_shown(entry: Entry, desktops: Sequence[str]) -> bool:

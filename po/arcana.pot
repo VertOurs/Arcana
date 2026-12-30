@@ -287,15 +287,33 @@ msgstr ""
 
 #. The description of the entry "install-software"
 #: src/arcana/data/catalog.toml
-msgid "Find, add, update and remove applications."
+msgid "Find, add and remove applications."
 msgstr ""
 
 #. The keywords of the entry "install-software": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
 msgid ""
-"app;program;package;uninstall;update;rpmdrake;emporium;apps;programs;"
-"packages;updates;installation;system update;update the system"
+"app;program;package;uninstall;rpmdrake;emporium;apps;programs;packages;"
+"installation"
+msgstr ""
+
+#. The name of the entry "updates"
+#: src/arcana/data/catalog.toml
+msgid "Updates"
+msgstr ""
+
+#. The description of the entry "updates"
+#: src/arcana/data/catalog.toml
+msgid "Install the new versions of the system and of the applications."
+msgstr ""
+
+#. The keywords of the entry "updates": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid ""
+"update;upgrade;system update;update the system;new version;mageiaupdate;"
+"emporium"
 msgstr ""
 
 #. The name of the entry "software-sources"
@@ -500,6 +518,11 @@ msgstr ""
 msgid "clock;hour;timezone;summer time;ntp;drakclock"
 msgstr ""
 
+#. The about_change of the entry "date-time": what to know before another tool is chosen.
+#: src/arcana/data/catalog.toml
+msgid "Changing the tool is safe: they all set the same clock."
+msgstr ""
+
 #. The name of the entry "services"
 #: src/arcana/data/catalog.toml
 msgid "System services"
@@ -514,6 +537,13 @@ msgstr ""
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
 msgid "daemon;systemd;server;drakxservices"
+msgstr ""
+
+#. The about_change of the entry "services": what to know before another tool is chosen.
+#: src/arcana/data/catalog.toml
+msgid ""
+"SystemdGenie shows every service, even those that the system needs to start. "
+"Stopping one at random can block the computer."
 msgstr ""
 
 #. The name of the entry "startup"
@@ -637,6 +667,13 @@ msgid ""
 "hard drive;ssd;usb stick;format;mount;partitioning;diskdrake;external drive"
 msgstr ""
 
+#. The about_change of the entry "disks": what to know before another tool is chosen.
+#: src/arcana/data/catalog.toml
+msgid ""
+"Changing the tool is safe. Changing a disk can erase data: make a backup "
+"first."
+msgstr ""
+
 #. The name of the entry "printers"
 #: src/arcana/data/catalog.toml
 msgid "Printers"
@@ -710,14 +747,22 @@ msgstr ""
 
 #. The description of the entry "free-space"
 #: src/arcana/data/catalog.toml
-msgid "Delete caches, temporary files and other files you do not need."
+msgid "See what takes up room, and delete what you no longer need."
 msgstr ""
 
 #. The keywords of the entry "free-space": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
 msgid ""
-"clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty"
+"clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty;"
+"baobab;filelight;big files;cache"
+msgstr ""
+
+#. The about_change of the entry "free-space": what to know before another tool is chosen.
+#: src/arcana/data/catalog.toml
+msgid ""
+"BleachBit deletes files for good. Read what is ticked before you start the "
+"cleaning."
 msgstr ""
 
 #. The name of the entry "logs"
@@ -736,22 +781,9 @@ msgstr ""
 msgid "journal;log;error;crash;syslog;logdrake;logs"
 msgstr ""
 
-#. The name of the entry "old-kernels"
+#. The about_change of the entry "logs": what to know before another tool is chosen.
 #: src/arcana/data/catalog.toml
-msgid "Old kernels"
-msgstr ""
-
-#. The description of the entry "old-kernels"
-#: src/arcana/data/catalog.toml
-msgid ""
-"Remove the old versions of the heart of the system, which updates leave "
-"behind."
-msgstr ""
-
-#. The keywords of the entry "old-kernels": words that people type to find it, with ; between them.
-#. Write the usual words of your language, as many as you like. Keep the names of programs.
-#: src/arcana/data/catalog.toml
-msgid "kernel;boot menu;full disk;remove-old-kernels"
+msgid "Changing the tool is safe: they all read the same logs."
 msgstr ""
 
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
@@ -770,6 +802,12 @@ msgstr ""
 #. desktop after it when the English name tells it. The same as in English when there is none.
 #: src/arcana/data/catalog.toml
 msgid "rpmdrake"
+msgstr ""
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Mageia Update"
 msgstr ""
 
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
@@ -943,6 +981,12 @@ msgstr ""
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
 #. desktop after it when the English name tells it. The same as in English when there is none.
 #: src/arcana/data/catalog.toml
+msgid "drakxservices"
+msgstr ""
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
 msgid "SystemdGenie"
 msgstr ""
 
@@ -1039,7 +1083,25 @@ msgstr ""
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
 #. desktop after it when the English name tells it. The same as in English when there is none.
 #: src/arcana/data/catalog.toml
+msgid "Disk Usage Analyzer"
+msgstr ""
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
 msgid "BleachBit"
+msgstr ""
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Filelight"
+msgstr ""
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "MATE Disk Usage Analyzer"
 msgstr ""
 
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
@@ -1054,10 +1116,19 @@ msgstr ""
 msgid "KSystemLog"
 msgstr ""
 
-#. The name of a tool. Write the name that its own desktop file has in your language, and the
-#. desktop after it when the English name tells it. The same as in English when there is none.
+#. A few words under the name of the tool SystemdGenie, to help to choose it. Keep it short.
 #: src/arcana/data/catalog.toml
-msgid "remove-old-kernels"
+msgid "More complete, menus in English"
+msgstr ""
+
+#. A few words under the name of the tool draklocale, to help to choose it. Keep it short.
+#: src/arcana/data/catalog.toml
+msgid "Tool of Mageia"
+msgstr ""
+
+#. A few words under the name of the tool BleachBit, to help to choose it. Keep it short.
+#: src/arcana/data/catalog.toml
+msgid "For experienced users"
 msgstr ""
 
 #: packaging/io.github.vertours.Arcana.desktop.in

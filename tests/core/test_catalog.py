@@ -19,6 +19,8 @@ category = "disks"
 name = "Partitions"
 description = "Create and resize partitions."
 keywords = "hard drive;format"
+about_change = "Make a backup first."
+change_is_risky = true
 
 [[entry.alternative]]
 tool = "Any Tool"
@@ -32,6 +34,8 @@ command = ["desk-tool"]
 needs = ["/usr/lib*/page.so", "/run/service"]
 desktops = ["DESK", "OTHER"]
 elsewhere = true
+asks_password = true
+note = "For experts"
 
 [[installer]]
 tool = "Store"
@@ -61,6 +65,8 @@ def test_reads_every_field(tmp_path: Path) -> None:
             ("DESK", "OTHER"),
             ("/usr/lib*/page.so", "/run/service"),
             elsewhere=True,
+            asks_password=True,
+            note="For experts",
         ),
     )
     entry = Entry(
@@ -70,6 +76,8 @@ def test_reads_every_field(tmp_path: Path) -> None:
         "Create and resize partitions.",
         alternatives,
         "hard drive;format",
+        about_change="Make a backup first.",
+        change_is_risky=True,
     )
     installers = (
         Installer("Store", ("store", "--open", "id:{appstream}"), "appstream"),
@@ -87,6 +95,21 @@ def test_a_tool_stays_on_its_desktop_unless_the_catalog_says_so(tmp_path: Path) 
 def test_a_window_of_root_is_declared(tmp_path: Path) -> None:
     (entry,) = load(tmp_path, VALID.replace("elsewhere = true\n", "root_window = true\n")).entries
     assert [tool.root_window for tool in entry.alternatives] == [False, True]
+
+
+def test_what_is_left_out_is_not_said(tmp_path: Path) -> None:
+    text = VALID
+    for line in (
+        'about_change = "Make a backup first."',
+        "change_is_risky = true",
+        "asks_password = true",
+        'note = "For experts"',
+    ):
+        assert f"{line}\n" in text
+        text = text.replace(f"{line}\n", "")
+    (entry,) = load(tmp_path, text).entries
+    assert (entry.about_change, entry.change_is_risky) == ("", False)
+    assert [(tool.asks_password, tool.note) for tool in entry.alternatives] == [(False, "")] * 2
 
 
 def test_the_installers_are_optional(tmp_path: Path) -> None:
@@ -122,6 +145,18 @@ def test_the_installers_are_optional(tmp_path: Path) -> None:
         ('name = "Partitions"', 'name = " Partitions"', "without spaces around it"),
         ('name = "Partitions"', 'nane = "Partitions"', 'entry "partitions", field "nane": unknown field'),
         ('"hard drive;format"', '["hard drive"]', 'entry "partitions", field "keywords": must be a text'),
+        ('"Make a backup first."', '""', 'entry "partitions", field "about_change": must be a text'),
+        ('"Make a backup first."', "true", 'entry "partitions", field "about_change": must be a text'),
+        (
+            "change_is_risky = true",
+            "change_is_risky = 1",
+            'field "change_is_risky": must be true, or left out',
+        ),
+        (
+            'about_change = "Make a backup first."\n',
+            "",
+            'entry "partitions", field "change_is_risky": only with the field "about_change"',
+        ),
         # Alternatives
         ('tool = "Desk Tool"\n', "", 'entry "partitions", alternative 2, field "tool": missing'),
         ('["desk-tool"]', '"desk-tool --option"', 'field "command": must be a list of texts, not empty'),
@@ -151,12 +186,24 @@ def test_the_installers_are_optional(tmp_path: Path) -> None:
             "elsewhere = true",
             'alternative 1, field "elsewhere": only for a tool that has the field "desktops"',
         ),
+        (
+            "asks_password = true",
+            'asks_password = "yes"',
+            'alternative 2, field "asks_password": must be true, or left out',
+        ),
+        ('"For experts"', '" For experts"', 'alternative 2, field "note": must be a text'),
         ("[[entry.alternative]]", "[[entry.alternatives]]", 'field "alternatives": unknown field'),
         # The settings of the user name a tool by the first word of its command.
         (
             '["desk-tool"]',
             '["any-tool", "--desk"]',
             'entry "partitions", field "alternative": two tools start with the command "any-tool"',
+        ),
+        # The window shows a tool by its name.
+        (
+            'tool = "Desk Tool"',
+            'tool = "Any Tool"',
+            'entry "partitions", field "alternative": two tools have the name "Any Tool"',
         ),
         # File
         ("[[category]]", "[[category]", "test.toml: not a valid TOML file: "),

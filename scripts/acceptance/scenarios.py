@@ -530,20 +530,6 @@ class Scenarios:
         self.click(probe, entry_id)
         return Opened(known, self.settle(known, answer, lambda: len(probe.look()["ended"]) > ended), ended)
 
-    def open_in_terminal(self, probe: Probe, entry_id: str) -> Opened:
-        """The same for a tool of the terminal: its window comes before the one of the password.
-
-        The password is then refused: the tool ends, and its terminal closes. With the password, it
-        would wait for a key, and the terminal would ask before it closes.
-        """
-        known = self.desktop.windows()
-        ended = len(probe.look()["ended"])
-        self.click(probe, entry_id)
-        asked = wait_until(lambda: self.passwords.opened() > self.passwords.handled)
-        self.report.check(asked is not None, f"{entry_id} : aucune fenêtre de mot de passe")
-        wait_until(lambda: self.desktop.new(known), 15)
-        return Opened(known, self.desktop.new(known), ended)
-
     def settle(self, known: list[Window], answer: str, is_over: Callable[[], bool]) -> list[Window]:
         """The windows of a tool, once they no longer change. Empty when the tool ended without one."""
         deadline = time.monotonic() + PATIENCE
@@ -603,16 +589,13 @@ class Scenarios:
             self.report.check(False, f"{item.name} : aucun outil installé dans la VM")
             say("TOOL", f"{item.name} | {item.notice} | - | - | - | - | - | KO : pas installé")
             return
-        # In a terminal, the command of Arcana ends at once, and the window follows.
-        in_terminal = tool.command[0] == "gio"
-        answer = "cancel" if in_terminal else "type"
-        opened = self.open_in_terminal(probe, entry_id) if in_terminal else self.open_tool(probe, entry_id)
+        opened = self.open_tool(probe, entry_id)
         self.host.shot(entry_id)
 
         def ended() -> list[int]:
             return [status for _, status in probe.look()["ended"][opened.ended_before :]]
 
-        closed = self.close_tool(opened.known, lambda: bool(ended()), answer)
+        closed = self.close_tool(opened.known, lambda: bool(ended()))
         # Arcana speaks when it sees the end of a tool, which "ended" shows too: no long wait here.
         message = wait_until(lambda: self.said(probe), 0.5) or ""
         statuses = ended()
@@ -1175,6 +1158,8 @@ class Scenarios:
     def install_with_dnfdragora(self, probe: Probe, accept: bool) -> None:
         name = "accepted" if accept else "cancelled"
         known, ended = self.press_install(probe, "free-space")
+        # What dnfdragora was asked for.
+        missing = suggest(self.entry("free-space"), self.desktops)
         title = gettext.translation(
             "dnfdragora", "/usr/share/locale", [self.language], fallback=True
         ).gettext(QUESTION)
@@ -1187,6 +1172,10 @@ class Scenarios:
 
         def over() -> bool:
             return len(probe.look()["ended"]) > ended
+
+        def is_there() -> bool:
+            self.passwords.answer("type")
+            return self.tool("free-space") == missing and self.has_package(missing.package)
 
         # It reads the repositories first.
         wait_until(lambda: question() or over(), DOWNLOAD)
@@ -1209,7 +1198,7 @@ class Scenarios:
         if accept:
             # Without an answer, nothing will be installed: no wait.
             if answered:
-                wait_until(self.bleachbit_is_there, DOWNLOAD)
+                wait_until(is_there, DOWNLOAD)
                 # The package is there, and dnfdragora still has to say it: closed now, it would cancel.
                 time.sleep(SETTLE * 3)
             self.host.shot("dnfdragora-accepted-end")
@@ -1221,11 +1210,11 @@ class Scenarios:
         statuses = [status for _, status in probe.look()["ended"][ended:]]
         say(
             "INFO",
-            f"dnfdragora ({name}) : code de sortie {statuses or 'inconnu'}, {self.version('bleachbit')}",
+            f"dnfdragora ({name}) : code de sortie {statuses or 'inconnu'}, {self.version(missing.package)}",
         )
         self.report.check(
-            bool(self.bleachbit_is_there()) is accept,
-            "BleachBit n'est pas installé" if accept else "BleachBit a été installé malgré l'annulation",
+            is_there() is accept,
+            f"{missing.tool} " + ("n'est pas installé" if accept else "a été installé malgré l'annulation"),
         )
         # The entry says "Not installed" in a third text.
         item = next(found for found in self.center.search("") if found.id == "free-space")
@@ -1234,14 +1223,13 @@ class Scenarios:
             (len(texts) == 2) is accept, f"l'entrée d'Arcana n'est pas à jour : « {' / '.join(texts)} »"
         )
 
-    def bleachbit_is_there(self) -> bool:
-        self.passwords.answer("type")
-        return self.tool("free-space") is not None and self.version("bleachbit").startswith("bleachbit-")
-
     @staticmethod
-    def version(package: str) -> str:
+    def version(package: str | None) -> str:
         """What rpm says of a package: its version, or that it is not installed."""
-        return output("rpm", "-q", package)
+        return output("rpm", "-q", str(package))
+
+    def has_package(self, package: str | None) -> bool:
+        return self.version(package).startswith(f"{package}-")
 
     def missing_tools(self) -> None:
         """No tool in the PATH: every entry says which package to install."""

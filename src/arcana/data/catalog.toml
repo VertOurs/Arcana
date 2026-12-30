@@ -19,6 +19,15 @@
 # "root_window": a tool of Mageia whose window runs as root (pkexec). Arcana does not open it in a
 # Wayland session that refuses such a window (ADR 0009, "Launch").
 
+# "asks_password": a tool that asks for a password when it opens, by the rules of polkit in its package
+# (docs/INVENTORY.md, "Passwords"). Not the same tools as "root_window". Arcana only says so.
+
+# "note": a few words under the name of the tool, in the window "Choose the tools". Without it, Arcana
+# says that the tool is the one of the desktop, a tool of Mageia, or a tool that works everywhere.
+
+# "about_change", on an entry: what to know before another tool is chosen. With "change_is_risky", it is
+# a warning (ADR 0009, "Another tool").
+
 # "icon", for a category only: a name that exists in the icon themes of every desktop, Breeze first,
 # in one colour ("-symbolic"), as KDE asks: https://develop.kde.org/hig/icons
 # An entry has a drawing of Arcana, src/arcana/ui/images/entries/<id>.svg.
@@ -69,8 +78,8 @@ icon = "applications-utilities-symbolic"
 id = "install-software"
 category = "software"
 name = "Install and remove software"
-description = "Find, add, update and remove applications."
-keywords = "app;program;package;uninstall;update;rpmdrake;emporium;apps;programs;packages;updates;installation;system update;update the system"
+description = "Find, add and remove applications."
+keywords = "app;program;package;uninstall;rpmdrake;emporium;apps;programs;packages;installation"
 
 # No package: Emporium is not in the Mageia repositories.
 [[entry.alternative]]
@@ -82,6 +91,26 @@ tool = "rpmdrake"
 command = ["drakrpm"]
 package = "rpmdrake"
 root_window = true
+asks_password = true
+
+[[entry]]
+id = "updates"
+category = "software"
+name = "Updates"
+description = "Install the new versions of the system and of the applications."
+keywords = "update;upgrade;system update;update the system;new version;mageiaupdate;emporium"
+
+# Opens the page of the updates.
+[[entry.alternative]]
+tool = "Emporium"
+command = ["emporium", "--mode", "update"]
+
+[[entry.alternative]]
+tool = "Mageia Update"
+command = ["drakrpm-update"]
+package = "rpmdrake"
+root_window = true
+asks_password = true
 
 [[entry]]
 id = "software-sources"
@@ -100,6 +129,7 @@ tool = "drakrpm-editmedia"
 command = ["drakrpm-editmedia"]
 package = "rpmdrake"
 root_window = true
+asks_password = true
 
 # Network and security
 
@@ -172,6 +202,7 @@ tool = "drakfirewall"
 command = ["drakfirewall"]
 package = "drakx-net-text"
 root_window = true
+asks_password = true
 
 [[entry]]
 id = "backup-firewall"
@@ -185,6 +216,7 @@ tool = "drakinvictus"
 command = ["drakinvictus"]
 package = "drakx-net-text"
 root_window = true
+asks_password = true
 
 [[entry]]
 id = "proxy"
@@ -198,6 +230,7 @@ tool = "drakproxy"
 command = ["drakproxy"]
 package = "drakx-net-text"
 root_window = true
+asks_password = true
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -456,6 +489,7 @@ category = "system"
 name = "Date and time"
 description = "Set the clock and the time zone."
 keywords = "clock;hour;timezone;summer time;ntp;drakclock"
+about_change = "Changing the tool is safe: they all set the same clock."
 
 [[entry.alternative]]
 tool = "drakclock"
@@ -466,8 +500,12 @@ root_window = true
 [[entry.alternative]]
 tool = "Plasma System Settings"
 command = ["systemsettings", "kcm_clock"]
-needs = ["/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_clock.so"]
-package = "plasma-desktop"
+# Without QtLocation, the page of the time zone is empty. Plasma has the module, and does not ask for it.
+needs = [
+    "/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_clock.so",
+    "/usr/lib*/qt6/qml/QtLocation/qmldir",
+]
+package = "qtlocation6"
 desktops = ["KDE"]
 
 [[entry.alternative]]
@@ -488,11 +526,21 @@ category = "system"
 name = "System services"
 description = "Start, stop and check the programs that run in the background."
 keywords = "daemon;systemd;server;drakxservices"
+about_change = "SystemdGenie shows every service, even those that the system needs to start. Stopping one at random can block the computer."
+change_is_risky = true
+
+[[entry.alternative]]
+tool = "drakxservices"
+command = ["drakxservices"]
+package = "drakxtools-curses"
+root_window = true
+asks_password = true
 
 [[entry.alternative]]
 tool = "SystemdGenie"
 command = ["systemdgenie"]
 package = "systemdgenie"
+note = "More complete, menus in English"
 
 [[entry]]
 id = "startup"
@@ -506,6 +554,7 @@ tool = "drakboot"
 command = ["drakboot"]
 package = "drakxtools-curses"
 root_window = true
+asks_password = true
 
 [[entry]]
 id = "users"
@@ -519,6 +568,7 @@ tool = "drakuser"
 command = ["drakuser"]
 package = "userdrake"
 root_window = true
+asks_password = true
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -544,6 +594,7 @@ keywords = "translation;country;locale;currency;localedrake;draklocale;change th
 tool = "draklocale"
 command = ["draklocale"]
 package = "drakxtools-curses"
+note = "Tool of Mageia"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -606,6 +657,7 @@ tool = "HardDrake"
 command = ["drakhardware"]
 package = "harddrake-ui"
 root_window = true
+asks_password = true
 
 [[entry]]
 id = "disks"
@@ -613,12 +665,14 @@ category = "hardware"
 name = "Disks and partitions"
 description = "Create, resize and delete partitions."
 keywords = "hard drive;ssd;usb stick;format;mount;partitioning;diskdrake;external drive"
+about_change = "Changing the tool is safe. Changing a disk can erase data: make a backup first."
 
 [[entry.alternative]]
 tool = "GParted"
 command = ["gparted"]
 package = "gparted"
 appstream = "gparted.desktop"
+asks_password = true
 
 [[entry.alternative]]
 tool = "KDE Partition Manager"
@@ -627,6 +681,7 @@ package = "partitionmanager"
 appstream = "org.kde.partitionmanager.desktop"
 desktops = ["KDE"]
 elsewhere = true
+asks_password = true
 
 [[entry.alternative]]
 tool = "GNOME Disks"
@@ -739,18 +794,40 @@ tool = "Timeshift"
 command = ["timeshift-launcher"]
 package = "timeshift"
 appstream = "com.linuxmint.timeshift"
+asks_password = true
 
 [[entry]]
 id = "free-space"
 category = "maintenance"
 name = "Free up space"
-description = "Delete caches, temporary files and other files you do not need."
-keywords = "clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty"
+description = "See what takes up room, and delete what you no longer need."
+keywords = "clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty;baobab;filelight;big files;cache"
+about_change = "BleachBit deletes files for good. Read what is ticked before you start the cleaning."
+change_is_risky = true
+
+[[entry.alternative]]
+tool = "Disk Usage Analyzer"
+command = ["baobab"]
+package = "baobab"
 
 [[entry.alternative]]
 tool = "BleachBit"
 command = ["bleachbit"]
 package = "bleachbit"
+note = "For experienced users"
+
+[[entry.alternative]]
+tool = "Filelight"
+command = ["filelight"]
+package = "filelight"
+desktops = ["KDE"]
+elsewhere = true
+
+[[entry.alternative]]
+tool = "MATE Disk Usage Analyzer"
+command = ["mate-disk-usage-analyzer"]
+package = "mate-disk-usage-analyzer"
+desktops = ["MATE"]
 
 [[entry]]
 id = "logs"
@@ -758,6 +835,7 @@ category = "maintenance"
 name = "System logs"
 description = "Read what the system noted, to understand a problem."
 keywords = "journal;log;error;crash;syslog;logdrake;logs"
+about_change = "Changing the tool is safe: they all read the same logs."
 
 [[entry.alternative]]
 tool = "GNOME Logs"
@@ -770,25 +848,3 @@ command = ["ksystemlog"]
 package = "ksystemlog"
 desktops = ["KDE"]
 elsewhere = true
-
-[[entry]]
-id = "old-kernels"
-category = "maintenance"
-name = "Old kernels"
-description = "Remove the old versions of the heart of the system, which updates leave behind."
-keywords = "kernel;boot menu;full disk;remove-old-kernels"
-
-# A tool for the terminal: gio, which is always there, opens its desktop file in the terminal
-# that it finds. It does not know the terminal of LXQt.
-[[entry.alternative]]
-tool = "remove-old-kernels"
-command = ["gio", "launch", "/usr/share/applications/remove-old-kernels.desktop"]
-needs = ["/usr/share/applications/remove-old-kernels.desktop"]
-package = "remove-old-kernels"
-
-[[entry.alternative]]
-tool = "remove-old-kernels"
-command = ["qterminal", "-e", "/usr/sbin/remove-old-kernels-pkexec"]
-needs = ["/usr/sbin/remove-old-kernels-pkexec"]
-package = "remove-old-kernels"
-desktops = ["LXQt"]

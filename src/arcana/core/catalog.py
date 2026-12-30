@@ -21,7 +21,16 @@ PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 ROOT_FIELDS = ("installer", "category", "entry")
 INSTALLER_FIELDS = ("tool", "command")
 CATEGORY_FIELDS = ("id", "name", "icon")
-ENTRY_FIELDS = ("id", "category", "name", "description", "keywords", "alternative")
+ENTRY_FIELDS = (
+    "id",
+    "category",
+    "name",
+    "description",
+    "keywords",
+    "about_change",
+    "change_is_risky",
+    "alternative",
+)
 ALTERNATIVE_FIELDS = (
     "tool",
     "command",
@@ -31,6 +40,8 @@ ALTERNATIVE_FIELDS = (
     "desktops",
     "elsewhere",
     "root_window",
+    "asks_password",
+    "note",
 )
 # The fields that name a tool for an installer.
 NAMES = ("package", "appstream")
@@ -76,6 +87,10 @@ class Alternative:
     elsewhere: bool = False
     # Its window runs as root, on X11: some Wayland sessions refuse it.
     root_window: bool = False
+    # It asks for a password when it opens. Not the same as root_window: polkit lets some tools go through.
+    asks_password: bool = False
+    # A few words that help to choose between the tools of an entry.
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -89,6 +104,9 @@ class Entry:
     alternatives: tuple[Alternative, ...]
     # Other words that people type to find it, with ";" between them, as in a desktop file.
     keywords: str = ""
+    # What to know before another tool is chosen, and whether that can do harm.
+    about_change: str = ""
+    change_is_risky: bool = False
 
 
 @dataclass(frozen=True)
@@ -132,9 +150,16 @@ class _Table:
         return texts
 
     def flag(self, field: str) -> bool:
-        if self.value(field) is not True:
+        """A field that is only written when it is true."""
+        if field not in self.values:
+            return False
+        if self.values[field] is not True:
             raise self.error(field, "must be true, or left out")
         return True
+
+    def words(self, field: str) -> str:
+        """A text that may be left out."""
+        return self.text(field) if field in self.values else ""
 
     def tables(self, field: str) -> list[dict[str, object]]:
         value = self.value(field)
@@ -182,7 +207,7 @@ def _alternative(table: _Table) -> Alternative:
     if not all(path.startswith("/") for path in needs):
         raise table.error("needs", 'every item must be a full path, which starts with "/"')
     desktops = table.texts("desktops") if "desktops" in table.values else ()
-    elsewhere = "elsewhere" in table.values and table.flag("elsewhere")
+    elsewhere = table.flag("elsewhere")
     if elsewhere and not desktops:
         raise table.error("elsewhere", 'only for a tool that has the field "desktops"')
     return Alternative(
@@ -193,7 +218,9 @@ def _alternative(table: _Table) -> Alternative:
         needs=needs,
         appstream=table.text("appstream") if "appstream" in table.values else None,
         elsewhere=elsewhere,
-        root_window="root_window" in table.values and table.flag("root_window"),
+        root_window=table.flag("root_window"),
+        asks_password=table.flag("asks_password"),
+        note=table.words("note"),
     )
 
 
@@ -206,18 +233,28 @@ def _entry(table: _Table, known: Iterable[str], categories: Iterable[str]) -> En
         _alternative(_Table(f"{table.place}, alternative {number}", values, ALTERNATIVE_FIELDS))
         for number, values in enumerate(table.tables("alternative"), start=1)
     ]
-    commands = [tool.command[0] for tool in alternatives]
-    twice = sorted({command for command in commands if commands.count(command) > 1})
-    if twice:
-        # The settings of the user name a tool of an entry by this word.
-        raise table.error("alternative", f'two tools start with the command "{twice[0]}"')
+    # The settings of the user name a tool of an entry by the first word of its command, and the window
+    # shows it by its name.
+    for problem, words in (
+        ("two tools start with the command", [tool.command[0] for tool in alternatives]),
+        ("two tools have the name", [tool.tool for tool in alternatives]),
+    ):
+        twice = sorted({word for word in words if words.count(word) > 1})
+        if twice:
+            raise table.error("alternative", f'{problem} "{twice[0]}"')
+    about_change = table.words("about_change")
+    change_is_risky = table.flag("change_is_risky")
+    if change_is_risky and not about_change:
+        raise table.error("change_is_risky", 'only with the field "about_change", which says the risk')
     return Entry(
         id=identifier,
         category=category,
         name=table.text("name"),
         description=table.text("description"),
         alternatives=tuple(alternatives),
-        keywords=table.text("keywords") if "keywords" in table.values else "",
+        keywords=table.words("keywords"),
+        about_change=about_change,
+        change_is_risky=change_is_risky,
     )
 
 

@@ -40,7 +40,7 @@ SOURCES = "Sources de logiciels."
 MENU_KEY = "Choisir d’où viennent les logiciels et les mises à jour. Touche Menu\u00a0: autres outils."
 BACK = "Revenir au choix par défaut."
 SOFTWARE = "Installer et supprimer des logiciels."
-SENTENCE = "Trouver, ajouter, mettre à jour et supprimer des applications."
+SENTENCE = "Trouver, ajouter et supprimer des applications."
 # What the line of a missing tool says, in each view. The message names the package in both.
 NOTICE = {"icons": "Pas installé.", "list": "Pas installé (paquet Mageia\u00a0: rpmdrake)"}
 

@@ -100,13 +100,12 @@ def test_suggests_a_tool_even_without_package() -> None:
 ANYWHERE = Alternative("Anywhere", ("anywhere",), "anywhere", ("OTHER",), elsewhere=True)
 SERVICE = Alternative("Service", ("service-tool",), "service", (), ("/run/service",))
 SERVICE_PAGE = Alternative("Service Page", ("service-page",), "page", ("DESK",), ("/run/service",))
-TWICE = Alternative("Neutral", ("terminal", "neutral"), None, ("DESK",))
 CHOICES = Entry(
     "clock",
     "system",
     "Clock",
     "Set the clock.",
-    (SERVICE, NEUTRAL, PACKAGED, DESK, OTHER, ANYWHERE, SERVICE_PAGE, TWICE),
+    (SERVICE, NEUTRAL, PACKAGED, DESK, OTHER, ANYWHERE, SERVICE_PAGE),
 )
 
 
@@ -126,9 +125,6 @@ CHOICES = Entry(
         (["neutral", "anywhere"], ["OTHER"], [ANYWHERE, NEUTRAL]),
         # The service does not run: its tools are not installed.
         (["neutral", "service-tool", "service-page"], ["DESK"], [NEUTRAL]),
-        # The same name twice: the line of the desktop.
-        (["neutral", "terminal", "packaged"], ["DESK"], [TWICE, PACKAGED]),
-        (["neutral", "terminal", "packaged"], [], [NEUTRAL, PACKAGED]),
     ],
 )
 def test_offers_the_installed_tools_that_work_here(

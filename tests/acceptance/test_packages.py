@@ -24,12 +24,15 @@ def packages(*arguments: str) -> list[str]:
 
 def test_every_tool_to_remove_for_the_button_install() -> None:
     """One left, and the entry would open it instead of showing the button."""
-    expected = ["bleachbit", "gnome-disk-utility", "gparted", "partitionmanager"]
+    expected = [
+        *("baobab", "bleachbit", "filelight", "gnome-disk-utility", "gparted"),
+        *("mate-disk-usage-analyzer", "partitionmanager"),
+    ]
     assert packages("packages", "disks", "free-space") == expected
 
 
 def test_the_tools_to_install_are_those_of_plasma() -> None:
     missing = packages("missing-packages")
-    assert {"partitionmanager", "bleachbit", "skanpage", "sddm-kcm"} <= set(missing)
+    assert {"partitionmanager", "filelight", "skanpage", "sddm-kcm"} <= set(missing)
     # Of another desktop, or for a service that does not run.
-    assert not {"gparted", "gnome-control-center", "manafirewall", "cinnamon"} & set(missing)
+    assert not {"gparted", "gnome-control-center", "manafirewall", "cinnamon", "baobab"} & set(missing)

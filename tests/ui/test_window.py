@@ -35,9 +35,9 @@ else:
 
 CATALOG = load_catalog()
 # The entries of a category on Plasma, in the order of the catalog.
-NETWORK, SYSTEM = (
+SOFTWARE, NETWORK, SYSTEM = (
     [entry.id for entry in CATALOG.entries if entry.category == category and is_shown(entry, ["KDE"])]
-    for category in ("network", "system")
+    for category in ("software", "network", "system")
 )
 PROBE = Path(__file__).with_name("window_probe.py")
 # Said by the system of the CI to every Qt program. Everything else is a warning about Arcana.
@@ -215,7 +215,7 @@ def test_opens_with_the_cursor_in_the_search_field(locale_dir: Path, tools: Path
         "view": "icons",
         "focus": "searchField",
         "search": "",
-        "entries": ["install-software", "software-sources"],
+        "entries": SOFTWARE,
         "current": 0,
         "message": "",
         "notifications": [],
@@ -253,9 +253,7 @@ def test_moves_with_the_arrows_in_the_list(
         *(("categoryList", 1), ("categoryList", 0), ("entryList", 0)),
         *(("entryList", last), ("entryList", last), ("entryList", 0), ("searchField", 0)),
     ]
-    assert [state["entries"] for state in found] == [["install-software", "software-sources"]] * 5 + [
-        NETWORK
-    ] * 6
+    assert [state["entries"] for state in found] == [SOFTWARE] * 5 + [NETWORK] * 6
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -313,10 +311,10 @@ def test_searches_opens_and_clears_with_the_keyboard(locale_dir: Path, tools: Pa
     # Enter does nothing before a search. The accent of "démarrage" is left out.
     found = states(locale_dir, tools, "fr", "Return", "type:DEMARRAGE", "Return", "Escape", "type:xyz")
     assert [(state["search"], state["entries"]) for state in found[1:]] == [
-        ("", ["install-software", "software-sources"]),
-        ("DEMARRAGE", ["startup", "old-kernels", "login-screen"]),
-        ("DEMARRAGE", ["startup", "old-kernels", "login-screen"]),
-        ("", ["install-software", "software-sources"]),
+        ("", SOFTWARE),
+        ("DEMARRAGE", ["startup", "login-screen"]),
+        ("DEMARRAGE", ["startup", "login-screen"]),
+        ("", SOFTWARE),
         ("xyz", []),
     ]
     assert {state["message"] for state in found} == {""}
@@ -344,7 +342,9 @@ def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Pa
 @pytest.mark.usefixtures("kirigami")
 def test_shows_the_error_of_a_tool(locale_dir: Path, tools: Path) -> None:
     add_tool(tools, "systemsettings", "exit 3")
-    add_module(tools, "/usr/lib*/qt6/plugins/plasma/kcms/systemsettings_qwidgets/kcm_clock.so")
+    (clock,) = [entry for entry in CATALOG.entries if entry.id == "date-time"]
+    for module in next(tool.needs for tool in clock.alternatives if tool.desktops == ("KDE",)):
+        add_module(tools, module)
     found = states(locale_dir, tools, "en", "type:clock", "Return", "wait:stopped", "Escape")
     expected = "Plasma System Settings stopped with an error (status 3). "
     expected += "To see the details, run this command in a terminal: systemsettings kcm_clock"
@@ -405,8 +405,8 @@ def test_every_icon_is_in_breeze(require: Callable[[bool, str], None], theme: st
 def test_shows_what_an_entry_is(locale_dir: Path, tools: Path, view: str) -> None:
     add_tool(tools, "drakrpm-editmedia", "exit 0")
     (state,) = states(locale_dir, tools, "en")
-    missing, installed = lines(state, "tools")
-    first, second = CATALOG.entries[:2]
+    missing, _, installed = lines(state, "tools")
+    first, _, second = CATALOG.entries[:3]
     # A card is narrow: the message names the package.
     notice = "Not installed" if view == "icons" else "Not installed (Mageia package: rpmdrake)"
     assert missing["texts"] == [first.name, first.description, notice]
@@ -426,13 +426,13 @@ def test_a_ring_turns_once_when_its_card_is_chosen(locale_dir: Path, tools: Path
     waits = ["look"] * 25
     found = states(locale_dir, tools, "en", "look", "Down", "hover:Software sources", *waits)
     # Nothing moves by itself.
-    assert [turns(state) for state in found[:2]] == [[0, 0]] * 2
-    keyboard, _ = turns(found[2])
-    _, mouse = turns(found[3])
+    assert [turns(state) for state in found[:2]] == [[0, 0, 0]] * 2
+    keyboard, *_ = turns(found[2])
+    *_, mouse = turns(found[3])
     assert 0 < keyboard < 360
     assert 0 < mouse < 360
     # A whole turn, then the end.
-    assert turns(found[-1]) == [360, 360]
+    assert turns(found[-1]) == [360, 0, 360]
 
 
 def test_no_ring_turns_when_the_desktop_has_no_animations(
@@ -630,9 +630,10 @@ def test_a_click_opens_a_category(locale_dir: Path, tools: Path) -> None:
 def test_both_enter_keys_open_a_tool(locale_dir: Path, tools: Path, view: str, key: str) -> None:
     from_list = add_tool(tools, "drakrpm-editmedia", "exit 0")
     from_search = add_tool(tools, "drakboot", "exit 0")
-    found = states(locale_dir, tools, "en", "Down", NEXT[view], key, "Escape", "type:startup", key)
+    steps = ("Down", *[NEXT[view]] * 2, key, "Escape", "type:startup", key)
+    found = states(locale_dir, tools, "en", *steps)
     assert starts(from_list) == starts(from_search) == 1
-    assert found[3]["notifications"] == ["Opening drakrpm-editmedia..."]
+    assert found[4]["notifications"] == ["Opening drakrpm-editmedia..."]
     assert found[-1]["notifications"] == ["Opening drakrpm-editmedia...", "Opening drakboot..."]
 
 
@@ -670,7 +671,7 @@ def test_the_tab_key_goes_through_the_window(locale_dir: Path, tools: Path, view
     [
         (("click:System",), SYSTEM),
         # The category that was already the current one.
-        (("click:Software",), ["install-software", "software-sources"]),
+        (("click:Software",), SOFTWARE),
         (("Down", "Left", "Down"), NETWORK),
     ],
 )
@@ -685,7 +686,7 @@ def test_choosing_a_category_ends_the_search(
 @pytest.mark.usefixtures("kirigami")
 def test_a_new_list_starts_at_its_top(locale_dir: Path, tools: Path) -> None:
     found = states(locale_dir, tools, "en", "Down", "End", "click:System")
-    assert [state["current"] for state in found] == [0, 0, 1, 0]
+    assert [state["current"] for state in found] == [0, 0, len(SOFTWARE) - 1, 0]
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -843,8 +844,9 @@ def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path, view
     assert [line["reader"] for line in lines(state, "tools")] == [
         [
             "Installer et supprimer des logiciels",
-            f"Trouver, ajouter, mettre à jour et supprimer des applications. {notice}",
+            f"Trouver, ajouter et supprimer des applications. {notice}",
         ],
+        ["Mises à jour", f"Installer les nouvelles versions du système et des applications. {notice}"],
         ["Sources de logiciels", "Choisir d’où viennent les logiciels et les mises à jour."],
     ]
 
@@ -988,6 +990,7 @@ def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools:
     add_tool(tools, "drakrpm-editmedia", "exit 3")
     add_installer(tools, "dnfdragora", "drakboot")
     missing, disks, sources = "Computer startup", "Disks and partitions", "Software sources"
+    updates = "Updates"
     icons, as_list, general = BUTTONS
     visit = [
         # The buttons of the band: the other view and back, the menu and one of its small windows.
@@ -1001,7 +1004,8 @@ def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools:
         ),
         *(("Up", "About Arcana"), ("Return", ABOUT), ("Escape", general)),
         # Choose a category, open a tool, close its message.
-        *(("Tab", "Software"), ("Return", "Install and remove software"), (NEXT[view], sources)),
+        *(("Tab", "Software"), ("Return", "Install and remove software"), (NEXT[view], updates)),
+        (NEXT[view], sources),
         *(("Return", sources), ("wait:stopped", sources)),
         *(("Shift+Tab", "Software"), ("Shift+Tab", "Close"), ("Space", sources)),
         # Search, go to the categories although they do not show the results, and come back.
@@ -1019,7 +1023,7 @@ def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools:
     ]
     found = states(locale_dir, tools, "en", *(step for step, _ in visit))
     assert [(step, state["keyboard"]) for (step, _), state in zip(visit, found[1:], strict=True)] == visit
-    assert found[-2]["entries"] == ["install-software", "software-sources"]
+    assert found[-2]["entries"] == SOFTWARE
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -1035,14 +1039,14 @@ def test_the_view_is_kept_at_the_next_start(
         return state["view"], tops.count(min(tops))
 
     found = states(locale_dir, tools, "en", *way)
-    assert looks(found[0]) == ("icons", 2)
+    assert looks(found[0]) == ("icons", len(SOFTWARE))
     # At once, and without going through the settings.
     assert looks(found[-1]) == ("list", 1)
     assert json.loads(settings.read_text(encoding="utf-8")) == {"view": "list"}
     # Arcana was closed. The same settings, a new window, and back to the cards.
     again = states(locale_dir, tools, "en", "click:View as icons")
-    assert [looks(state) for state in again] == [("list", 1), ("icons", 2)]
-    assert [looks(state) for state in states(locale_dir, tools, "en")] == [("icons", 2)]
+    assert [looks(state) for state in again] == [("list", 1), ("icons", 3)]
+    assert [looks(state) for state in states(locale_dir, tools, "en")] == [("icons", 3)]
 
 
 @pytest.mark.usefixtures("kirigami")

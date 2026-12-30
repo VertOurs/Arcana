@@ -194,12 +194,6 @@ entry = "language"
 command = "draklocale"
 class = "Draklocale"
 
-# The window is the one of the terminal, Konsole on Plasma
-[[tool]]
-entry = "old-kernels"
-command = "gio"
-class = "org.kde.konsole"
-
-# Never seen, so no line: GParted, manafirewall, firewall-config, drakproxy, drakuser,
-# system-config-printer, and drakfirewall, which has no window in the virtual machine (a defect of
+# Never seen, so no line: GParted, manafirewall, firewall-config, drakproxy, drakuser, drakrpm-update,
+# drakxservices, Filelight, Disk Usage Analyzer, system-config-printer, and drakfirewall, which has no window in the virtual machine (a defect of
 # Mageia, docs/INVENTORY.md).

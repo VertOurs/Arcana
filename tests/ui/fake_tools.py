@@ -93,8 +93,12 @@ def dnfdragora() -> int:
         if question.isActiveWindow() and "dnfdragora" not in faults():
             question.close()
             if pressed == ["Tab", "Tab", "Space"] and has_password():
-                bleachbit = FOLDER / "bin" / "bleachbit"
-                bleachbit.symlink_to("/usr/bin/bleachbit")
+                # As every fake command: a script that calls this file with the name of the tool.
+                filelight = FOLDER / "bin" / "filelight"
+                filelight.write_text(
+                    (FOLDER / "bin" / "dnfdragora").read_text().replace("dnfdragora", "filelight")
+                )
+                filelight.chmod(0o755)
 
     timer = QTimer()
     timer.timeout.connect(look)
@@ -144,12 +148,8 @@ def tool(name: str, arguments: list[str]) -> int:
     if name == "systemsettings" and arguments == ["kcm_clock"]:
         # One page is real: tests/ui/test_real_tools.py opens them all.
         return subprocess.run(["/usr/bin/systemsettings", *arguments], check=False).returncode
-    if name == "gio":
-        # "gio launch" opens a terminal, and does not wait for it.
-        subprocess.Popen([sys.executable, __file__, "terminal"], start_new_session=True)
-        return 0
     if name == "dnfdragora":
-        return dnfdragora() if arguments == ["--install", "bleachbit"] else 1
+        return dnfdragora() if arguments == ["--install", "filelight"] else 1
     if name in faults():
         return 3
     if name in ("drakhardware", "drakrpm") and not has_password():
@@ -179,20 +179,13 @@ def main(name: str, arguments: list[str]) -> int:
         return 1
     if name in ("systemd-run", "kstart"):
         start_arcana(arguments)
-    elif name == "terminal":
-        window = [sys.executable, __file__, "terminal-window"]
-        with subprocess.Popen(window) as process:
-            has_password()
-            process.terminate()
-    elif name == "terminal-window":
-        show(window_class("gio"))
     elif name == "password-window":
         show("org.kde.polkit-fake-agent", closes_with=PASSWORD)
     elif name == "systemctl":
         print("inactive")
     elif name == "rpm":
-        if arguments == ["-q", "bleachbit"] and (FOLDER / "bin" / "bleachbit").exists():
-            print("bleachbit-5.0.2-1.mga10.noarch")
+        if arguments == ["-q", "filelight"] and (FOLDER / "bin" / "filelight").exists():
+            print("filelight-25.12.1-1.mga10.x86_64")
             return 0
         return 1
     elif name == "pkaction":

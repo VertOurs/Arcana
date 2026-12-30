@@ -31,11 +31,19 @@ if TYPE_CHECKING:
 SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "scenarios.py"
 FAKES = Path(__file__).with_name("fake_tools.py")
 CATALOG = load_catalog()
-# The tool of each entry on Plasma, except BleachBit, which is real (fake_tools.py says what else is).
-TOOLS = {by_preference(entry, ["KDE"])[0].command[0] for entry in CATALOG.entries} - {"bleachbit"}
+# The tool of each entry on Plasma. BleachBit is real (fake_tools.py says what else is).
+TOOLS = {by_preference(entry, ["KDE"])[0].command[0] for entry in CATALOG.entries}
 COMMANDS = (
     *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
-    *("drakrpm", "drakrpm-editmedia", "draknetcenter", "drakfirewall", "drakproxy", "dnfdragora"),
+    *(
+        "drakrpm",
+        "drakrpm-update",
+        "drakrpm-editmedia",
+        "draknetcenter",
+        "drakfirewall",
+        "drakproxy",
+        "dnfdragora",
+    ),
     # The other tool for the date: with it, the entry has a choice.
     "drakclock",
     *TOOLS,
@@ -194,10 +202,12 @@ def test_start_with_the_wrong_colours(play: Play, desktop: Desktop) -> None:
     assert not (desktop.folder / "home" / ".config" / "arcana" / "settings.json").exists()
 
 
-def test_tools(play: Play, desktop: Desktop) -> None:
+def test_tools(play: Play, desktop: Desktop, tmp_path: Path) -> None:
     # The page of System Settings is missing: drakproxy, whose class is not known yet.
     (page,) = desktop.root.rglob("kcm_proxy.so")
     page.unlink()
+    # Neither the tool of Plasma to free up space nor the neutral one: BleachBit, the real one.
+    tmp_path.joinpath("fakes", "bin", "filelight").unlink()
     said = play("tools", "drakboot drakfirewall")
     lines = [line.split(" | ") for line in of(said, "TOOL")]
     assert len(lines) == len(CATALOG.entries)
@@ -210,11 +220,9 @@ def test_tools(play: Play, desktop: Desktop) -> None:
     # NetworkManager does not run: the network center of Mageia.
     assert results["Network connections"] == ("draknetcenter", "Draknetcenter", "0", "-", "OK")
     assert [line for line in of(said, "INFO") if "NetworkManager : inactive" in line]
-    # A tool of the terminal: the command of Arcana ends at once, the terminal when the password is refused.
-    assert results["Old kernels"] == ("remove-old-kernels", "org.kde.konsole", "0", "-", "OK")
-    # The password was typed for the two other tools that asked for it.
-    assert of(said, "PASSWORD") == ["type", "type", "cancel"]
-    assert of(said, "WINDOWS") == ["3-3"]
+    # The password was typed for each tool that asked for it.
+    assert of(said, "PASSWORD") == ["type", "type"]
+    assert of(said, "WINDOWS") == ["2-2"]
     # A tool that stops with an error: its status, and the message of Arcana.
     name, window, status, message, verdict = results["Computer startup"]
     assert (name, window, status, verdict) == ("drakboot", "-", "3", "KO")
@@ -345,6 +353,7 @@ def test_install_button(play: Play, tmp_path: Path) -> None:
     # Only the fake commands: BleachBit is really installed here.
     commands = tmp_path / "fakes" / "bin"
     commands.joinpath("partitionmanager").unlink()
+    commands.joinpath("filelight").unlink()
     commands.joinpath("busctl").symlink_to("/usr/bin/busctl")
     said = play("install-button", path=str(commands))
     assert passed(said), said
@@ -355,13 +364,14 @@ def test_install_button(play: Play, tmp_path: Path) -> None:
     ]
     assert of(said, "KEYS") == ["Escape", "Tab Tab Space"]
     assert of(said, "PASSWORD") == ["type"]
-    assert [line for line in of(said, "INFO") if "accepted" in line and "[0], bleachbit-5.0.2" in line]
+    assert [line for line in of(said, "INFO") if "accepted" in line and "[0], filelight-25.12.1" in line]
 
 
 def test_install_button_when_the_question_stays_open(play: Play, tmp_path: Path) -> None:
     """The keys do nothing: a picture, then the rest, without waiting for a package that cannot come."""
     commands = tmp_path / "fakes" / "bin"
     commands.joinpath("partitionmanager").unlink()
+    commands.joinpath("filelight").unlink()
     commands.joinpath("busctl").symlink_to("/usr/bin/busctl")
     start = time.monotonic()
     said = play("install-button", "dnfdragora", path=str(commands))
@@ -372,7 +382,7 @@ def test_install_button_when_the_question_stays_open(play: Play, tmp_path: Path)
     (result,) = of(said, "RESULT")
     assert result.startswith("4 échec(s) sur "), result
     assert result.count("la question de dnfdragora reste ouverte") == 2
-    assert "BleachBit n'est pas installé" in result
+    assert "Filelight n'est pas installé" in result
     assert "l'entrée d'Arcana n'est pas à jour" in result
 
 
