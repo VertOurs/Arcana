@@ -1,6 +1,6 @@
 # Publication checklist (internal, remove before publication)
 
-For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner. Updated the same day, after the merge of the stack, with the sixth run of the acceptance test and the decisions of the owner on points 2 and 5.
+For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner. Updated the same day, after the merge of the stack, with the sixth run of the acceptance test and the decisions of the owner on points 2 and 5; and on 2026-12-30 (version 0.8.1), the seventh run in point 4.
 
 One fact first: **the repository is already public** (GitHub answers `visibility: public`, 2026-12-29). So the internal files below can be read by anyone today, and "publication" means the release 1.0.0, not the visibility.
 

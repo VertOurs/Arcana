@@ -1,16 +1,14 @@
 # State (internal, remove before publication)
 
-Updated: 2026-12-29
+Updated: 2026-12-30
 
 ## Now
 
-`main` is at version 0.8.0, the release candidate, commit `30f01f7` (pull requests 9, 8, 7, then 10, merged on 2026-12-29). The freeze has begun: only fixes from here.
+`main` is at version 0.8.0, the release candidate, with the CI repaired (branch `ci/mageia-kguiaddons`, merged). The freeze has begun: only fixes from here.
 
-- **The seventh run of the acceptance test** (2026-12-29, `gnome` and `xfce` only, five minutes, commit `e7a772e`, the same files as `main`): both sessions opened in the virtual machine, Arcana opened, "Date and time" opened its tool. One defect: in dark mode, the window stays light when the account has opened Plasma before, because Plasma writes its colours in `~/.config/kdeglobals`. The run said "good": it does not measure the colours, the pictures show it.
-- **The audit** of version 1 is done: four reviews of `30f01f7`, "ready with reservations". VertOurs keeps the reports and has sorted them.
-- **The CI of `main` is red** since 2026-12-29: Mageia corrected its package qqc2-breeze-style, which now installs kguiaddons, and two checks refused that package. The branch `ci/mageia-kguiaddons` corrects it, with the other changes that VertOurs accepted in locked and protected files (`docs/internal/PROPOSALS.md`, 6).
+The branch `fix/before-version-1`, version 0.8.1, corrects what the audit of version 1 and the seventh run of the acceptance test (2026-12-29, `gnome` and `xfce` only) found. Its plan and what is not verified: "Current task plan". Stop point: VertOurs reviews and merges.
 
-Next, in this order: the merge of that branch by VertOurs (its step "Safeguards (changed files)" is red on purpose); the fixes of the audit, the dark mode first; then `ROADMAP.md`, "From the release candidate to 1.0.0".
+Next, in this order: one full run of the acceptance test in the virtual machine on that branch; its merge; then `ROADMAP.md`, "From the release candidate to 1.0.0". A new look of the window is studied apart: nothing of it is here.
 
 On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
@@ -18,7 +16,14 @@ On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`.
 
 For VertOurs. Only what no automatic test checks.
 
-What the sixth run already shows (2026-12-29, version 0.8.0, Plasma on Wayland; its report and its 89 pictures were read again): the start from the menu and each category in light and in dark, the password window closed, the real keyboard, the choice of another tool, the button "Install", the software sources with and without Emporium, the missing tools, a tool left open, and 26 of the 28 entries opened and closed. The screen reader: 17 checks, all good, and every sentence of Orca is in the report. Not good: the firewall (Mageia) and "System services" (below, "Notes for later"). Not shown at all: GNOME and Xfce.
+What the sixth run already shows (2026-12-29, version 0.8.0, Plasma on Wayland; its report and its 89 pictures were read again): the start from the menu and each category in light and in dark, the password window closed, the real keyboard, the choice of another tool, the button "Install", the software sources with and without Emporium, the missing tools, a tool left open, and 26 of the 28 entries opened and closed. The screen reader: 17 checks, all good, and every sentence of Orca is in the report. Not good: the firewall (Mageia) and "System services" (the scenario `screen-reader` was the cause: `scripts/acceptance/README.md`, "After the seventh run"). GNOME and Xfce: the seventh run.
+
+From 0.8.1, not done yet:
+
+- [ ] The report of a full run of the acceptance test on the branch: the dark mode on GNOME and Xfce, "System services", `start-light` and `start-dark`, which now measure the colours. None of it ran on a VM yet.
+- [ ] The new French texts (the first lines of the table below).
+- [ ] The search, with your own words: a sentence that does not find its entry is a keyword to add.
+- [ ] `arcana --version`, `arcana --help` and Ctrl-C in Konsole.
 
 From M3b, not done yet:
 
@@ -35,7 +40,7 @@ From M3c, not done yet:
 
 From M3d, not done yet:
 
-- [ ] The pictures of the scenarios `gnome` and `xfce` of the acceptance test (not run on a VM yet: the sixth run has one picture, the session of GNOME open, without Arcana).
+- [x] The pictures of the scenarios `gnome` and `xfce` of the acceptance test: the seventh run, good except the dark mode (corrected in 0.8.1).
 
 From M4:
 
@@ -59,6 +64,19 @@ Changed in M4, before and after:
 | Supprimer les anciennes versions du cœur du système, que les mises à jour laissent. | Supprimer les anciennes versions du cœur du système, que les mises à jour laissent derrière elles. | The sentence stopped short |
 
 Not changed, and right already: the apostrophes are all typographic (’), the ellipsis is one character (…), every sentence says "vous", and the same thing has the same word ("outil", "réglages", "supprimer", "écran de connexion").
+
+Written for 0.8.1, **not confirmed yet** by VertOurs:
+
+| English | French |
+|---|---|
+| Find, add, update and remove applications. | Trouver, ajouter, mettre à jour et supprimer des applications. |
+| Sound, appearance and accessibility are in the settings of your desktop. | Le son, l’apparence et l’accessibilité sont dans les réglages de votre bureau. |
+| Usage: arcana [options] | Utilisation&nbsp;: arcana [options] |
+| Open Arcana, an unofficial control center for Mageia. | Ouvrir Arcana, un centre de contrôle non officiel pour Mageia. |
+| show this help and exit; show the version and exit | afficher cette aide et quitter; afficher la version et quitter |
+| The other options go to Qt. | Les autres options vont à Qt. |
+
+The first two are the words of VertOurs. The new keywords of the search are only in `po/fr.po`: nobody reads them on the screen.
 
 Every text, the doubtful ones first (those with a remark, down to "LXQt Input Settings"). 31 names of tools are the same in both languages and are not listed: Maintenance, Emporium, dnfdragora, rpmdrake, drakrpm-editmedia, nm-connection-editor, draknetcenter, ManaFirewall, firewall-config, drakfirewall, drakinvictus, drakproxy, Dolphin, Thunar, Caja, PCManFM-Qt, Nemo, drakclock, SystemdGenie, drakboot, drakuser, draklocale, HardDrake, GParted, system-config-printer, Simple Scan, Skanpage, Timeshift, BleachBit, KSystemLog, remove-old-kernels.
 
@@ -93,7 +111,6 @@ Every text, the doubtful ones first (those with a remark, down to "LXQt Input Se
 | Categories | Catégories |  |
 | Tools | Outils |  |
 | Nothing found | Aucun résultat |  |
-| Try another word. | Essayez un autre mot. |  |
 | Software | Logiciels |  |
 | Network and security | Réseau et sécurité |  |
 | Screen, keyboard and mouse | Écran, clavier et souris |  |
@@ -225,11 +242,17 @@ Every text, the doubtful ones first (those with a remark, down to "LXQt Input Se
 
 ## Current task plan
 
-Branch `chore/acceptance-other-desktops`, from `main` (2026-12-29). The acceptance test and the documents only; the version stays 0.8.0, and `CHANGELOG.md` does not change: a user sees no difference.
+Branch `fix/before-version-1`, from `main` (2026-12-30), version 0.8.1. One part, one commit.
 
-- [x] A. The cause of the silent VM and its correction: `scripts/acceptance/vm-acceptance-guest.sh` (the guest additions started again at the end of the change of session, the wait for the user manager), `vm-acceptance.sh` (a silent VM told from a session that does not come, the scenarios that were not played), `tests/acceptance/` (three tests, the fake VBoxManage). Tried in a container with systemd and logind: `scripts/acceptance/README.md`, "The scenarios `gnome` and `xfce`".
-- [x] B. The result of the sixth run: `scripts/acceptance/README.md`, this file, `README.md` and `docs/internal/PUBLICATION.md` (the line of Plasma).
-- [x] C. The decisions of VertOurs of 2026-12-29: ADR 0009 and 0010, `docs/internal/PUBLICATION.md`, `docs/internal/PROPOSALS.md`, `ROADMAP.md`.
+- [x] A. The dark mode outside Plasma, when Plasma left its colours in the account (ADR 0010).
+- [x] B. The search understands a sentence (ADR 0009).
+- [x] C. Three texts, and the keyboard on the button "Install".
+- [x] D. Arcana opens the tools of the system, never those of the personal folder (ADR 0009).
+- [x] E. `--version`, `--help`, Ctrl-C.
+- [x] F. An entry added to the catalog breaks no test elsewhere (`CONTRIBUTING.md`).
+- [x] G. The acceptance test measures the window, and leaves the session as it was (`scripts/acceptance/README.md`).
+
+Not verified: everything on a VM; the voice of the screen reader (only the record of Orca was read); an account that Plasma itself has used (the tests write the same file).
 
 What M4 did, kept for the table below: A, the definition of done with its proofs; B, `scripts/rpm-lifecycle.sh`, run on 2026-12-29, every step passed (`docs/DEPENDENCIES.md`, "What dnf adds, and what it leaves"); C, the scenarios played in a KWin without a screen; D, the README and each of its commands tried as it is; E, the publication checklist and the section 0.8.0 of `CHANGELOG.md`; F, the French texts; G, the cleaning (vulture, unused texts, links). One defect of the development tools was found there and corrected in `scripts/dev-setup.sh` (`docs/DEPENDENCIES.md`, "Traps").
 
@@ -241,8 +264,8 @@ The lines are those of `docs/SPEC.md`. Each proof was played again or read again
 |---|---|---|
 | The RPM installs on a fresh Mageia 10 | Played again: `scripts/rpm-lifecycle.sh` (containers, RPM 0.8.0): installed on the bare image, beside Plasma alone, GNOME alone and Xfce alone, `rpm -V` silent each time; updated from 0.5.0; removed. The command of the README, as it is, on the bare image with its own repositories. CI: `scripts/checks/mageia-install.sh`, at each commit. In a VM: step `install` of the sixth run (0.8.0, Plasma): built from the commit, installed with dnf, `rpm -V` | Nothing |
 | and the control center opens on Plasma | Played again in a container: 672 tests and the 15 tests of the scenarios, all passed, on the commit ea8977f; the window with the theme of Plasma (`tests/ui/test_window.py`, `mageia-install.sh`). In a VM: `start-light` and `start-dark` of the sixth run (0.8.0), started from the menu, in light and in dark | Nothing |
-| on GNOME and Xfce | Played again in a container: `tests/ui/test_other_desktops.py`, in a real GNOME Shell (Wayland) and a real Xfce (X11) without a screen: the window, real keys, light and dark, the icon of the title bar. Read again: a whole session opened by sddm, once, in a container (`docs/INVENTORY.md`, "Seen on the other desktops") | **Missing**: never on a real GNOME nor a real Xfce. Scenarios `gnome` and `xfce`: not run on a VM yet. In the sixth run the session of GNOME opened, then the VM gave no answer: the cause is in the acceptance test, corrected since and tried in a container only (`scripts/acceptance/README.md`, "After the sixth run") |
-| Every catalog entry that is installed launches correctly | Read again, in the catalog and the scenarios of the commit dd20f79: the second run (2026-12-26, version 0.3.0, Plasma) opened 27 entries of 28 with the tools of Plasma; rpmdrake and drakrpm-editmedia in `software`; drakclock in the fifth run. Played again in a container: every page of System Settings of the catalog and BleachBit, really opened from Arcana (`tests/ui/test_real_tools.py`); every tool of every desktop with fake commands (`tests/core/test_shipped_catalog.py`). In a VM, with 0.8.0: the scenario `tools` of the sixth run, 26 entries of 28 opened and closed without an error | The firewall: defect of Mageia, a known limit. "System services": in the sixth run SystemdGenie crashed (SIGSEGV) when its window was closed, and Arcana showed the right message; it was good on 2026-12-26; cause not known, for the audit. The tools that Plasma replaces and those of the other desktops: opened one by one in containers only (`docs/INVENTORY.md`), never from Arcana in their session, except "Date and time" on GNOME and Xfce |
+| on GNOME and Xfce | In a VM: the seventh run (2026-12-29, 0.8.0): both sessions, the window, each category, "Date and time". Played again in a container: `tests/ui/test_other_desktops.py`, in a real GNOME Shell (Wayland) and a real Xfce (X11) without a screen: the window, real keys, light and dark, the icon of the title bar. Read again: a whole session opened by sddm, once, in a container (`docs/INVENTORY.md`, "Seen on the other desktops") | The dark mode of these two desktops: wrong in the seventh run, corrected in 0.8.1, not run on a VM yet |
+| Every catalog entry that is installed launches correctly | Read again, in the catalog and the scenarios of the commit dd20f79: the second run (2026-12-26, version 0.3.0, Plasma) opened 27 entries of 28 with the tools of Plasma; rpmdrake and drakrpm-editmedia in `software`; drakclock in the fifth run. Played again in a container: every page of System Settings of the catalog and BleachBit, really opened from Arcana (`tests/ui/test_real_tools.py`); every tool of every desktop with fake commands (`tests/core/test_shipped_catalog.py`). In a VM, with 0.8.0: the scenario `tools` of the sixth run, 26 entries of 28 opened and closed without an error | The firewall: defect of Mageia, a known limit. "System services": in the sixth run SystemdGenie crashed (SIGSEGV) when its window was closed, and Arcana showed the right message: a defect of Qt or of SystemdGenie, that the scenario `screen-reader` had set off (`scripts/acceptance/README.md`, "After the seventh run"). The tools that Plasma replaces and those of the other desktops: opened one by one in containers only (`docs/INVENTORY.md`), never from Arcana in their session, except "Date and time" on GNOME and Xfce |
 | (manual checklist run by VertOurs) | The pictures of the fourth run were read by VertOurs (2026-12-28, 38 pictures). The 89 pictures of the sixth run were read again (2026-12-29) | **Missing**: the acceptance of VertOurs on the release candidate. The list: "Review" above |
 | English and French are complete | Played again: `scripts/checks/check_translations.py` (in `scripts/check.sh`): no text without a French translation, none obsolete. The French file is in the package: `mageia-install.sh` reads the French refusal of root. Every French text read again in M4 (table above), and confirmed by VertOurs on 2026-12-29 | Nothing |
 | `scripts/check.sh` is green locally and in CI | Locally: played at each commit of this branch by the git hook, "All checks passed" (in the cloud session, without Kirigami: the tests of the window are skipped there, and played in the container, line 2). CI: the three jobs of the commit `8a961d7` of `main` are green (read on 2026-12-29) | Nothing |
@@ -250,7 +273,7 @@ The lines are those of `docs/SPEC.md`. Each proof was played again or read again
 | CHANGELOG with a version number | `CHANGELOG.md`, section 0.8.0; `scripts/checks/check_versions.py` compares it with the code | Nothing. 1.0.0 comes in another pull request |
 | VertOurs creates the tag and the release | Not for Claude. The text of the release and the order of the steps: `docs/internal/PUBLICATION.md` | **Missing** on purpose: after the audit |
 
-What the table says in one sentence: everything that a container can prove is proved on 0.8.0; what only a real system proves was seen on 0.8.0 for Plasma, with two entries that were not good, and never for GNOME and Xfce.
+What the table says in one sentence: everything that a container can prove is proved on 0.8.0; what only a real system proves was seen on 0.8.0 for Plasma, with two entries that were not good, and for GNOME and Xfce, with a dark mode that was not. 0.8.1 did not run on a VM yet.
 
 ## Blockers
 
@@ -274,7 +297,6 @@ Taken on 2026-12-28, still to do:
 
 ## Notes for later
 
-- For the audit, seen in the sixth run of the acceptance test (2026-12-29, version 0.8.0, Plasma on Wayland): "System services" was KO. The window of SystemdGenie opened; when the scenario closed it, its process stopped on SIGSEGV (exit status -11), and Arcana showed the right message ("stopped with an error"). The same entry was good in the second run (2026-12-26). In a container, SystemdGenie opened and closed 24 times in a row did not crash. The cause is not known, and nothing was ruled out: SystemdGenie itself, the way the scenario closes its window, the session. To look at first: the trace of the crash in the VM (`coredumpctl`), and the same entry opened and closed by hand.
 - For the audit, seen in M4:
   - The CI gives the same version and release to the RPM of every commit (`0.8.0-1`). On a system that has one, `dnf install` of a newer build of the same version does nothing: `dnf reinstall` is needed. The acceptance test removes the package first for that reason. For 1.0.0 it does not matter: one build.
   - The AppStream file has neither a picture nor a release: a software center shows Arcana without them. To fill with 1.0.0.
@@ -293,4 +315,4 @@ Taken on 2026-12-28, still to do:
 
 ## Proposals for protected or locked files
 
-`docs/internal/PROPOSALS.md`: none waits for a decision. The sixth is accepted and applied in the branch `ci/mageia-kguiaddons`. The fourth (run `scripts/rpm-lifecycle.sh` in the CI) was refused on 2026-12-29. The fifth is accepted, for the pull request of 1.0.0: the section "Central state" of `CLAUDE.md`, a protected file.
+`docs/internal/PROPOSALS.md`: none waits for a decision. The sixth is accepted and merged. The fourth (run `scripts/rpm-lifecycle.sh` in the CI) was refused on 2026-12-29. The fifth is accepted, for the pull request of 1.0.0: the section "Central state" of `CLAUDE.md`, a protected file.

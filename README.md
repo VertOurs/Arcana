@@ -19,7 +19,7 @@ Arcana gathers the system settings of Mageia 10 in one window: software, network
 
 > **Arcana is unofficial.** It is not made, supported or endorsed by the Mageia project. Please report its problems [here](https://github.com/VertOurs/Arcana/issues), not to Mageia.
 
-**Status: release candidate (0.8.0).** Everything planned for version 1 is there. What is left before 1.0.0: one more test in a virtual machine, and a review. Nothing is released yet: the package comes from the CI, as explained below.
+**Status: release candidate (0.8.1).** Everything planned for version 1 is there. What is left before 1.0.0: one more test in a virtual machine, and a review. Nothing is released yet: the package comes from the CI, as explained below.
 
 ## What it does
 

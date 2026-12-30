@@ -1,11 +1,11 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-29)
+**Resume** (updated 2026-12-30)
 
-- Current work: the freeze. `main` is at version 0.8.0, the release candidate. The acceptance test on GNOME and Xfce and the audit are done. Branch `ci/mageia-kguiaddons`: the CI repaired after a change of Mageia, and the accepted changes of the locked files (`docs/internal/PROPOSALS.md`, 6). Stop point.
-- Next action (VertOurs): merge it as the administrator (only the step "Safeguards (changed files)" is red). After that: the fixes of the audit (`docs/internal/STATE.md`, "Now").
-- Blockers: the CI of `main` is red until that merge. Decisions that wait: none.
+- Current work: the freeze, only fixes. Branch `fix/before-version-1`, version 0.8.1: what the audit and the seventh run of the acceptance test found (dark mode outside Plasma, search, texts, commands, command line, acceptance test). Stop point.
+- Next action (VertOurs): play the acceptance test on that branch, a full run (`bash scripts/acceptance/vm-acceptance.sh --branch fix/before-version-1`), then review and merge its pull request.
+- Blockers: none. Decisions that wait: none.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.
@@ -79,10 +79,10 @@ In this order. Each step belongs to VertOurs, except the fixes.
 
 1. Done on 2026-12-29: the acceptance test in the virtual machine, one full run on the branch of M4 (`scripts/acceptance/README.md`, "After the sixth run"). The scenarios of Plasma were played. `gnome` and `xfce` were not: the virtual machine gave no answer after the change of session, a defect of the acceptance test.
 2. Done on 2026-12-29: the merge of the stack, the pull requests of M3c, M3d and M4.
-3. `gnome` and `xfce` in the virtual machine, once the acceptance test is repaired for them (branch `chore/acceptance-other-desktops`).
+3. Done on 2026-12-29: `gnome` and `xfce` in the virtual machine, good except the dark mode (`scripts/acceptance/README.md`, "After the seventh run").
 4. The freeze: only fixes from here.
-5. The acceptance of VertOurs and the audit.
-6. The fixes, each in its pull request.
+5. Done on 2026-12-29: the audit. The acceptance of VertOurs stays to do.
+6. The fixes: the branch `fix/before-version-1` (version 0.8.1), then one full run of the acceptance test.
 7. Version 1.0.0, in a pull request of its own; a session runs `scripts/rpm-lifecycle.sh` before the tag; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
 
 ## After version 1 (ideas, not scheduled)
