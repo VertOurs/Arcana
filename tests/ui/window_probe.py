@@ -283,8 +283,14 @@ def background(line: QQuickItem) -> tuple[bool, bool]:
     return QColor(found.property("color")).alpha() > 0, QQmlProperty.read(found, "border.width") > 0
 
 
+def is_round_button(item: QQuickItem) -> bool:
+    """The circle of a tool in the window "Choose the tools"."""
+    above: QQuickItem | None = item.parentItem()
+    return above is not None and above.inherits("QQuickRadioButton") and above.property("indicator") == item
+
+
 def is_icon(item: QQuickItem) -> bool:
-    return item.inherits("Icon") or item.inherits("QQuickImage")
+    return item.inherits("Icon") or item.inherits("QQuickImage") or is_round_button(item)
 
 
 def icons(item: QQuickItem) -> list[QQuickItem]:
@@ -294,6 +300,8 @@ def icons(item: QQuickItem) -> list[QQuickItem]:
 
 def icon_name(icon: QQuickItem) -> list[str]:
     """The name of an icon and its spare one, or the file of a drawing."""
+    if is_round_button(icon):
+        return ["round-button"]
     if icon.inherits("QQuickImage"):
         return [cast(QUrl, icon.property("source")).fileName()]
     return [str(icon.property("source")), str(icon.property("fallback"))]

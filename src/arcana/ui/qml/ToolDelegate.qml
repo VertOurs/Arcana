@@ -26,6 +26,7 @@ GridLayout {
 
         Layout.fillWidth: true
         padding: Kirigami.Units.smallSpacing
+        spacing: Kirigami.Units.largeSpacing
         text: delegate.tool.name
         // A missing tool can be read, but not chosen.
         checkable: delegate.tool.notice === ""
@@ -41,6 +42,27 @@ GridLayout {
         Keys.onReturnPressed: click()
         Keys.onEnterPressed: click()
         Accessible.description: [delegate.tool.note, delegate.tool.default ? defaultTag.text : "", delegate.tool.asks_password ? padlock.words : "", delegate.tool.notice].filter(text => text !== "").join(". ")
+
+        // The circle of the style is dark on a dark window, outside Plasma: nobody sees it. This one has the
+        // colour of the text.
+        indicator: Rectangle {
+            x: radio.leftPadding
+            y: radio.topPadding + Math.round((radio.availableHeight - height) / 2)
+            implicitWidth: Kirigami.Units.iconSizes.small
+            implicitHeight: implicitWidth
+            radius: width / 2
+            color: "transparent"
+            border.color: Kirigami.Theme.textColor
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width / 2
+                height: width
+                radius: width / 2
+                visible: radio.checked
+                color: Kirigami.Theme.textColor
+            }
+        }
 
         background: LineBackground {
             selected: false

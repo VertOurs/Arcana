@@ -426,6 +426,12 @@ def test_arcana_on_another_desktop(
         for text, colors in choosing:
             assert contrast(*colors) >= READABLE, (text, *colors)
         assert hidden_icons(state) == []
+        dialog = state["dialog"]
+        drawn = zip(dialog["icons"], dialog["icon_drawn"], strict=True)
+        circles = [colors for name, colors in drawn if name == "round-button" and colors]
+        assert len(circles) > 1
+        for color, behind in circles:
+            assert contrast(color, behind) >= VISIBLE, (color, behind)
         session.press("Escape")
         wait_for("its end", lambda state: state["keyboard"] == "General menu")
         session.press("F10")
