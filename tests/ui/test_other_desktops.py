@@ -418,7 +418,7 @@ def test_arcana_on_another_desktop(
         session.wait_until("GNOME Settings", lambda: session.active()[0] == "org.gnome.Settings")
         (front,) = [window for window in session.windows() if window["active"]]
         command = Path("/proc", str(front["pid"]), "cmdline").read_text(encoding="utf-8")
-        assert command.split("\0")[:-1] == ["gnome-control-center", "system", "datetime"]
+        assert command.split("\0")[:-1] == ["/usr/bin/gnome-control-center", "system", "datetime"]
     else:
         session.wait_until("the start of drakclock", clock.is_file)
         assert clock.read_text(encoding="utf-8") == "started\n"
