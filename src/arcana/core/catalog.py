@@ -12,7 +12,7 @@ from typing import TypeIs
 
 CATALOG = Path(__file__).parent.parent / "data" / "catalog.toml"
 IDENTIFIER = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
-# A command name, found in the PATH: no folder, no argument.
+# A command name, found in the folders of the system (commands.py): no folder, no argument.
 COMMAND_NAME = re.compile(r"[^\s/]+")
 
 # What Arcana writes in the command of an installer: the name of a field of an alternative.

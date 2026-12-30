@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import sys
 
+from arcana import __version__
 from arcana.core import i18n, privileges
 from arcana.core.catalog import CatalogError, load_catalog
 from arcana.core.control_center import ControlCenter
@@ -16,6 +17,23 @@ from arcana.core.settings import settings_file
 def main() -> int:
     """Start the control center and return the exit status."""
     translations = i18n.load_translations()
+    # Only these: Qt has options of its own, and argparse would refuse them.
+    if {"-h", "--help"} & set(sys.argv[1:]):
+        usage = translations.gettext(
+            "Usage: arcana [options]\n"
+            "\n"
+            "Open Arcana, an unofficial control center for Mageia.\n"
+            "\n"
+            "  -h, --help   show this help and exit\n"
+            "  --version    show the version and exit\n"
+            "\n"
+            "The other options go to Qt."
+        )
+        print(usage)
+        return 0
+    if "--version" in sys.argv[1:]:
+        print("arcana", __version__)
+        return 0
     if privileges.is_root():
         message = translations.gettext(
             "Arcana does not run as root. Start it as an ordinary user: "

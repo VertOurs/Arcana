@@ -17,6 +17,26 @@ msgstr ""
 
 #: src/arcana/__main__.py
 msgid ""
+"Usage: arcana [options]\n"
+"\n"
+"Open Arcana, an unofficial control center for Mageia.\n"
+"\n"
+"  -h, --help   show this help and exit\n"
+"  --version    show the version and exit\n"
+"\n"
+"The other options go to Qt."
+msgstr ""
+"Utilisation : arcana [options]\n"
+"\n"
+"Ouvrir Arcana, un centre de contrôle non officiel pour Mageia.\n"
+"\n"
+"  -h, --help   afficher cette aide et quitter\n"
+"  --version    afficher la version et quitter\n"
+"\n"
+"Les autres options vont à Qt."
+
+#: src/arcana/__main__.py
+msgid ""
 "Arcana does not run as root. Start it as an ordinary user: the tools it "
 "opens ask for the administrator password themselves."
 msgstr ""
@@ -142,8 +162,11 @@ msgid "Nothing found"
 msgstr "Aucun résultat"
 
 #: src/arcana/ui/qml/Main.qml
-msgid "Try another word."
-msgstr "Essayez un autre mot."
+msgid ""
+"Sound, appearance and accessibility are in the settings of your desktop."
+msgstr ""
+"Le son, l’apparence et l’accessibilité sont dans les réglages de votre "
+"bureau."
 
 #. The name of the category "software"
 #: src/arcana/data/catalog.toml
@@ -182,16 +205,19 @@ msgstr "Installer et supprimer des logiciels"
 
 #. The description of the entry "install-software"
 #: src/arcana/data/catalog.toml
-msgid "Find, add and remove applications."
-msgstr "Trouver, ajouter et supprimer des applications."
+msgid "Find, add, update and remove applications."
+msgstr "Trouver, ajouter, mettre à jour et supprimer des applications."
 
 #. The keywords of the entry "install-software": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "app;program;package;uninstall;update;rpmdrake;emporium"
+msgid ""
+"app;program;package;uninstall;update;rpmdrake;emporium;apps;programs;"
+"packages;updates;installation;system update;update the system"
 msgstr ""
 "application;programme;paquet;désinstaller;mise à jour;mettre à jour;rpmdrake;"
-"emporium"
+"emporium;logiciel;appli;installation;mises à jour;mise à jour du système;"
+"mettre à jour le système"
 
 #. The name of the entry "software-sources"
 #: src/arcana/data/catalog.toml
@@ -206,8 +232,10 @@ msgstr "Choisir d’où viennent les logiciels et les mises à jour."
 #. The keywords of the entry "software-sources": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "repository;media;mirror;package;rpmdrake;drakrpm-edit-media"
-msgstr "dépôt;média;miroir;paquet;rpmdrake;drakrpm-edit-media"
+msgid ""
+"repository;media;mirror;package;rpmdrake;drakrpm-edit-media;repositories;"
+"mirrors"
+msgstr "dépôt;média;miroir;paquet;rpmdrake;drakrpm-edit-media;dépôts"
 
 #. The name of the entry "network-connections"
 #: src/arcana/data/catalog.toml
@@ -224,10 +252,11 @@ msgstr "Régler les connexions Wi-Fi, filaires et VPN."
 #: src/arcana/data/catalog.toml
 msgid ""
 "wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect;"
-"drakvpn;drakgw"
+"drakvpn;drakgw;wi-fi;internet connection;wifi network"
 msgstr ""
 "wifi;sans fil;internet;ethernet;câble;box;routeur;partage de connexion;"
-"draknetcenter;drakconnect;drakvpn;drakgw"
+"draknetcenter;drakconnect;drakvpn;drakgw;wi-fi;connexion internet;réseau "
+"wifi;box internet"
 
 #. The name of the entry "firewall"
 #: src/arcana/data/catalog.toml
@@ -244,7 +273,8 @@ msgstr "Choisir les services de cet ordinateur que le réseau peut joindre."
 #: src/arcana/data/catalog.toml
 msgid "security;block;allow;port;shorewall;firewalld;drakfirewall"
 msgstr ""
-"sécurité;bloquer;autoriser;port;firewall;shorewall;firewalld;drakfirewall"
+"sécurité;bloquer;autoriser;port;firewall;shorewall;firewalld;drakfirewall;"
+"parefeu"
 
 #. The name of the entry "backup-firewall"
 #: src/arcana/data/catalog.toml
@@ -294,8 +324,12 @@ msgstr "Ouvrir les fichiers que d’autres ordinateurs partagent."
 #. The keywords of the entry "network-folders": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare"
-msgstr "partage;partagés;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare"
+msgid ""
+"share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare;file sharing;"
+"shared folder"
+msgstr ""
+"partage;partagés;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare;"
+"partager;partage de fichiers;dossier partagé"
 
 #. The name of the entry "display"
 #: src/arcana/data/catalog.toml
@@ -310,9 +344,12 @@ msgstr "Régler la résolution et disposer plusieurs écrans."
 #. The keywords of the entry "display": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "monitor;display;resolution;projector;refresh rate;scale;xfdrake"
+msgid ""
+"monitor;display;resolution;projector;refresh rate;scale;xfdrake;second "
+"screen;dual screen;hdmi;screen size"
 msgstr ""
-"moniteur;affichage;résolution;vidéoprojecteur;fréquence;échelle;xfdrake"
+"moniteur;affichage;résolution;vidéoprojecteur;fréquence;échelle;xfdrake;"
+"double écran;deuxième écran;second écran;hdmi;taille de l’écran"
 
 #. The name of the entry "night-light"
 #: src/arcana/data/catalog.toml
@@ -343,8 +380,9 @@ msgstr "Choisir la disposition des touches et leur répétition."
 #. The keywords of the entry "keyboard": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "layout;azerty;qwerty;numlock;keyboarddrake"
-msgstr "azerty;qwerty;bépo;verr num;keyboarddrake"
+msgid "layout;azerty;qwerty;numlock;keyboarddrake;keyboard language"
+msgstr ""
+"azerty;qwerty;bépo;verr num;keyboarddrake;langue du clavier;disposition"
 
 #. The name of the entry "mouse"
 #: src/arcana/data/catalog.toml
@@ -359,8 +397,10 @@ msgstr "Régler la vitesse, les boutons et le défilement."
 #. The keywords of the entry "mouse": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "pointer;cursor;click;left-handed;trackpad;mousedrake"
-msgstr "pointeur;curseur;clic;gaucher;touchpad;mousedrake"
+msgid ""
+"pointer;cursor;click;left-handed;trackpad;mousedrake;right click;double click"
+msgstr ""
+"pointeur;curseur;clic;gaucher;touchpad;mousedrake;clic droit;double clic"
 
 #. The name of the entry "desktop-effects"
 #: src/arcana/data/catalog.toml
@@ -425,7 +465,9 @@ msgstr "Choisir le système lancé par défaut et la durée d’attente du menu.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
 msgid "boot;bootloader;grub;kernel options;dual boot;drakboot"
-msgstr "boot;amorçage;chargeur;grub;options du noyau;double démarrage;drakboot"
+msgstr ""
+"boot;amorçage;chargeur;grub;options du noyau;double démarrage;drakboot;dual "
+"boot"
 
 #. The name of the entry "users"
 #: src/arcana/data/catalog.toml
@@ -440,8 +482,12 @@ msgstr "Ajouter et supprimer des comptes, et changer les mots de passe."
 #. The keywords of the entry "users": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "account;password;group;family;userdrake;drakuser"
-msgstr "compte;mot de passe;groupe;famille;userdrake;drakuser"
+msgid ""
+"account;password;group;family;userdrake;drakuser;user;new account;forgotten "
+"password;administrator"
+msgstr ""
+"compte;mot de passe;groupe;famille;userdrake;drakuser;utilisateur;nouveau "
+"compte;mot de passe oublié;administrateur"
 
 #. The name of the entry "language"
 #: src/arcana/data/catalog.toml
@@ -456,8 +502,12 @@ msgstr "Choisir la langue du système et le format des dates et des nombres."
 #. The keywords of the entry "language": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "translation;country;locale;currency;localedrake;draklocale"
-msgstr "traduction;pays;locale;monnaie;localedrake;draklocale"
+msgid ""
+"translation;country;locale;currency;localedrake;draklocale;change the "
+"language"
+msgstr ""
+"traduction;pays;locale;monnaie;localedrake;draklocale;français;changer la "
+"langue"
 
 #. The name of the entry "fonts"
 #: src/arcana/data/catalog.toml
@@ -509,8 +559,12 @@ msgstr "Voir les périphériques de cet ordinateur et les régler."
 #. The keywords of the entry "hardware": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "device;driver;graphics card;sound card;peripheral;nvidia;harddrake"
-msgstr "pilote;carte graphique;carte son;composant;nvidia;harddrake"
+msgid ""
+"device;driver;graphics card;sound card;peripheral;nvidia;harddrake;drivers;"
+"processor;memory;network card;webcam"
+msgstr ""
+"pilote;carte graphique;carte son;composant;nvidia;harddrake;pilotes;"
+"processeur;mémoire;carte réseau;webcam"
 
 #. The name of the entry "disks"
 #: src/arcana/data/catalog.toml
@@ -525,9 +579,11 @@ msgstr "Créer, redimensionner et supprimer des partitions."
 #. The keywords of the entry "disks": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "hard drive;ssd;usb stick;format;mount;partitioning;diskdrake"
+msgid ""
+"hard drive;ssd;usb stick;format;mount;partitioning;diskdrake;external drive"
 msgstr ""
-"disque dur;ssd;clé usb;formater;monter;partitionner;partitionnement;diskdrake"
+"disque dur;ssd;clé usb;formater;monter;partitionner;partitionnement;"
+"diskdrake;disque externe"
 
 #. The name of the entry "printers"
 #: src/arcana/data/catalog.toml
@@ -574,8 +630,12 @@ msgstr "Choisir quand l’écran s’éteint et quand l’ordinateur se met en v
 #. The keywords of the entry "power": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups"
-msgstr "batterie;veille;hibernation;portable;luminosité;onduleur;drakups"
+msgid ""
+"battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups;power saving;"
+"turn off"
+msgstr ""
+"batterie;veille;hibernation;portable;luminosité;onduleur;drakups;mise en "
+"veille;éteindre;économie d’énergie"
 
 #. The name of the entry "system-backups"
 #: src/arcana/data/catalog.toml
@@ -590,9 +650,10 @@ msgstr "Enregistrer l’état du système et y revenir après un problème."
 #. The keywords of the entry "system-backups": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "backup;restore;snapshot;undo;timeshift;draksnapshot"
+msgid "backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save"
 msgstr ""
-"restaurer;restauration;instantané;revenir en arrière;timeshift;draksnapshot"
+"restaurer;restauration;instantané;revenir en arrière;timeshift;draksnapshot;"
+"sauvegarde;sauvegarder"
 
 #. The name of the entry "free-space"
 #: src/arcana/data/catalog.toml
@@ -608,8 +669,11 @@ msgstr ""
 #. The keywords of the entry "free-space": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "clean;cleaner;cleanup;full disk;trash;history;bleachbit"
-msgstr "nettoyer;nettoyage;ménage;disque plein;corbeille;historique;bleachbit"
+msgid ""
+"clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty"
+msgstr ""
+"nettoyer;nettoyage;ménage;disque plein;corbeille;historique;bleachbit;place;"
+"faire de la place;espace disque;vider"
 
 #. The name of the entry "logs"
 #: src/arcana/data/catalog.toml
@@ -624,8 +688,8 @@ msgstr "Lire ce que le système a noté, pour comprendre un problème."
 #. The keywords of the entry "logs": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "journal;log;error;crash;syslog;logdrake"
-msgstr "log;historique;erreur;plantage;syslog;logdrake"
+msgid "journal;log;error;crash;syslog;logdrake;logs"
+msgstr "log;historique;erreur;plantage;syslog;logdrake;journal;logs"
 
 #. The name of the entry "old-kernels"
 #: src/arcana/data/catalog.toml

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The files of KDE that hold colours: a colour scheme, and the choices of the user (ADR 0010)."""
+"""The files of KDE that hold colours: the colour schemes (ADR 0010)."""
 
 from __future__ import annotations
 
@@ -8,14 +8,6 @@ from pathlib import Path
 
 # Each part of the file by its header, "[Colors:Window]" for example: its names and their values.
 type Parts = Mapping[str, Mapping[str, str]]
-
-
-def user_file(environment: Mapping[str, str]) -> Path:
-    """The file where KDE keeps the colours that the user chose. It may not exist."""
-    folder = Path(environment.get("XDG_CONFIG_HOME", ""))
-    # The XDG Base Directory Specification says to ignore a relative path.
-    home = folder if folder.is_absolute() else Path(environment.get("HOME", "/")) / ".config"
-    return home / "kdeglobals"
 
 
 def read_parts(file: Path) -> Parts:
@@ -33,11 +25,6 @@ def read_parts(file: Path) -> Parts:
             name, _, value = line.partition("=")
             part[name.strip()] = value.strip()
     return parts
-
-
-def has_colors(parts: Parts) -> bool:
-    """Tell whether the user chose colours: a whole scheme, or some colours of their own."""
-    return "ColorScheme" in parts.get("[General]", {}) or any(name.startswith("[Colors:") for name in parts)
 
 
 def color(parts: Parts, group: str, name: str) -> tuple[int, int, int] | None:

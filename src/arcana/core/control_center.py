@@ -13,7 +13,7 @@ from pathlib import Path
 from arcana.core.catalog import Alternative, Catalog, Category, Entry
 from arcana.core.launcher import Launcher
 from arcana.core.privileges import can_show_root_window
-from arcana.core.search import matches
+from arcana.core.search import search
 from arcana.core.selection import choose, installation, is_shown, offered, suggest
 from arcana.core.settings import prefer_tool, preferred_tools
 
@@ -102,20 +102,11 @@ class ControlCenter:
         return [self._item(entry, preferred) for entry in self._shown if entry.category == category_id]
 
     def search(self, query: str) -> list[Item]:
-        """The entries of every category whose translated texts hold the words.
-
-        First those whose name holds them, then those that also need their keywords, then those that
-        also need their description. Among equals, the order of the catalog.
-        """
-        ranks: tuple[list[Item], ...] = ([], [], [])
+        """The entries of every category that answer a query, by their translated texts, the best first."""
         preferred = preferred_tools(self._settings)
-        for entry in self._shown:
-            item = self._item(entry, preferred)
-            texts = (item.name, self._translate(entry.keywords), item.description)
-            rank = next((rank for rank in range(3) if matches(query, *texts[: rank + 1])), None)
-            if rank is not None:
-                ranks[rank].append(item)
-        return [item for found in ranks for item in found]
+        items = [(self._item(entry, preferred), self._translate(entry.keywords)) for entry in self._shown]
+        # In this order of importance (search.py).
+        return search(query, ((item, (item.name, words, item.description)) for item, words in items))
 
     def open(self, entry_id: str) -> Answer:
         """Start the tool of an entry."""

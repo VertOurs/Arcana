@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
-import shutil
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from arcana.core.catalog import Alternative, Entry, Installer
+from arcana.core.commands import find_command
 
 # Where the files of the system are. Another folder in the tests.
 ROOT = Path("/")
@@ -26,8 +26,8 @@ def exists(path: str) -> bool:
 
 
 def is_installed(alternative: Alternative) -> bool:
-    """Tell whether a tool can be used: its command is in the PATH, and what it needs is there."""
-    return shutil.which(alternative.command[0]) is not None and all(map(exists, alternative.needs))
+    """Tell whether a tool can be used: the system has its command and what it needs."""
+    return find_command(alternative.command[0]) is not None and all(map(exists, alternative.needs))
 
 
 def is_installable(alternative: Alternative) -> bool:

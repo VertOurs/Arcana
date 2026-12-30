@@ -8,14 +8,14 @@ from typing import cast
 
 import pytest
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPalette
+from PySide6.QtGui import QColor, QFont, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 
 from arcana.ui.colors import SCHEME_PROPERTY, arguments, follow_dark_mode, palette
 
-DARK, LIGHT = Qt.ColorScheme.Dark, Qt.ColorScheme.Light
-# Colours that no theme has: the ones of this file must be used.
-SCHEME = "[Colors:Window]\nBackgroundNormal=1,2,3\n[Colors:Button]\nBackgroundNormal=4,5,6\n"
+DARK, LIGHT, UNKNOWN = Qt.ColorScheme.Dark, Qt.ColorScheme.Light, Qt.ColorScheme.Unknown
+# Colours that no theme has: the ones of these files must be used.
+SCHEME = "[Colors:Window]\nBackgroundNormal=%s,2,3\n[Colors:Button]\nBackgroundNormal=4,5,6\n"
 
 
 @pytest.mark.parametrize(
@@ -56,6 +56,7 @@ class Application(QObject):
         self.hints = Hints(scheme)
         # Each palette, with the scheme and the icons that Kirigami finds when it comes.
         self.changes: list[tuple[str, str, str]] = []
+        self.current = QFont("The font of the start")
 
     def styleHints(self) -> Hints:
         return self.hints
@@ -65,25 +66,44 @@ class Application(QObject):
         name = colors.color(QPalette.ColorRole.Window).name() if own else ""
         self.changes.append((self.property(SCHEME_PROPERTY) or "", name, QIcon.fallbackThemeName()))
 
+    def font(self) -> QFont:
+        return self.current
+
+    def setFont(self, font: QFont) -> None:
+        self.current = font
+
 
 @pytest.fixture
-def scheme(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    file = tmp_path / "color-schemes" / "BreezeDark.colors"
-    file.parent.mkdir()
-    file.write_text(SCHEME, encoding="utf-8")
+def schemes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The folder of the two schemes of Breeze."""
+    folder = tmp_path / "color-schemes"
+    folder.mkdir()
+    for name, red in (("Dark", 1), ("Light", 9)):
+        folder.joinpath(f"Breeze{name}.colors").write_text(SCHEME % red, encoding="utf-8")
+    # An empty name gives back the one of the system.
+    QIcon.setFallbackThemeName("")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "none"))
     monkeypatch.setenv("XDG_DATA_DIRS", str(tmp_path))
-    return file
+    return folder
 
 
-def follow(app: Application, home: Path, desktop: str = "GNOME") -> None:
-    follow_dark_mode(cast(QApplication, app), {"HOME": str(home), "XDG_CURRENT_DESKTOP": desktop})
+def follow(app: Application, home: Path, desktop: str = "GNOME", **others: str) -> None:
+    follow_dark_mode(cast(QApplication, app), {"HOME": str(home), "XDG_CURRENT_DESKTOP": desktop} | others)
 
 
-def test_follows_the_mode_of_the_desktop(scheme: Path, tmp_path: Path) -> None:
+def in_dark(schemes: Path) -> tuple[str, str, str]:
+    """What Arcana imposes on a dark desktop: the file, its colour and the spare icons."""
+    return str(schemes / "BreezeDark.colors"), "#010203", "breeze-dark"
+
+
+def in_light(schemes: Path) -> tuple[str, str, str]:
+    return str(schemes / "BreezeLight.colors"), "#090203", "breeze"
+
+
+def test_follows_the_mode_of_the_desktop(schemes: Path, tmp_path: Path) -> None:
     app = Application(DARK)
     follow(app, tmp_path)
-    dark, light = (str(scheme), "#010203", "breeze-dark"), ("", "", "breeze")
+    dark, light = in_dark(schemes), in_light(schemes)
     assert app.changes == [dark]
     for mode in (DARK, LIGHT, LIGHT, DARK):
         app.hints.colorSchemeChanged.emit(mode)
@@ -91,34 +111,67 @@ def test_follows_the_mode_of_the_desktop(scheme: Path, tmp_path: Path) -> None:
     assert app.changes == [dark, light, dark]
 
 
-def test_a_light_desktop_changes_nothing(scheme: Path, tmp_path: Path) -> None:
+def test_a_light_desktop_is_light(schemes: Path, tmp_path: Path) -> None:
     app = Application(LIGHT)
     follow(app, tmp_path)
+    assert app.changes == [in_light(schemes)]
+
+
+def test_a_desktop_that_tells_nothing_changes_nothing(schemes: Path, tmp_path: Path) -> None:
+    app = Application(UNKNOWN)
+    follow(app, tmp_path)
     assert app.changes == []
-
-
-def test_plasma_keeps_its_colours(scheme: Path, tmp_path: Path) -> None:
-    app = Application(DARK)
-    follow(app, tmp_path, "KDE")
+    # It tells something, then nothing again: what was imposed is taken away.
+    icons = QIcon.fallbackThemeName()
     app.hints.colorSchemeChanged.emit(DARK)
+    app.hints.colorSchemeChanged.emit(UNKNOWN)
+    assert app.changes == [in_dark(schemes), ("", "", icons)]
+
+
+@pytest.mark.parametrize(
+    ("desktop", "others"), [("KDE", {}), ("GNOME", {"QT_QPA_PLATFORMTHEME": "qt6ct"})], ids=["plasma", "user"]
+)
+def test_stays_out_of_the_way(schemes: Path, tmp_path: Path, desktop: str, others: dict[str, str]) -> None:
+    """Plasma gives its colours itself, and a user who chose the platform theme keeps its colours."""
+    app = Application(DARK)
+    follow(app, tmp_path, desktop, **others)
+    app.hints.colorSchemeChanged.emit(LIGHT)
     assert app.changes == []
 
 
-def test_the_colours_of_the_user_stay(scheme: Path, tmp_path: Path) -> None:
-    file = tmp_path / ".config" / "kdeglobals"
+@pytest.mark.parametrize("config", [".config", "elsewhere"])
+def test_the_colours_that_plasma_left_do_not_count(schemes: Path, tmp_path: Path, config: str) -> None:
+    file = tmp_path / config / "kdeglobals"
     file.parent.mkdir()
-    file.write_text("[General]\nColorScheme=BreezeClassic\n", encoding="utf-8")
+    file.write_text("[General]\nColorScheme=BreezeLight\n[Colors:View]\nBackgroundNormal=1,1,1\n", "utf-8")
+    app = Application(DARK)
+    follow(app, tmp_path, XDG_CONFIG_HOME=str(file.parent))
+    app.hints.colorSchemeChanged.emit(LIGHT)
+    assert app.changes == [in_dark(schemes), in_light(schemes)]
+
+
+def test_without_the_schemes_nothing_changes(schemes: Path, tmp_path: Path) -> None:
+    for file in schemes.iterdir():
+        file.unlink()
     app = Application(DARK)
     follow(app, tmp_path)
-    app.hints.colorSchemeChanged.emit(DARK)
+    app.hints.colorSchemeChanged.emit(LIGHT)
     assert app.changes == []
 
 
-def test_stays_light_without_the_dark_scheme(scheme: Path, tmp_path: Path) -> None:
-    scheme.unlink()
-    app = Application(DARK)
+@pytest.mark.parametrize("installed", [True, False])
+def test_the_font_of_the_start_stays(schemes: Path, tmp_path: Path, installed: bool) -> None:
+    if not installed:
+        for file in schemes.iterdir():
+            file.unlink()
+    app = Application(LIGHT)
+    font = app.font()
     follow(app, tmp_path)
-    assert app.changes == []
+    for mode in (DARK, LIGHT):
+        # What Qt does on GNOME and Xfce when the mode changes.
+        app.setFont(QFont("monospace"))
+        app.hints.colorSchemeChanged.emit(mode)
+        assert app.font() == font
 
 
 def test_the_palette_has_the_colours_of_the_scheme() -> None:

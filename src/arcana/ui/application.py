@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import gettext
 import os
+import signal
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -44,7 +45,8 @@ def run(
     # Before the application: Qt gives this name to the desktop as soon as it starts, and only once.
     QApplication.setDesktopFileName(APPLICATION_ID)
     # Not a QGuiApplication: on Plasma, plasma-integration would replace the style chosen above by
-    # org.kde.breeze, which needs a package that nothing installs (docs/DEPENDENCIES.md, "Traps").
+    # org.kde.breeze. Its package only works alone since 2026-12-27, the day Mageia made it install
+    # the module that it needs (docs/DEPENDENCIES.md, "Traps").
     app = QApplication(colors.arguments(argv, os.environ))
     app.setApplicationName("arcana")
     # For X11. Wayland reads the icon in the desktop file.
@@ -69,6 +71,9 @@ def run(
             cause = problems[-1].toString()
             print(translations.gettext("Cause given by Qt: {cause}").format(cause=cause), file=sys.stderr)
         return 1
+    # Python only sees a signal between two of its own instructions, and Qt gives it none while it
+    # waits: Ctrl-C in a terminal would do nothing.
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
     status = app.exec()
     # The engine must go before the application: Qt does not support the other order.
     del engine

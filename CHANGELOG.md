@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-30
+
+### Added
+
+- `arcana --version` and `arcana --help` answer in the terminal, without opening the window.
+
+### Fixed
+
+- Ctrl-C in a terminal stops Arcana. It did nothing.
+- On GNOME and Xfce, the window follows the light or dark mode of the desktop also when the account has opened Plasma before. It stayed light under a dark title bar: Plasma leaves its colours in the settings of the account, and Arcana took them for a choice.
+- The search understands a sentence: "add a user", "no space left" or "internet marche pas" find their entry, and so do "l'heure" and "coeur". It looks for whole words or their beginning: "ram" no longer finds "programme". More everyday words are known, in both languages: "drivers", "sauvegarder", "journal", "mises à jour".
+- The button "Install" of a message takes the keyboard when the message comes from a key: Enter or Space presses it, Escape closes the message and goes back to the line. A screen reader says it.
+- "Install and remove software" says that it updates too. A search without any result says where the sound, the appearance and the accessibility are: in the settings of the desktop.
+- Arcana opens the tools of the system, never a command with the same name in the personal folder of the user (`~/bin`, `~/.local/bin`).
+- After a change between light and dark while Arcana is open, the new lines no longer have a fixed-width font.
+
 ## [0.8.0] - 2026-12-29
 
 The release candidate of version 1. Nothing was released before it, so this section describes the whole of Arcana. Its known limits are in the [README](README.md#known-limits).

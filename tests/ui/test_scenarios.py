@@ -154,11 +154,31 @@ def passed(said: list[str]) -> bool:
 CATEGORIES = ["software", "network", "screen", "system", "hardware", "maintenance"]
 
 
-def test_start(play: Play) -> None:
-    said = play("start-light")
+def use_colors(desktop: Desktop, scheme: str) -> None:
+    """The colours that vm-acceptance-guest.sh asks Plasma for."""
+    settings = desktop.folder / "home" / ".config"
+    settings.mkdir(exist_ok=True)
+    colors = Path("/usr/share/color-schemes", f"{scheme}.colors").read_text(encoding="utf-8")
+    settings.joinpath("kdeglobals").write_text(f"{colors}\n[General]\nColorScheme={scheme}\n")
+
+
+@pytest.mark.parametrize(("name", "scheme"), [("start-light", "BreezeLight"), ("start-dark", "BreezeDark")])
+def test_start(play: Play, desktop: Desktop, name: str, scheme: str) -> None:
+    use_colors(desktop, scheme)
+    said = play(name)
     assert passed(said), said
     assert of(said, "SHOT") == CATEGORIES
     assert of(said, "KEYS") == ["Down Left", *["Down"] * 5]
+    assert len([line for line in of(said, "INFO") if line.startswith("mesuré, ")]) == 1
+
+
+def test_start_with_the_wrong_colours(play: Play, desktop: Desktop) -> None:
+    """The window does not follow the desktop: the scenario sees it, not only a person."""
+    use_colors(desktop, "BreezeLight")
+    said = play("start-dark")
+    (result,) = of(said, "RESULT")
+    assert result.startswith("1 échec(s) sur ")
+    assert "Software : le fond est #" in result
 
 
 def test_tools(play: Play, desktop: Desktop) -> None:
@@ -277,9 +297,12 @@ def test_screen_reader(play: Play, desktop: Desktop, require: Callable[[bool, st
     assert "n’est pas installé. Le paquet Mageia à installer est : " in spoken[-1]
     # Orca is over, and the session is as before.
     assert subprocess.run(["pgrep", "--exact", "orca"], capture_output=True, check=False).returncode == 1
-    setting = ("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status", "ScreenReaderEnabled")
-    command = ["busctl", "--user", "get-property", *setting]
-    assert subprocess.check_output(command, env=desktop.environment, text=True).split() == ["b", "false"]
+    # Both: with "IsEnabled" left on, SystemdGenie crashes when it closes.
+    for name in ("ScreenReaderEnabled", "IsEnabled"):
+        setting = ("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status", name)
+        command = ["busctl", "--user", "get-property", *setting]
+        said_by_bus = subprocess.check_output(command, env=desktop.environment, text=True)
+        assert said_by_bus.split() == ["b", "false"], name
 
 
 def test_left_open(play: Play) -> None:

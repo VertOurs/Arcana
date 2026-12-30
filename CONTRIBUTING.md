@@ -39,14 +39,34 @@ bash scripts/rpm-lifecycle.sh update remove
 
 ## Add or replace a tool
 
-The tools are listed in `src/arcana/data/catalog.toml`. No code to change:
+The tools are listed in `src/arcana/data/catalog.toml`. The program does not change, only this file and what goes with it:
 
-1. Check the command and the Mageia package that holds it in the official Mageia 10 repositories, never from memory. The command must be in `/usr/bin`.
+1. Check the command and the Mageia package that holds it in the official Mageia 10 repositories, never from memory. The command must be in `/usr/bin`: Arcana never opens a command of the home of the user.
 2. Edit the catalog. The fields are explained in [ADR 0009](docs/adr/0009-catalog-schema-and-launch.md). A mistake gives an error with the entry and the field.
-3. Write the check, with its date, in `docs/INVENTORY.md`.
-4. Update the translations, as below.
+3. Write what each desktop opens in `tests/core/test_shipped_catalog.py`, table `OPENS`: one row for each entry, in the order of the catalog, `"*"` for the desktops that are not named, `None` for a desktop where the entry is not shown. It is a second look at the order of the tools. In the same file, only when it applies:
+   - the table `CHOICES`: on a desktop, the user can choose between two tools of the entry or more;
+   - the set of `test_only_these_tools_are_offered_on_every_desktop`: the tool has `elsewhere`;
+   - the set of `test_only_these_tools_go_through_emporium`: the tool has `appstream`. Check first that it is not on Flathub.
+4. For a page of System Settings: add the package of its module to `packaging/ci/mageia-packages.txt`, and the title of the page to `PAGES` in `tests/ui/test_real_tools.py`. That test opens the real page.
+5. Write the check of step 1, with its date, in `docs/INVENTORY.md`.
+6. For a new entry, change the number of entries in `README.md`.
+7. Update the translations, as below. The keywords are translated too: write the words that people type, in each language. The name of a tool is translated by the title of its own window, and keeps the name of its desktop when it has one: "Disques (GNOME)".
 
-The tests never start a real tool: they use fake commands in a temporary folder.
+`scripts/check.sh` finds what is missing in steps 2, 3 and 7, and the tests on Mageia 10 what is missing in step 4. Nothing checks steps 1, 5 and 6.
+
+The class of the window of the tool on Plasma goes in `scripts/acceptance/windows.toml` later, after a run of the acceptance test: its report gives it.
+
+The tests of the catalog never start a real tool: they use fake commands in a temporary folder.
+
+## Add a desktop
+
+Arcana knows a desktop by the value of `XDG_CURRENT_DESKTOP` in its session: no code names it, except Plasma for its colours (`src/arcana/ui/colors.py`).
+
+1. Read this value on the real desktop, and write it with its date in `docs/INVENTORY.md`, "Desktop names".
+2. Add it to `DESKTOPS` in `tests/core/test_shipped_catalog.py`. The tests then name each entry without a tool for this desktop.
+3. In the catalog, add the tools of the desktop with `desktops = ["<value>"]`, as in the section above. An entry that it has no tool for is not shown there.
+4. In the same test file, add the desktop to the rows of `OPENS` and `CHOICES` where it differs from `"*"`.
+5. Add its line to the table of the desktops in `README.md`, with what was really tried.
 
 ## Change a visible text
 
@@ -79,7 +99,7 @@ To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` i
 
 ## Versions
 
-Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet: 0.8.0 is the release candidate. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
+Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet: 0.8.1 is the release candidate. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
 
 ## Rules
 

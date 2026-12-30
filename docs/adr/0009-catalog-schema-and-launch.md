@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search, folders of the commands: VertOurs, 2026-12-30)
 
 ## Context
 
@@ -32,7 +32,7 @@ icon = "drive-harddisk"
 
 [[entry.alternative]]
 tool = "GParted"                     # name shown in the menu and the messages, translated
-command = ["gparted"]                # argument list; the first item is found in the PATH
+command = ["gparted"]                # argument list; the first item is a name, found in the folders of the system
 needs = ["/usr/lib*/page.so"]        # optional: files or folders that must exist too
 package = "gparted"                  # optional: Mageia package to install to get the tool
 appstream = "gparted.desktop"        # optional: its name for Emporium, see "Missing tool"
@@ -49,11 +49,23 @@ root_window = true                   # optional: its window runs as root, see "L
 
 ### Keywords and search
 
-`keywords` is one text, with ";" between the words, as in a desktop file: a translator can write more or fewer words than the English text has. It holds the usual words and the name of the tool of the current control center (diskdrake, drakfont). Nobody sees them. The search puts first the entries whose name holds the words, then those that also need the keywords, then those that also need the description.
+`keywords` is one text, with ";" between the words, as in a desktop file: a translator can write more or fewer words than the English text has. It holds the usual words and the name of the tool of the current control center (diskdrake, drakfont). Nobody sees them.
+
+The search takes a whole sentence, "ajouter un utilisateur" for example (`core/search.py`; VertOurs, 2026-12-30). Before, every word typed had to be somewhere in the texts of the entry, as a run of letters: an article was enough to find nothing, and "ram" was found in "programme".
+
+1. The query and the texts are cut into words, at the apostrophes and the hyphens too, without regard to capital letters and accents. "œ" is "oe".
+2. The small words of the query are left out: articles, pronouns, prepositions, negations. One list for the two languages. "son" is not in it: it is the French for "his" and for "sound". When nothing is left, the words count as typed.
+3. A word typed counts when a word of the entry starts with it. The middle of a word does not count.
+4. When entries have every word, only they are shown. Otherwise, those that have the most words.
+5. Among them, in this order: those that have the most words exactly as typed; the name before the keywords before the description, by the last text that is needed; the order of the catalog.
+
+So a plural finds nothing in a singular ("drivers" in "driver"): the keywords have both when people type both.
 
 ### Installed or not
 
-A tool is installed when its command is in the `PATH` and when everything in its field `needs` exists. This is a look at the files and nothing more: nothing is started, no service is asked. `*` stands for any letters: `lib*` is `lib64` or `lib`, by the architecture.
+A tool is installed when the system has its command and when everything in its field `needs` exists. This is a look at the files and nothing more: nothing is started, no service is asked. `*` stands for any letters: `lib*` is `lib64` or `lib`, by the architecture.
+
+**Which folders** (VertOurs, 2026-12-30; `core/commands.py`). Arcana opens the tools of the system, not the ones of the home of the user. It looks in the folders of the `PATH`, in their order, without those that are in the home, by their name or behind a link, and without the empty and the relative ones, which mean the current folder. On Mageia 10 the `PATH` of a user ends with `~/.local/bin` and `~/bin`: a program put there with the name of a missing tool would have been opened in its place. `/usr/local/bin` stays accepted: only the administrator writes there. The tool starts by the full path that was found, by the same function that says "installed". The messages keep the short name.
 
 The command alone was not enough. In the virtual machine of VertOurs (2026-12-25), "Network connections" opened the first page of System Settings, because `systemsettings` was there without the module of the page. So:
 
@@ -73,6 +85,8 @@ Opening the entry shows a message with a button "Install" (VertOurs, 2026-12-25:
 
 1. Emporium, on the page of the application: `emporium --application appstream:<name>`, when Emporium is installed and the catalog has the field `appstream` for the tool. One colon and no `//`: with `//`, the name would become a host name, which Qt writes in small letters, and `org.gnome.DiskUtility.desktop` could be missed. Read in Emporium 1.0.0 (`discover/main.cpp`), not run yet.
 2. dnfdragora, the graphical dnf tool of Mageia: `dnfdragora --install <package>`, for everything else and when Emporium is not there. It shows the list of the packages, waits for OK or Cancel, and asks for the password itself (polkit). After a cancellation its main window stays open, and its status is 0 when it is closed (read in its `ui.py`, 2.99.7).
+
+Opened with a key, the message gives the keyboard to its button "Install", which a screen reader then says. Escape closes the message and goes back to the line. After a click, the keyboard stays where it was.
 
 Never urpmi, gurpmi nor rpmdrake. Both commands are in the catalog, not in the code. When neither tool is there, or when a package cannot bring the tool, the message has no button and names the package.
 

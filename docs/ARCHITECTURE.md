@@ -13,16 +13,17 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 
 1. `arcana` calls `main()` in `src/arcana/__main__.py`.
 2. The translations of the user's language are loaded (`core/i18n.py`).
-3. As root, Arcana prints a message and stops, before any Qt code is loaded (`core/privileges.py`).
-4. The catalog is read and checked (`core/catalog.py`). A mistake in it stops Arcana with a message that names the entry and the field.
-5. `ui/application.py` chooses the `org.kde.desktop` style unless another one is set, creates the application (a `QApplication`, so that Plasma keeps this style: `docs/DEPENDENCIES.md`, "Traps"), installs the translator and loads `ui/qml/Main.qml`.
-6. `ui/colors.py` makes the window dark when the desktop is dark, outside Plasma, and follows a change (ADR 0010). It uses `core/colors.py`, which reads the files of KDE.
-7. If the window cannot be created, Arcana prints a message with the cause given by Qt, and stops with status 1.
+3. `--help`, `-h` and `--version` print their text and stop there, without Qt. Every other option goes to Qt.
+4. As root, Arcana prints a message and stops, before any Qt code is loaded (`core/privileges.py`).
+5. The catalog is read and checked (`core/catalog.py`). A mistake in it stops Arcana with a message that names the entry and the field.
+6. `ui/application.py` chooses the `org.kde.desktop` style unless another one is set, creates the application (a `QApplication`, so that Plasma keeps this style: `docs/DEPENDENCIES.md`, "Traps"), installs the translator and loads `ui/qml/Main.qml`.
+7. `ui/colors.py` makes the window light or dark as the desktop is, outside Plasma, and follows a change (ADR 0010). It uses `core/colors.py`, which reads the colour schemes of KDE.
+8. If the window cannot be created, Arcana prints a message with the cause given by Qt, and stops with status 1.
 
 ## From a click to a tool
 
 1. The window asks `ui/backend.py`, which only passes the questions and the answers between QML and `core/control_center.py`.
-2. `core/selection.py` chooses the tool: the one that the user prefers when it is offered (next section), otherwise the one of the current desktop if it is installed, otherwise the first installed one of the entry. Installed means: the command is in the `PATH`, and the files that the tool needs exist (field `needs`, for example the module of a page of System Settings). The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools, with one exception: `ui/colors.py` knows Plasma, which gives its colours to Kirigami itself (ADR 0010). An entry that has no tool for the current desktop is not shown (ADR 0009).
+2. `core/selection.py` chooses the tool: the one that the user prefers when it is offered (next section), otherwise the one of the current desktop if it is installed, otherwise the first installed one of the entry. Installed means: the command is in the `PATH`, outside the home of the user (`core/commands.py`), and the files that the tool needs exist (field `needs`, for example the module of a page of System Settings). The catalog, `src/arcana/data/catalog.toml`, is the only place that names desktops and tools, with one exception: `ui/colors.py` knows Plasma, which gives its colours to Kirigami itself (ADR 0010). An entry that has no tool for the current desktop is not shown (ADR 0009).
 3. Before a tool of Mageia that runs as root, Arcana looks whether the session lets its window open (`core/privileges.py`, field `root_window`, ADR 0009, "Launch").
 4. `core/launcher.py` starts it in a session of its own, without a shell. The tool asks for the password itself when it needs one, and goes on when Arcana closes.
 5. While a tool is open, a timer looks once per second whether it has ended. An error becomes a message in the window, a closed password window a short notification; the rules are in ADR 0009.
@@ -36,7 +37,9 @@ When no tool of the entry is installed, the message has a button "Install" if on
 3. A line of the menu calls `prefer()` of `ui/backend.py`, then of `core/control_center.py`. `core/settings.py` writes the choice in `settings.json`, in the folder of the settings of the user (`$XDG_CONFIG_HOME/arcana`, or `~/.config/arcana`), and the window reads its list again.
 4. The file is read once for each list displayed, and once when an entry opens. Missing or damaged, it means no choice. When it cannot be written, `prefer()` gives the window a message with the reason of the system.
 
-The search (`core/search.py`) compares the translated names, keywords and descriptions, in this order of importance (`core/control_center.py`, ADR 0009).
+## From the search field to the list
+
+The window gives the text to `core/control_center.py`, which gives `core/search.py` the translated name, keywords and description of each entry, in this order of importance. The search cuts the text into words and leaves the small ones out ("the", "un", "pas"). A word counts when a word of the entry starts with it. The entries that have the most words are shown, and the ones that have them exactly as typed come first (ADR 0009, "Keywords and search").
 
 ## Rules for QML files
 
@@ -97,4 +100,4 @@ The tools of the catalog are not dependencies of the package: Arcana shows which
 | `no-cleaning-of-buildroot`, `no-%clean-section`, `no-buildroot-tag` | Old rules: current RPM does this itself, as rpmlint says |
 | `python-naming-policy-not-applied` | Arcana is an application, not a Python library |
 | `invalid-url Source0` | No published archive yet: CI makes it from the repository |
-| `no-manual-page-for-binary` | The command has no option to describe |
+| `no-manual-page-for-binary` | `arcana --help` says it all: two options, and the ones of Qt |

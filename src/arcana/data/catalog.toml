@@ -69,8 +69,8 @@ icon = "applications-utilities-symbolic"
 id = "install-software"
 category = "software"
 name = "Install and remove software"
-description = "Find, add and remove applications."
-keywords = "app;program;package;uninstall;update;rpmdrake;emporium"
+description = "Find, add, update and remove applications."
+keywords = "app;program;package;uninstall;update;rpmdrake;emporium;apps;programs;packages;updates;installation;system update;update the system"
 icon = "system-software-install"
 
 # No package: Emporium is not in the Mageia repositories.
@@ -89,7 +89,7 @@ id = "software-sources"
 category = "software"
 name = "Software sources"
 description = "Choose where software and updates come from."
-keywords = "repository;media;mirror;package;rpmdrake;drakrpm-edit-media"
+keywords = "repository;media;mirror;package;rpmdrake;drakrpm-edit-media;repositories;mirrors"
 icon = "folder-remote"
 
 # Opens the page "Sources" of Emporium, which edits the sources itself.
@@ -110,7 +110,7 @@ id = "network-connections"
 category = "network"
 name = "Network connections"
 description = "Set up Wi-Fi, wired and VPN connections."
-keywords = "wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect;drakvpn;drakgw"
+keywords = "wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect;drakvpn;drakgw;wi-fi;internet connection;wifi network"
 icon = "preferences-system-network"
 
 [[entry.alternative]]
@@ -224,7 +224,7 @@ id = "network-folders"
 category = "network"
 name = "Network folders"
 description = "Open the files that other computers share."
-keywords = "share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare"
+keywords = "share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare;file sharing;shared folder"
 icon = "system-file-manager"
 
 [[entry.alternative]]
@@ -270,7 +270,7 @@ id = "display"
 category = "screen"
 name = "Screen"
 description = "Set the resolution and arrange several screens."
-keywords = "monitor;display;resolution;projector;refresh rate;scale;xfdrake"
+keywords = "monitor;display;resolution;projector;refresh rate;scale;xfdrake;second screen;dual screen;hdmi;screen size"
 icon = "preferences-desktop-display"
 
 [[entry.alternative]]
@@ -342,7 +342,7 @@ id = "keyboard"
 category = "screen"
 name = "Keyboard"
 description = "Choose the layout of the keys and how they repeat."
-keywords = "layout;azerty;qwerty;numlock;keyboarddrake"
+keywords = "layout;azerty;qwerty;numlock;keyboarddrake;keyboard language"
 icon = "input-keyboard"
 
 [[entry.alternative]]
@@ -387,7 +387,7 @@ id = "mouse"
 category = "screen"
 name = "Mouse and touchpad"
 description = "Set the speed, the buttons and the scrolling."
-keywords = "pointer;cursor;click;left-handed;trackpad;mousedrake"
+keywords = "pointer;cursor;click;left-handed;trackpad;mousedrake;right click;double click"
 icon = "input-mouse"
 
 [[entry.alternative]]
@@ -527,7 +527,7 @@ id = "users"
 category = "system"
 name = "Users"
 description = "Add and remove accounts, and change passwords."
-keywords = "account;password;group;family;userdrake;drakuser"
+keywords = "account;password;group;family;userdrake;drakuser;user;new account;forgotten password;administrator"
 icon = "system-users"
 
 [[entry.alternative]]
@@ -554,7 +554,7 @@ id = "language"
 category = "system"
 name = "Language and region"
 description = "Choose the language of the system and the format of dates and numbers."
-keywords = "translation;country;locale;currency;localedrake;draklocale"
+keywords = "translation;country;locale;currency;localedrake;draklocale;change the language"
 icon = "preferences-desktop-locale"
 
 [[entry.alternative]]
@@ -617,7 +617,7 @@ id = "hardware"
 category = "hardware"
 name = "Hardware"
 description = "See the devices of this computer and set them up."
-keywords = "device;driver;graphics card;sound card;peripheral;nvidia;harddrake"
+keywords = "device;driver;graphics card;sound card;peripheral;nvidia;harddrake;drivers;processor;memory;network card;webcam"
 icon = "computer"
 
 # The command is in drakxtools, its pictures are in harddrake-ui, which brings drakxtools.
@@ -632,7 +632,7 @@ id = "disks"
 category = "hardware"
 name = "Disks and partitions"
 description = "Create, resize and delete partitions."
-keywords = "hard drive;ssd;usb stick;format;mount;partitioning;diskdrake"
+keywords = "hard drive;ssd;usb stick;format;mount;partitioning;diskdrake;external drive"
 icon = "drive-harddisk"
 
 [[entry.alternative]]
@@ -709,7 +709,7 @@ id = "power"
 category = "hardware"
 name = "Power"
 description = "Choose when the screen turns off and when the computer goes to sleep."
-keywords = "battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups"
+keywords = "battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups;power saving;turn off"
 icon = "battery"
 
 [[entry.alternative]]
@@ -756,7 +756,7 @@ id = "system-backups"
 category = "maintenance"
 name = "System backups"
 description = "Save the state of the system and go back to it after a problem."
-keywords = "backup;restore;snapshot;undo;timeshift;draksnapshot"
+keywords = "backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save"
 icon = "document-open-recent"
 
 [[entry.alternative]]
@@ -770,7 +770,7 @@ id = "free-space"
 category = "maintenance"
 name = "Free up space"
 description = "Delete caches, temporary files and other files you do not need."
-keywords = "clean;cleaner;cleanup;full disk;trash;history;bleachbit"
+keywords = "clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty"
 icon = "user-trash"
 
 [[entry.alternative]]
@@ -783,7 +783,7 @@ id = "logs"
 category = "maintenance"
 name = "System logs"
 description = "Read what the system noted, to understand a problem."
-keywords = "journal;log;error;crash;syslog;logdrake"
+keywords = "journal;log;error;crash;syslog;logdrake;logs"
 icon = "x-office-document"
 
 [[entry.alternative]]

@@ -35,7 +35,7 @@ PACKAGING = Path(__file__).resolve().parents[2] / "packaging"
 READABLE, VISIBLE = 4.5, 3
 # The keys of these tests, as X11 and GNOME number them (keysymdef.h).
 KEYS = {
-    **{"Tab": 0xFF09, "Return": 0xFF0D, "Escape": 0xFF1B, "Left": 0xFF51, "Down": 0xFF54},
+    **{"Tab": 0xFF09, "Return": 0xFF0D, "Escape": 0xFF1B, "Left": 0xFF51, "Up": 0xFF52, "Down": 0xFF54},
     **{"alt": 0xFFE9, "F4": 0xFFC1},
 }
 SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "other_desktops.py"
@@ -296,7 +296,21 @@ def background_of(state: dict[str, Any]) -> str:
     return cast(str, state["categories"][-1]["drawn"][0][1])
 
 
-@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def open_plasma_before(session: Session, scheme: str) -> None:
+    """Leave the colours that Plasma writes by itself in the settings of an account that opened it once."""
+    colors = Path("/usr/share/color-schemes", f"{scheme}.colors").read_text(encoding="utf-8")
+    groups = colors[colors.index("[Colors:") :].partition("[General]")[0]
+    settings = session.folder / "home" / ".config"
+    settings.mkdir(exist_ok=True)
+    text = f"[General]\nColorScheme={scheme}\n\n{groups}"
+    settings.joinpath("kdeglobals").write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("dark", "plasma_before"),
+    [(False, ""), (True, ""), (False, "BreezeLight"), (True, "BreezeLight"), (False, "BreezeDark")],
+    ids=["light", "dark", "light-after-plasma", "dark-after-plasma", "light-after-dark-plasma"],
+)
 @pytest.mark.parametrize("kind", [Gnome, Xfce])
 def test_arcana_on_another_desktop(
     open_session: Callable[[type[Session]], Session],
@@ -305,9 +319,12 @@ def test_arcana_on_another_desktop(
     luminance: Callable[[str], float],
     kind: type[Session],
     dark: bool,
+    plasma_before: str,
 ) -> None:
     session = open_session(kind)
     session.set_dark(dark)
+    if plasma_before:
+        open_plasma_before(session, plasma_before)
     # Every tool is there, so that every line fits in the window, except the ones for the software.
     for tool in {tool for entry in CATALOG.entries for tool in entry.alternatives}:
         if tool.command[0] not in ("emporium", "drakrpm", "gnome-control-center"):
@@ -352,6 +369,19 @@ def test_arcana_on_another_desktop(
         for color, behind in icons + state["search_icons_drawn"]:
             assert contrast(color, behind) >= VISIBLE, (category.name, color, behind)
 
+    def fonts_of(state: dict[str, Any]) -> set[str]:
+        return {font for line in state["categories"] + state["tools"] for font in line["fonts"]}
+
+    def turn_page(key: str) -> dict[str, Any]:
+        """Press a key that leads to another category, and wait for its lines."""
+        before = arcana.press("look")["entries"]
+        session.press(key)
+        wait_for("another category", lambda state: not shows(before, state))
+        return arcana.press("look")
+
+    fonts = fonts_of(arcana.press("look"))
+    assert len(fonts) == 1
+
     def is_dark(expected: bool) -> bool:
         return (luminance(background_of(arcana.press("measure"))) < 0.2) is expected
 
@@ -362,6 +392,10 @@ def test_arcana_on_another_desktop(
             f"dark: {mode}",
             partial(is_dark, mode),
         )
+
+        # The lines made after the change have the font of the first ones.
+        for key in ("Up", "Down"):
+            assert fonts_of(turn_page(key)) == fonts
 
     # Not looked at in the other mode: three icons keep the colour of the start (ADR 0010).
     session.wait_until("the icons", lambda: hidden(arcana.press("measure")) == [])
@@ -384,7 +418,7 @@ def test_arcana_on_another_desktop(
         session.wait_until("GNOME Settings", lambda: session.active()[0] == "org.gnome.Settings")
         (front,) = [window for window in session.windows() if window["active"]]
         command = Path("/proc", str(front["pid"]), "cmdline").read_text(encoding="utf-8")
-        assert command.split("\0")[:-1] == ["gnome-control-center", "system", "datetime"]
+        assert command.split("\0")[:-1] == ["/usr/bin/gnome-control-center", "system", "datetime"]
     else:
         session.wait_until("the start of drakclock", clock.is_file)
         assert clock.read_text(encoding="utf-8") == "started\n"
@@ -427,7 +461,8 @@ def test_the_scenario_of_the_acceptance_test(
         "ARCANA_VM_COMMAND": str(session.commands / "arcana"),
         "ARCANA_VM_LOCALES": str(locale_dir),
         "ARCANA_VM_PATIENCE": "30",
-        "ARCANA_VM_SETTLE": "1",
+        # Long enough for the real settings of GNOME to show their window on a slow machine.
+        "ARCANA_VM_SETTLE": "3",
     }
     session.environment |= variables
     name = kind.__name__.lower()
@@ -449,6 +484,21 @@ def test_the_scenario_of_the_acceptance_test(
         draft = session.folder / "answer"
         draft.write_text("ok", encoding="utf-8")
         draft.rename(session.folder / "answers" / str(requests))
-    # Every check passed: the tool ran and closed, the mode changed, Arcana closed by itself.
-    assert said[-1].startswith("RESULT: PASS (7 "), said
-    assert pictures == ["open", *(category.id for category in CATALOG.categories), "date-time", "dark"]
+    # Every check passed: the tool ran and closed, the mode changed, Arcana closed by itself. Then, for
+    # each of the three accounts, the two modes and the two measures.
+    assert said[-1].startswith("RESULT: PASS (19 "), said
+    # What a person must look at is told apart.
+    assert said[-1].endswith("et 1 à juger à l'œil, non comptée(s))")
+    measured = [line.partition("mesuré, ")[2].partition(" : ")[0] for line in said if "mesuré, " in line]
+    accounts = ("compte sans Plasma", "compte où Plasma a laissé ")
+    assert measured == [
+        *(f"{accounts[0]}, {mode}" for mode in ("clair", "sombre")),
+        *(f"{accounts[1]}BreezeLight, {mode}" for mode in ("sombre", "clair")),
+        *(f"{accounts[1]}BreezeDark, {mode}" for mode in ("clair", "sombre")),
+    ]
+    assert pictures == [
+        *("open", *(category.id for category in CATALOG.categories), "date-time", "dark"),
+        *("measured-new", "measured-BreezeLight", "measured-BreezeDark"),
+    ]
+    # The settings of the account are as before.
+    assert not (session.folder / "home" / ".config" / "kdeglobals").exists()

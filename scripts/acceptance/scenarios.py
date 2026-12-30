@@ -27,7 +27,7 @@ import subprocess
 import sys
 import time
 import tomllib
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any
@@ -41,15 +41,16 @@ from arcana.core.selection import choose, current_desktops, is_installed, is_sho
 from arcana.core.settings import preferred_tools, settings_file
 
 if TYPE_CHECKING:
-    from scripts.acceptance.screen_reader import ScreenReader, is_on, turn
+    from scripts.acceptance.measure import measure_window
+    from scripts.acceptance.screen_reader import ScreenReader, change, settings, turn_on
 else:
     # Next to this file, wherever it is started from.
-    from screen_reader import ScreenReader, is_on, turn
+    from measure import measure_window
+    from screen_reader import ScreenReader, change, settings, turn_on
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tests" / "ui" / "window_probe.py"
 TABLE = Path(__file__).with_name("windows.toml")
-UNKNOWN = "?"
 # Class of the window of Arcana, and name of its desktop file.
 ARCANA = "io.github.vertours.Arcana"
 # The same name as in vm-acceptance-guest.sh, which stops it.
@@ -153,6 +154,8 @@ class Report:
 
     checks: int = 0
     failures: list[str] = field(default_factory=list)
+    # What a person must look at on the pictures. Never a check that passed.
+    to_judge: int = 0
 
     def check(self, passed: bool, text: str) -> bool:
         """Note a check. The text says what went wrong."""
@@ -162,9 +165,15 @@ class Report:
         say("ok" if passed else "MISMATCH", text if not passed else f"vérifié ({self.checks})")
         return passed
 
+    def judge(self, text: str) -> None:
+        """Note what nothing here can measure."""
+        self.to_judge += 1
+        say("JUDGE", text)
+
     def result(self) -> str:
         if not self.failures:
-            return f"PASS ({self.checks} vérifications)"
+            left = f", et {self.to_judge} à juger à l'œil, non comptée(s)" if self.to_judge else ""
+            return f"PASS ({self.checks} vérifications mesurées{left})"
         return f"{len(self.failures)} échec(s) sur {self.checks} vérifications : " + " ; ".join(self.failures)
 
 
@@ -356,7 +365,7 @@ class Probe:
     message, or the exit status of a tool, cannot be read from outside.
     """
 
-    def __init__(self, folder: Path, language: str) -> None:
+    def __init__(self, folder: Path, language: str, environment: Mapping[str, str] = os.environ) -> None:
         import arcana
 
         package = Path(arcana.__file__).parent
@@ -367,6 +376,7 @@ class Probe:
                     *(sys.executable, str(PROBE), str(LOCALES), language),
                     *(str(package / "ui" / "qml" / "Main.qml"), "stdin"),
                 ],
+                env=environment,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=errors,
@@ -422,8 +432,7 @@ def expected_classes(entry_id: str, command: str) -> list[str]:
         rows = tomllib.load(file)["tool"]
     for row in rows:
         if (row["entry"], row["command"]) == (entry_id, command):
-            classes = row["class"] if isinstance(row["class"], list) else [row["class"]]
-            return [name for name in classes if name != UNKNOWN]
+            return row["class"] if isinstance(row["class"], list) else [row["class"]]
     return []
 
 
@@ -696,16 +705,20 @@ class Scenarios:
 
     # The scenarios
 
-    def start(self) -> None:
-        """From the desktop file, as the menu of Plasma does."""
+    def start(self, dark: bool) -> None:
+        """From the desktop file, as the menu of Plasma does. Then the colours, measured from the inside."""
         log = self.folder / "kstart.log"
         with log.open("w") as file:
             # Not waited for: it could last as long as Arcana.
             subprocess.Popen(["kstart", "--application", ARCANA], stdout=file, stderr=file)
         window = self.wait_for_arcana(lambda: f"kstart a dit : {log.read_text(encoding='utf-8')}")
         self.browse(window)
-        say("JUDGE", "chaque catégorie est lisible, la catégorie choisie et ses entrées sont visibles")
         self.close_arcana(window)
+        probe = self.open_probe()
+        measure = measure_window(probe.press, dark)
+        say("INFO", f"mesuré, {'sombre' if dark else 'clair'} : {measure}")
+        self.report.check(not measure.problems, " ; ".join(measure.problems)[:LONGEST])
+        self.report.judge("les icônes se voient sur chaque capture, et rien n'est coupé")
 
     def tools(self) -> None:
         """Every entry of the catalog."""
@@ -754,7 +767,7 @@ class Scenarios:
             self.report.check(not opened.windows, f"{tool.tool} s'est ouvert sans mot de passe : {windows}")
             self.report.check(not state["message"], f"{tool.tool} : erreur rouge « {state['message']} »")
         else:
-            say("JUDGE", f"{tool.tool} sans mot de passe : ce qu'il montre est acceptable")
+            self.report.judge(f"{tool.tool} sans mot de passe : ce qu'il montre est acceptable")
         self.close_tool(
             opened.known, lambda: len(probe.look()["ended"]) > opened.ended_before, answer="cancel"
         )
@@ -776,7 +789,7 @@ class Scenarios:
         self.host.shot("arrows-categories")
         self.host.keys("Down Right")
         self.host.shot("arrows-entries")
-        say("JUDGE", "la recherche « date », puis la ligne choisie avec les flèches, sont bien visibles")
+        self.report.judge("la recherche « date », puis la ligne choisie avec les flèches, sont bien visibles")
         # Second category, first entry: what these keys must have chosen.
         category = self.center.categories()[1]
         self.open_with_keys(window, self.center.entries(category.id)[0].id)
@@ -912,15 +925,17 @@ class Scenarios:
         self.host.keys("Escape Menu")
         self.host.shot("menu-key")
         self.host.keys("Escape")
-        say("JUDGE", "sur les deux dernières images, le menu des outils est ouvert sous la ligne choisie")
+        self.report.judge(
+            "sur les deux dernières images, le menu des outils est ouvert sous la ligne choisie"
+        )
         self.close_arcana(window)
 
     def screen_reader(self) -> None:
         """What Orca says, in the order, of the installed command used with real keys."""
         if shutil.which("orca") is None:
             raise ScenarioError("Orca n'est pas installé dans la VM")
-        was_on = is_on(os.environ)
-        turn(True, os.environ)
+        before = settings(os.environ)
+        turn_on(os.environ)
         try:
             orca = ScreenReader(os.environ, self.folder / "orca.log")
             try:
@@ -933,8 +948,10 @@ class Scenarios:
                 orca.stop()
         finally:
             # Even after a failure, the session is as before.
-            turn(was_on, os.environ)
-            self.report.check(is_on(os.environ) == was_on, "le réglage du lecteur d'écran n'est pas revenu")
+            change(before, os.environ)
+            after = settings(os.environ)
+            say("INFO", f"réglages d'accessibilité, avant : {before} ; après : {after}")
+            self.report.check(after == before, "les réglages du lecteur d'écran ne sont pas revenus")
 
     def listen(self, orca: ScreenReader, when: str, *expected: str) -> None:
         """Wait until Orca has said these texts, and write all that it said in the report."""
@@ -1068,7 +1085,9 @@ class Scenarios:
         say("INFO", f"Emporium déjà ouvert : code de sortie du second {statuses or 'aucun (encore là)'}")
         self.report.check(handed_over is not None and not any(statuses), "le second Emporium a mal fini")
         self.end_emporium(probe, opened)
-        say("JUDGE", "la page Sources s'affiche sur sources-emporium-closed et sur sources-emporium-open")
+        self.report.judge(
+            "la page Sources s'affiche sur sources-emporium-closed et sur sources-emporium-open"
+        )
         self.close_probe()
 
     def end_emporium(self, probe: Probe, opened: Opened) -> None:
@@ -1116,7 +1135,7 @@ class Scenarios:
         # packagekit may be slow at its first start.
         time.sleep(PAGE)
         self.host.shot("emporium-page")
-        say("JUDGE", "Emporium montre la fiche de KDE Partition Manager, pas une page d'erreur")
+        self.report.judge("Emporium montre la fiche de KDE Partition Manager, pas une page d'erreur")
         self.end_emporium(probe, Opened(known, windows, ended))
 
     def install_with_dnfdragora(self, probe: Probe, accept: bool) -> None:
@@ -1196,13 +1215,15 @@ class Scenarios:
         self.browse(window)
         self.host.keys("Right Return")
         self.host.shot("message")
-        say("JUDGE", "chaque entrée dit « Pas installé », et la dernière capture montre le message d'un clic")
+        self.report.judge(
+            "chaque entrée dit « Pas installé », et la dernière capture montre le message d'un clic"
+        )
         self.close_arcana(window)
 
     def play(self, name: str) -> None:
         scenarios: dict[str, Callable[[], None]] = {
-            "start-light": self.start,
-            "start-dark": self.start,
+            "start-light": lambda: self.start(dark=False),
+            "start-dark": lambda: self.start(dark=True),
             "cancelled": self.cancelled,
             "keyboard": self.keyboard,
             "other-tool": self.other_tool,

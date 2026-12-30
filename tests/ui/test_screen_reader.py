@@ -19,11 +19,11 @@ import pytest
 from arcana.ui.application import APPLICATION_ID
 
 if TYPE_CHECKING:
-    from scripts.acceptance.screen_reader import ScreenReader, turn
+    from scripts.acceptance.screen_reader import ScreenReader, turn_on
     from tests.ui.conftest import Arcana, Desktop
 else:
     # pytest.ini has the folder "scripts" in its path.
-    from acceptance.screen_reader import ScreenReader, turn
+    from acceptance.screen_reader import ScreenReader, turn_on
 
 # Another program, whose window can be in front of the one of Arcana.
 OTHER = "org.example.other"
@@ -47,7 +47,7 @@ class Orca(ScreenReader):
         self.desktop = desktop
         # How many sentences the test has already dealt with.
         self.known = 0
-        turn(True, desktop.environment)
+        turn_on(desktop.environment)
         super().__init__(desktop.environment, desktop.folder / "orca.log")
 
     def hears(self, *sentences: str) -> list[str]:
@@ -97,11 +97,25 @@ def test_says_that_a_tool_is_missing(arcana: Arcana, orca: Orca) -> None:
     # The line, its description and its notice.
     orca.hears(
         "Installer et supprimer des logiciels.",
-        "Trouver, ajouter et supprimer des applications.",
+        "Trouver, ajouter, mettre à jour et supprimer des applications.",
         "Pas installé (paquet Mageia\u00a0: rpmdrake)",
     )
     arcana.press("Return")
     orca.hears("rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake")
+
+
+def test_says_that_a_missing_tool_can_be_installed(desktop: Desktop, arcana: Arcana, orca: Orca) -> None:
+    desktop.add_command("dnfdragora")
+    arcana.press("Down")
+    orca.hears("Installer et supprimer des logiciels.")
+    arcana.press("Return")
+    # The message, then its button, which has the keyboard.
+    said = orca.hears(
+        "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake", "Installer button."
+    )
+    print(said)
+    arcana.press("Escape")
+    orca.hears("Installer et supprimer des logiciels.")
 
 
 @pytest.mark.parametrize(
@@ -156,7 +170,9 @@ def test_says_how_many_results_once(arcana: Arcana, orca: Orca) -> None:
     # Not one message for each letter.
     assert len([text for text in said if text.startswith("Résultats")]) == 1
     arcana.press("type:xyz")
-    said = orca.hears("Aucun résultat")
+    said = orca.hears(
+        "Aucun résultat", "Le son, l’apparence et l’accessibilité sont dans les réglages de votre bureau."
+    )
     assert "Résultats\u00a0: 0" not in said
 
 

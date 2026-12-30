@@ -3,11 +3,14 @@
 
 from __future__ import annotations
 
+import errno
+import os
 import subprocess
 import time
 from subprocess import DEVNULL
 
 from arcana.core.catalog import Alternative
+from arcana.core.commands import find_command
 
 # A second activation within this time, in seconds, is a double click.
 DOUBLE_CLICK = 1.0
@@ -25,9 +28,14 @@ class Launcher:
         now = time.monotonic()
         if self._last and self._last[0] == tool and now - self._last[1] < DOUBLE_CLICK:
             return
+        name, *arguments = tool.command
+        # The full path, the same one that said "installed": the system does not look for it again.
+        command = find_command(name)
+        if command is None:
+            raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), name)
         # No shell, and nothing in common with Arcana: neither the session, nor the input and output.
         process = subprocess.Popen(
-            tool.command, stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL, start_new_session=True
+            [command, *arguments], stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL, start_new_session=True
         )
         self._running.append((tool, process))
         self._last = (tool, now)

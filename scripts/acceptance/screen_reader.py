@@ -17,20 +17,34 @@ from pathlib import Path
 
 # A line of the record: the time, the sentence, then the settings of the voice.
 SPOKEN = re.compile(r"^[\d:.]+ - SPEECH OUTPUT: '(.*?)'(?: \{.*)?$", re.MULTILINE)
-# The setting of the session "a screen reader is on": the programs describe their windows only then.
-SETTING = ("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status", "ScreenReaderEnabled")
+# The settings of the session "a screen reader is on" and "the programs describe their windows". The
+# first one turns the second one on, and leaves it on when it is off again: every program that starts
+# later then describes its window for nobody, and SystemdGenie crashes when it closes (README.md).
+# In this order: the second one is written last.
+SETTINGS = ("ScreenReaderEnabled", "IsEnabled")
+STATUS = ("org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status")
 
 
-def turn(on: bool, environment: Mapping[str, str]) -> None:
-    """Say to the session that a screen reader is on, or not."""
-    command = ["busctl", "--user", "set-property", *SETTING, "b", "true" if on else "false"]
-    subprocess.run(command, env=environment, check=True, capture_output=True)
+def settings(environment: Mapping[str, str]) -> dict[str, bool]:
+    """The two settings of the session."""
+    found = {}
+    for name in SETTINGS:
+        command = ["busctl", "--user", "get-property", *STATUS, name]
+        result = subprocess.run(command, env=environment, check=True, capture_output=True, text=True)
+        found[name] = result.stdout.split() == ["b", "true"]
+    return found
 
 
-def is_on(environment: Mapping[str, str]) -> bool:
-    command = ["busctl", "--user", "get-property", *SETTING]
-    result = subprocess.run(command, env=environment, check=True, capture_output=True, text=True)
-    return result.stdout.split() == ["b", "true"]
+def change(values: Mapping[str, bool], environment: Mapping[str, str]) -> None:
+    """Write settings of the session, in the order given."""
+    for name, on in values.items():
+        command = ["busctl", "--user", "set-property", *STATUS, name, "b", "true" if on else "false"]
+        subprocess.run(command, env=environment, check=True, capture_output=True)
+
+
+def turn_on(environment: Mapping[str, str]) -> None:
+    """Say to the session that a screen reader is on."""
+    change({"ScreenReaderEnabled": True}, environment)
 
 
 class ScreenReader:

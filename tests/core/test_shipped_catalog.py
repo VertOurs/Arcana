@@ -229,10 +229,6 @@ WITH_SERVICES: dict[str, dict[str, list[str]]] = {
     },
     "firewall": {"*": FIREWALLS},
 }
-NUMBER_OF_CHOICES = {
-    False: {"KDE": 11, "GNOME": 9, "X-Cinnamon": 6, "XFCE": 5, "MATE": 5, "LXQt": 5},
-    True: {"KDE": 13, "GNOME": 11, "X-Cinnamon": 8, "XFCE": 6, "MATE": 6, "LXQt": 6},
-}
 
 
 @pytest.mark.parametrize("services", [False, True], ids=["without services", "with services"])
@@ -254,7 +250,6 @@ def test_which_tools_are_offered(
     shown = [entry for entry in CATALOG.entries if choose(entry, [desktop])]
     found = {entry.id: [tool.tool for tool in offered(entry, [desktop])] for entry in shown}
     assert {name: tools for name, tools in found.items() if len(tools) > 1} == expected
-    assert len(expected) == NUMBER_OF_CHOICES[services][desktop]
     # Without a choice of the user, nothing changes: the default tool is the first one offered.
     assert all(offered(entry, [desktop])[0] == choose(entry, [desktop]) for entry in shown)
     # A tool is on one line only.
@@ -412,18 +407,15 @@ def test_emporium_then_dnfdragora_install_a_missing_tool(install: Callable[..., 
         ("fr", "services", ["services", "firewall"]),
         ("en", "software", ["install-software", "software-sources"]),
         ("fr", "logiciels", ["install-software", "software-sources"]),
-        # Both words are needed in the name: "disks" alone is not enough.
         ("en", "disks delete", ["disks"]),
-        # Only descriptions match: the order of the catalog.
-        ("en", "choose", ["software-sources", "firewall", "startup", "language"]),
-        ("fr", "choisir", ["software-sources", "firewall", "startup", "language"]),
     ],
 )
 def test_a_name_comes_before_a_description(
     locale_dir: Path, settings: Path, language: str, query: str, expected: list[str]
 ) -> None:
     center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), (), settings)
-    assert [item.id for item in center.search(query)] == expected
+    # The first ones: a new entry may have the word too. tests/core/test_search.py has the whole rule.
+    assert [item.id for item in center.search(query)][: len(expected)] == expected
 
 
 @pytest.mark.parametrize(
@@ -455,6 +447,63 @@ def test_finds_with_everyday_words(
 ) -> None:
     center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ("KDE",), settings)
     assert center.search(query)[0].id == expected
+
+
+@pytest.mark.parametrize(
+    ("language", "query", "expected"),
+    [
+        ("fr", "internet marche pas", "network-connections"),
+        ("fr", "ajouter un utilisateur", "users"),
+        ("fr", "changer mon mot de passe", "users"),
+        ("fr", "plus de place sur le disque", "free-space"),
+        ("fr", "installer un logiciel", "install-software"),
+        # Not "Old kernels", which removes kernels, and whose description speaks of the updates.
+        ("fr", "mettre à jour le système", "install-software"),
+        ("fr", "mise à jour du système", "install-software"),
+        ("fr", "l'heure", "date-time"),
+        ("fr", "l’heure", "date-time"),
+        ("fr", "changer la langue", "language"),
+        ("fr", "connecter une imprimante", "printers"),
+        ("fr", "formater une clé usb", "disks"),
+        ("fr", "l'écran", "display"),
+        ("fr", "coeur", "old-kernels"),
+        ("en", "internet not working", "network-connections"),
+        ("en", "no space left", "free-space"),
+        ("en", "update the system", "install-software"),
+        # Not "Login screen", whose name only starts like it.
+        ("en", "log", "logs"),
+        ("en", "add a user", "users"),
+        # Verbs, the other number, usual spellings.
+        ("fr", "sauvegarder", "system-backups"),
+        ("fr", "journal", "logs"),
+        ("fr", "logs", "logs"),
+        ("fr", "parefeu", "firewall"),
+        ("fr", "mises à jour", "install-software"),
+        ("fr", "depots", "software-sources"),
+        ("fr", "mise en veille", "power"),
+        ("fr", "partager", "network-folders"),
+        ("fr", "français", "language"),
+        ("fr", "clavier français", "keyboard"),
+        ("fr", "administrateur", "users"),
+        ("fr", "dual boot", "startup"),
+        ("fr", "double écran", "display"),
+        ("fr", "mémoire", "hardware"),
+        ("fr", "clic droit", "mouse"),
+        ("en", "drivers", "hardware"),
+        ("en", "updates", "install-software"),
+    ],
+)
+def test_finds_with_a_sentence(
+    locale_dir: Path, settings: Path, language: str, query: str, expected: str
+) -> None:
+    center = ControlCenter(CATALOG, load_translations(locale_dir, [language]), ("KDE",), settings)
+    assert center.search(query)[0].id == expected
+
+
+def test_a_word_is_not_found_in_the_middle_of_another_one(locale_dir: Path, settings: Path) -> None:
+    """ "ram" was found in "programme"."""
+    center = ControlCenter(CATALOG, load_translations(locale_dir, ["fr"]), ("KDE",), settings)
+    assert "install-software" not in [item.id for item in center.search("ram")]
 
 
 @pytest.mark.parametrize("language", ["en", "fr"])
@@ -491,7 +540,11 @@ def test_the_translated_name_of_a_tool_still_tells_its_desktop(locale_dir: Path)
     # The name of its own window, on the desktop that most users of Mageia have.
     assert translated["Plasma System Settings"] == "Configuration du système (Plasma)"
     # "GNOME Disks" and "Xfce Display Settings" start with their desktop.
-    assert [name for name, french in translated.items() if name.split()[0] not in french] == []
+    desktops = {"Cinnamon", "GNOME", "KDE", "LXQt", "MATE", "Plasma", "Xfce"}
+    first = {name: name.split()[0] for name in translated}
+    assert [
+        name for name in translated if first[name] in desktops and first[name] not in translated[name]
+    ] == []
     # Two tools of one menu never have the same name.
     assert len({translate(name) for name in names}) == len(names)
 

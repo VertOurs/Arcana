@@ -89,8 +89,9 @@ OUT=$HOME/arcana-vm-acceptance
 KEEP=0
 
 # The order of a full run: the password window is closed before any password is kept by polkit,
-# the scenarios that remove a tool come late, and those that end the session of Plasma at the end.
-SCENARIOS=(start-light start-dark cancelled keyboard other-tool screen-reader tools left-open missing-tools install-button software gnome xfce)
+# the scenarios that remove a tool come late, then the screen reader, which changes how the programs
+# of the session start, and at the end those that end the session of Plasma.
+SCENARIOS=(start-light start-dark cancelled keyboard other-tool tools left-open missing-tools install-button software screen-reader gnome xfce)
 # The points of the report: title, then the scenarios that stand for it
 POINTS=(
     "1. Démarrage par le menu, chaque catégorie, en clair puis en sombre|start-light start-dark"
@@ -103,7 +104,7 @@ POINTS=(
     "8. Bouton « Installer » : Emporium, puis dnfdragora annulé et accepté|install-button"
     "9. Choisir un autre outil : drakclock pour la date, puis retour au choix par défaut|other-tool"
     "10. Lecteur d'écran : ce que dit Orca d'une recherche, d'un menu et d'un outil absent|screen-reader"
-    "11. GNOME et Xfce : les catégories, l'outil pour la date, le mode sombre|gnome xfce"
+    "11. GNOME et Xfce : les catégories, l'outil pour la date, les couleurs mesurées en clair et en sombre|gnome xfce"
 )
 
 usage() { sed -n '4,/^$/{/^$/!p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
