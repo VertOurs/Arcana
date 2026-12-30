@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 
 Kirigami.ApplicationWindow {
@@ -177,12 +178,13 @@ Kirigami.ApplicationWindow {
         id: installFocus
 
         onTriggered: {
-            const button = message.nextItemInFocusChain();
-            if (button.action === installAction) {
+            const button = message.nextItemInFocusChain() as T.AbstractButton;
+            const found = button !== null && button.action === installAction;
+            if (found) {
                 button.forceActiveFocus(Qt.TabFocusReason);
             }
             // After one second, the keyboard stays where it is.
-            if (button.action === installAction || !message.visible || elapsedTime > 1) {
+            if (found || !message.visible || elapsedTime > 1) {
                 stop();
             }
         }
