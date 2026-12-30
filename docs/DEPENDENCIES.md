@@ -71,7 +71,7 @@ The CI does not run this script: its workflow is locked, and only VertOurs chang
 
 ### Icons and drawings
 
-The program has its own icon, `packaging/io.github.vertours.Arcana.svg`, which the package puts in `/usr/share/icons/hicolor/scalable/apps`: every icon theme falls back to `hicolor`. The desktop file and the AppStream file name it. On X11, nothing reads the desktop file for the title bar: the window gets the icon from Arcana (`setWindowIcon`), and from the file inside the Python package when Arcana is not installed. `src/arcana/ui/images/arcana.svg` is a link to the file of `packaging/`; the built package holds a copy.
+The program has its own icon, `packaging/io.github.vertours.Arcana.svg`, which the package puts in `/usr/share/icons/hicolor/scalable/apps`: every icon theme falls back to `hicolor`. The desktop file and the AppStream file name it. On X11, nothing reads the desktop file for the title bar: the window gets the icon from Arcana (`setWindowIcon`), and from the file inside the Python package when Arcana is not installed. `src/arcana/ui/images/arcana.svg` is a copy of the file of `packaging/`, and a test compares them. Not a link: the archive that the RPM is built from (`scripts/checks/mageia.sh`) changes the targets of the links, and the icon was missing in the package.
 
 The drawings of the entries are in `src/arcana/ui/images` (ADR 0011). They were drawn for Arcana, and nothing in them comes from elsewhere. The icons of the categories and of the buttons come from the theme.
 
