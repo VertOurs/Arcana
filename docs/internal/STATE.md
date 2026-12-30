@@ -324,7 +324,7 @@ None.
 
 ## Decisions waiting for VertOurs
 
-None.
+- More time for the job `mageia` of the CI: 45 minutes instead of 30 (`docs/internal/PROPOSALS.md`, 7).
 
 Taken on 2026-12-29 (VertOurs):
 
@@ -356,4 +356,4 @@ Taken on 2026-12-28, still to do:
 
 ## Proposals for protected or locked files
 
-`docs/internal/PROPOSALS.md`: none waits for a decision. The sixth is accepted and merged. The fourth (run `scripts/rpm-lifecycle.sh` in the CI) was refused on 2026-12-29. The fifth is accepted, for the pull request of 1.0.0: the section "Central state" of `CLAUDE.md`, a protected file.
+`docs/internal/PROPOSALS.md`: the seventh waits for a decision, more time for the job `mageia` of the CI. The sixth is accepted and merged. The fourth (run `scripts/rpm-lifecycle.sh` in the CI) was refused on 2026-12-29. The fifth is accepted, for the pull request of 1.0.0: the section "Central state" of `CLAUDE.md`, a protected file.

@@ -59,3 +59,10 @@ The agent writes here what it cannot change itself. VertOurs decides.
   - On `main`, the job `attest` signs the RPM (an attestation of GitHub: this file comes from this repository, and from this commit). It cannot be tried before the merge: it only runs on `main`. If it does not work, the sum of the file alone, as planned before.
   - The licence check reads the whole SPDX expression, not only its first word.
   - `.github/**` is protected, new files included. `packaging/ci/image.txt` and `mageia.repo` are locked.
+
+## 7. More time for the job `mageia` (2026-12-30)
+
+- File: `.github/workflows/ci.yml` (protected).
+- Problem: the job stops after 30 minutes (`timeout-minutes: 30`). It took 18.5 minutes for 0.8.1. The window of 0.9.0 is tested in two views: 26 minutes of tests in the session of Claude, about 23 expected in the CI, to which the packages and the RPM add four to five. The tests of 0.10.0 will add more, and a slow day of the runners would be red for nothing.
+- Proposal: `timeout-minutes: 45` for that job. It changes nothing in what is tested.
+- Decision (VertOurs): waiting.

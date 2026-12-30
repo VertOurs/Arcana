@@ -6,7 +6,7 @@
 - Current work: version 0.9.0, the new window: cards, a list, drawings made for Arcana, a general menu (ADR 0011). Branch `feature/new-window`, one pull request. Stop point.
 - The freeze is open for two versions before 1.0.0 (VertOurs, 2026-12-29): this window (0.9.0), then the tools (0.10.0). After them, only fixes.
 - Next action (VertOurs): play the acceptance test on that branch, a full run (`bash scripts/acceptance/vm-acceptance.sh --branch feature/new-window`), then review and merge its pull request.
-- Blockers: none. Decisions that wait: none.
+- Blockers: none. Decision that waits: more time for the CI (`docs/internal/PROPOSALS.md`, 7).
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.
