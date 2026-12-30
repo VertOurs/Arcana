@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from arcana import __version__
 from arcana.ui.application import APPLICATION_ID
 
 if TYPE_CHECKING:
@@ -38,6 +39,10 @@ app.exec()
 SOURCES = "Sources de logiciels."
 MENU_KEY = "Choisir d’où viennent les logiciels et les mises à jour. Touche Menu\u00a0: autres outils."
 BACK = "Revenir au choix par défaut."
+SOFTWARE = "Installer et supprimer des logiciels."
+SENTENCE = "Trouver, ajouter, mettre à jour et supprimer des applications."
+# What the line of a missing tool says, in each view. The message names the package in both.
+NOTICE = {"icons": "Pas installé.", "list": "Pas installé (paquet Mageia\u00a0: rpmdrake)"}
 
 
 class Orca(ScreenReader):
@@ -63,6 +68,18 @@ class Orca(ScreenReader):
             pytest.fail(f"Orca never said all of {sentences}, but: {self.said()[self.known :]}")
         self.known += len(said)
         return said
+
+
+def times(said: list[str], text: str) -> int:
+    """How many times the screen reader said a text. It makes its own spaces of some of ours."""
+    return " ".join(said).replace("\u00a0", " ").count(text.replace("\u00a0", " "))
+
+
+@pytest.fixture(params=["icons", "list"])
+def view(request: pytest.FixtureRequest, desktop: Desktop) -> str:
+    """The view of the entries: the test is played in both. To ask for before "arcana"."""
+    desktop.environment["ARCANA_TEST_VIEW"] = request.param
+    return str(request.param)
 
 
 @pytest.fixture
@@ -92,30 +109,68 @@ def add_sources(desktop: Desktop) -> None:
     desktop.add_command("drakrpm-editmedia")
 
 
-def test_says_that_a_tool_is_missing(arcana: Arcana, orca: Orca) -> None:
+def test_says_that_a_tool_is_missing(view: str, arcana: Arcana, orca: Orca) -> None:
     arcana.press("Down")
-    # The line, its description and its notice.
-    orca.hears(
-        "Installer et supprimer des logiciels.",
-        "Trouver, ajouter, mettre à jour et supprimer des applications.",
-        "Pas installé (paquet Mageia\u00a0: rpmdrake)",
-    )
+    # The entry, its description and its notice, each one once.
+    said = orca.hears(SOFTWARE, SENTENCE, NOTICE[view])
+    assert [times(said, text) for text in (SOFTWARE, SENTENCE, "Pas installé")] == [1, 1, 1]
     arcana.press("Return")
-    orca.hears("rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake")
+    message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
+    assert times(orca.hears(message), message) == 1
 
 
-def test_says_that_a_missing_tool_can_be_installed(desktop: Desktop, arcana: Arcana, orca: Orca) -> None:
+def test_says_that_a_missing_tool_can_be_installed(
+    desktop: Desktop, view: str, arcana: Arcana, orca: Orca
+) -> None:
     desktop.add_command("dnfdragora")
     arcana.press("Down")
-    orca.hears("Installer et supprimer des logiciels.")
+    orca.hears(SOFTWARE, NOTICE[view])
     arcana.press("Return")
-    # The message, then its button, which has the keyboard.
-    said = orca.hears(
-        "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake", "Installer button."
-    )
-    print(said)
+    # The message once, then its button, which has the keyboard.
+    said = orca.hears("Installer button.")
+    message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
+    assert times(said, message) == 1
     arcana.press("Escape")
-    orca.hears("Installer et supprimer des logiciels.")
+    orca.hears(SOFTWARE)
+
+
+def test_says_which_view_is_chosen(arcana: Arcana, orca: Orca) -> None:
+    arcana.press("Tab")
+    orca.hears("Vue en icônes check box checked.")
+    arcana.press("Tab")
+    orca.hears("Vue en liste check box not checked.")
+    arcana.press("Return")
+    orca.hears("checked")
+    arcana.press("Shift+Tab")
+    orca.hears("Vue en icônes check box not checked.")
+
+
+def test_reads_the_general_menu_and_its_windows(arcana: Arcana, orca: Orca) -> None:
+    arcana.press("F10")
+    orca.hears("Menu général push button menu.", "Raccourcis clavier.")
+    arcana.press("Down")
+    orca.hears("Signaler un problème…")
+    arcana.press("Down")
+    orca.hears("À propos d’Arcana.")
+    arcana.press("Return")
+    about = (
+        f"Arcana {__version__}. Centre de contrôle alternatif pour Mageia. Arcana est un projet non "
+        "officiel, qui n’est pas réalisé par Mageia. Auteur\u00a0: VertOurs. Licence\u00a0: GPL-2.0-or-later."
+    )
+    said = orca.hears("À propos d’Arcana dialog", about)
+    # Once, although every text of the window is there too.
+    assert times(said, "projet non officiel") == 1
+    arcana.press("Tab")
+    orca.hears("https://github.com/VertOurs/Arcana button.", "Ouvrir cette page dans le navigateur.")
+    arcana.press("Escape")
+    orca.hears("Menu général push button menu.")
+    arcana.press("F10")
+    orca.hears("Raccourcis clavier.")
+    arcana.press("Return")
+    keys = "Ctrl+F: Rechercher. Entrée, Espace: Ouvrir l’outil."
+    before = orca.known
+    orca.desktop.wait_until("the keys", lambda: times(orca.said()[before:], keys))
+    assert times(orca.said()[before:], keys) == 1
 
 
 @pytest.mark.parametrize(
@@ -176,14 +231,14 @@ def test_says_how_many_results_once(arcana: Arcana, orca: Orca) -> None:
     assert "Résultats\u00a0: 0" not in said
 
 
-def test_reads_the_menu_each_time_it_opens(desktop: Desktop, arcana: Arcana, orca: Orca) -> None:
+def test_reads_the_menu_each_time_it_opens(desktop: Desktop, view: str, arcana: Arcana, orca: Orca) -> None:
     add_sources(desktop)
     arcana.press("Escape")
     # The list is read again when it changes: the tools were just installed.
     arcana.press("type:dépôt")
     arcana.press("Down")
-    # The line names the key, and still has its button.
-    orca.hears(SOURCES, MENU_KEY, "Choisir un autre outil button.")
+    # The line names the key, once.
+    assert times(orca.hears(SOURCES, MENU_KEY), "Touche Menu") == 1
     for _ in range(2):
         arcana.press("Shift+F10")
         orca.hears("Emporium checked.")

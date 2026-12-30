@@ -249,7 +249,8 @@ class OtherDesktop:
                 scenarios.say("INFO", f"mesuré, {when} : {measure}")
                 problems = " ; ".join(measure.problems)[: scenarios.LONGEST]
                 self.report.check(not problems, f"{when} : {problems}")
-            self.host.shot(f"measured-{scheme or 'new'}")
+            # The host refuses a capital letter in the name of a picture.
+            self.host.shot(f"measured-{scheme.lower() or 'new'}")
         finally:
             probe.quit()
 

@@ -198,6 +198,16 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // The icons that Kirigami puts in its own components keep the colour of their file with the icons of
+    // Adwaita, or the one of the mode at the start. As a mask, they take the colour of the text.
+    function maskIcons(item: Item): void {
+        for (const child of item.children) {
+            if (child instanceof Kirigami.Icon) {
+                child.isMask = true;
+            }
+        }
+    }
+
     // Put the keyboard on the button "Install". Kirigami makes it a few frames after the message shows.
     FrameAnimation {
         id: installFocus
@@ -341,16 +351,10 @@ Kirigami.ApplicationWindow {
                         // The list follows the text by itself. "Accepted" must not depend on a delay.
                         autoAccept: false
                         placeholderText: qsTr("Search")
+                        // The colour of the theme for what is disabled is too pale for a text to read.
+                        placeholderTextColor: Qt.alpha(Kirigami.Theme.textColor, 0.75)
                         Accessible.name: qsTr("Search")
-                        // The magnifying glass of Kirigami keeps the dark grey of its file with the icons of
-                        // Adwaita: as a mask, it takes the colour that the field gives it.
-                        Component.onCompleted: {
-                            for (const child of children) {
-                                if (child instanceof Kirigami.Icon) {
-                                    child.isMask = true;
-                                }
-                            }
-                        }
+                        Component.onCompleted: root.maskIcons(this)
 
                         // The button of Kirigami has the same defect, and no way to change its icon.
                         rightActions: []
@@ -570,6 +574,8 @@ Kirigami.ApplicationWindow {
             }
 
             QQC2.ScrollView {
+                id: entryScroll
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 // The scroll bar takes its own place at the right, when there is one.
@@ -582,7 +588,9 @@ Kirigami.ApplicationWindow {
 
                     readonly property bool cards: root.view === "icons"
                     readonly property int columns: cards ? Math.max(1, Math.floor(availableWidth / (Kirigami.Units.gridUnit * 9))) : 1
-                    readonly property real availableWidth: width - Kirigami.Units.mediumSpacing
+                    // The cards always leave room for the scroll bar. Otherwise it would make them narrower, and
+                    // so higher, and so be needed: the same window would have two looks.
+                    readonly property real availableWidth: (cards ? entryScroll.width - entryScroll.QQC2.ScrollBar.vertical.width : width) - Kirigami.Units.mediumSpacing
 
                     objectName: "entryList"
                     // Read again when the search, the category or the revision changes.
@@ -626,8 +634,6 @@ Kirigami.ApplicationWindow {
                     Keys.onRightPressed: event => event.accepted = columns === 1
                     Keys.onReturnPressed: root.openEntry(model[currentIndex], true)
                     Keys.onEnterPressed: root.openEntry(model[currentIndex], true)
-                    // Before the entry takes this key for a click.
-                    Keys.onSpacePressed: root.openEntry(model[currentIndex], true)
                     Keys.onUpPressed: event => {
                         event.accepted = currentIndex < columns;
                         if (event.accepted) {
@@ -671,6 +677,8 @@ Kirigami.ApplicationWindow {
                             entryList.currentIndex = index;
                             root.openEntry(modelData, false);
                         }
+                        // Before the entry takes this key for a click.
+                        Keys.onSpacePressed: root.openEntry(modelData, true)
                         onMenuRequested: x => root.showToolMenu(index, this, x)
                     }
 
@@ -678,9 +686,11 @@ Kirigami.ApplicationWindow {
                         id: nothingFound
 
                         anchors.centerIn: parent
-                        width: parent.width - Kirigami.Units.gridUnit * 4
+                        width: parent.width - Kirigami.Units.gridUnit * 2
                         visible: entryList.count === 0
-                        icon.name: "system-search"
+                        // Not in a small window: big letters need all the room.
+                        icon.name: parent.height > Kirigami.Units.gridUnit * 20 ? "system-search-symbolic" : ""
+                        Component.onCompleted: root.maskIcons(this)
                         text: qsTr("Nothing found")
                         explanation: qsTr("Sound, appearance and accessibility are in the settings of your desktop.")
                     }

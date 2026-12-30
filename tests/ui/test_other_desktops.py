@@ -27,7 +27,11 @@ from arcana.core.selection import is_shown
 from arcana.ui.application import APPLICATION_ID, ICON
 
 if TYPE_CHECKING:
+    from scripts.acceptance.measure import hidden_icons, parts_of, texts_drawn
     from tests.ui.conftest import Arcana
+else:
+    # pytest.ini has the folder "scripts" in its path.
+    from acceptance.measure import hidden_icons, parts_of, texts_drawn
 
 CATALOG = load_catalog()
 PACKAGING = Path(__file__).resolve().parents[2] / "packaging"
@@ -36,7 +40,15 @@ READABLE, VISIBLE = 4.5, 3
 # The keys of these tests, as X11 and GNOME number them (keysymdef.h).
 KEYS = {
     **{"Tab": 0xFF09, "Return": 0xFF0D, "Escape": 0xFF1B, "Left": 0xFF51, "Up": 0xFF52, "Down": 0xFF54},
-    **{"alt": 0xFFE9, "F4": 0xFFC1},
+    **{
+        "Right": 0xFF53,
+        "Home": 0xFF50,
+        "End": 0xFF57,
+        "alt": 0xFFE9,
+        "F4": 0xFFC1,
+        "F10": 0xFFC7,
+        "Shift": 0xFFE1,
+    },
 }
 SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "other_desktops.py"
 # A window that stays until it is closed, in the place of the tool.
@@ -258,7 +270,7 @@ class Xfce(Session):
         return (found or '"').split('"')[-2], self.ask("xdotool", "getwindowname", window) or ""
 
     def press(self, key: str) -> None:
-        assert self.ask("xdotool", "key", key) is not None
+        assert self.ask("xdotool", "key", key.replace("Shift", "shift")) is not None
 
 
 # The name that each desktop gives to the window of Arcana.
@@ -325,7 +337,9 @@ def test_arcana_on_another_desktop(
     session.set_dark(dark)
     if plasma_before:
         open_plasma_before(session, plasma_before)
-    # Every tool is there, so that every line fits in the window, except the ones for the software.
+    # Every tool is there, so that every line fits in the window, except the ones for the software. The
+    # button of the message about them opens the program that installs.
+    session.add_command("dnfdragora")
     for tool in {tool for entry in CATALOG.entries for tool in entry.alternatives}:
         if tool.command[0] not in ("emporium", "drakrpm", "gnome-control-center"):
             session.add_command(tool.command[0])
@@ -341,36 +355,46 @@ def test_arcana_on_another_desktop(
     def shows(entries: list[str], state: dict[str, Any]) -> bool:
         return bool(state["entries"] == entries)
 
-    def hidden(state: dict[str, Any]) -> list[tuple[str, str, str]]:
-        """The entries whose icon cannot be seen: no part of it stands out from the line."""
-        icons = [(line["texts"][0], *icon) for line in state["tools"] for icon in line["icon_drawn"]]
-        return [(name, color, behind) for name, color, behind in icons if contrast(color, behind) < 2]
-
-    # The six categories, with real keys. Every text and every symbolic icon can be read.
-    desktops = session.environment["XDG_CURRENT_DESKTOP"].split(":")
-    session.press("Tab")
-    wait_for("the list of the categories", lambda state: state["focus"] == "categoryList")
-    for number, category in enumerate(CATALOG.categories):
-        if number:
-            session.press("Down")
-        ids = [entry.id for entry in CATALOG.entries if entry.category == category.id]
-        shown = [entry.id for entry in CATALOG.entries if entry.id in ids and is_shown(entry, desktops)]
-        wait_for(category.name, partial(shows, shown))
-        state = arcana.press("measure")
-        assert state["categories"][number]["selected"]
+    def can_be_read(state: dict[str, Any]) -> None:
+        """Every text, every symbolic icon, and every drawing."""
         assert (luminance(background_of(state)) < 0.2) is dark
-        for line in state["categories"] + state["tools"]:
-            assert line["cut"] == []
-            for text, (color, behind) in zip(line["texts"], line["drawn"], strict=True):
-                assert contrast(color, behind) >= READABLE, (text, color, behind)
-        assert hidden(state) == []
-        icons = [icon for line in state["categories"] for icon in line["icon_drawn"]]
-        icons += [icon for line in state["tools"] for icon in line["button_drawn"]]
-        for color, behind in icons + state["search_icons_drawn"]:
-            assert contrast(color, behind) >= VISIBLE, (category.name, color, behind)
+        assert state["overlaps"] == []
+        for text, colors in texts_drawn(state):
+            assert contrast(*colors) >= READABLE, (text, *colors)
+        for part in (*state["categories"], *state["tools"], state["band"], state["brand"]):
+            assert part["cut"] == []
+        assert hidden_icons(state) == []
+        icons = [icon for part in (*state["categories"], state["band"]) for icon in part["icon_drawn"]]
+        assert len(icons) >= len(CATALOG.categories) + 4
+        for color, behind in icons:
+            assert contrast(color, behind) >= VISIBLE, (color, behind)
+
+    def look_at_the_categories(view: str) -> None:
+        """The six categories, with real keys, from the search field."""
+        assert arcana.press("look")["view"] == view
+        for key in ("Down", "Home", "Left"):
+            session.press(key)
+        wait_for("the list of the categories", lambda state: state["focus"] == "categoryList")
+        for _ in CATALOG.categories[1:]:
+            # From the last one, where the other view left it.
+            if arcana.press("look")["entries"] != shown_in(CATALOG.categories[0].id):
+                turn_page("Up")
+        for number, category in enumerate(CATALOG.categories):
+            if number:
+                session.press("Down")
+            wait_for(category.name, partial(shows, shown_in(category.id)))
+            state = arcana.press("measure")
+            assert state["categories"][number]["selected"]
+            can_be_read(state)
+
+    def shown_in(category: str) -> list[str]:
+        desktops = session.environment["XDG_CURRENT_DESKTOP"].split(":")
+        return [
+            entry.id for entry in CATALOG.entries if entry.category == category and is_shown(entry, desktops)
+        ]
 
     def fonts_of(state: dict[str, Any]) -> set[str]:
-        return {font for line in state["categories"] + state["tools"] for font in line["fonts"]}
+        return {font for part in parts_of(state) for font in part.get("fonts", [])}
 
     def turn_page(key: str) -> dict[str, Any]:
         """Press a key that leads to another category, and wait for its lines."""
@@ -379,36 +403,86 @@ def test_arcana_on_another_desktop(
         wait_for("another category", lambda state: not shows(before, state))
         return arcana.press("look")
 
-    fonts = fonts_of(arcana.press("look"))
-    assert len(fonts) == 1
-
     def is_dark(expected: bool) -> bool:
         return (luminance(background_of(arcana.press("measure"))) < 0.2) is expected
 
-    # The mode of the desktop changes while Arcana is open, and comes back.
-    for mode in (not dark, dark):
-        session.set_dark(mode)
-        session.wait_until(
-            f"dark: {mode}",
-            partial(is_dark, mode),
-        )
+    look_at_the_categories("icons")
+    fonts = fonts_of(arcana.press("look"))
+    assert len(fonts) == 1
 
-        # The lines made after the change have the font of the first ones.
-        for key in ("Up", "Down"):
-            assert fonts_of(turn_page(key)) == fonts
+    # The general menu, then what it says about Arcana.
+    session.press("F10")
+    wait_for("the general menu", lambda state: len(state["menu"]) == 3)
+    state = arcana.press("measure")
+    assert len(state["menu_drawn"]) == 3
+    can_be_read(state)
+    session.press("Up")
+    session.press("Return")
+    wait_for("the window about Arcana", lambda state: bool(state["dialog"]))
+    about = texts_drawn(arcana.press("measure"))
+    assert len(about) > 6
+    for text, colors in about:
+        assert contrast(*colors) >= READABLE, (text, *colors)
+    session.press("Escape")
+    wait_for("its end", lambda state: state["keyboard"] == "General menu")
 
-    # Not looked at in the other mode: three icons keep the colour of the start (ADR 0010).
-    session.wait_until("the icons", lambda: hidden(arcana.press("measure")) == [])
-
-    # "Date and time", from the search.
+    # The other view, with its button.
+    session.press("Shift+Tab")
+    session.press("Return")
+    wait_for("the list", lambda state: state["view"] == "list")
     session.press("Escape")
     wait_for("the search field", lambda state: state["focus"] == "searchField")
-    for letter in "clock":
-        session.press(letter)
-    wait_for("the search", lambda state: state["search"] == "clock" and state["entries"][0] == "date-time")
-    # The magnifying glass, and the button that clears the search.
-    icons = arcana.press("measure")["search_icons_drawn"]
-    assert len(icons) == 2
+    look_at_the_categories("list")
+
+    def search(text: str, first: str) -> None:
+        """From anywhere, look for a text."""
+        session.press("Escape")
+        wait_for("the search field", lambda state: state["focus"] == "searchField" and not state["search"])
+        for letter in text:
+            session.press(letter)
+        wait_for(
+            text, lambda state: state["search"] == text and state["entries"][:1] == [first][: bool(first)]
+        )
+
+    def change_of_mode() -> Iterator[None]:
+        """The mode of the desktop changes while Arcana is open, and comes back."""
+        for mode in (not dark, dark):
+            session.set_dark(mode)
+            session.wait_until(f"dark: {mode}", partial(is_dark, mode))
+            # No icon and no text stays in the colour of the mode before.
+            session.wait_until("the icons", lambda: hidden_icons(arcana.press("measure")) == [])
+            state = arcana.press("measure")
+            for text, colors in texts_drawn(state):
+                assert contrast(*colors) >= READABLE, (mode, text, *colors)
+            assert fonts_of(state) == fonts
+            yield
+
+    # The lines made after the change have the font of the first ones.
+    for _ in change_of_mode():
+        for key in ("Up", "Down"):
+            assert fonts_of(turn_page(key)) == fonts
+            session.wait_until("the icons", lambda: hidden_icons(arcana.press("measure")) == [])
+
+    # The icons of the theme that are not symbolic: the one of an empty search, and of "Install".
+    search("zzz", "")
+    assert len(arcana.press("measure")["placeholder_zone"]["icon_drawn"]) == 1
+    for _ in change_of_mode():
+        pass
+    search("rpmdrake", "install-software")
+    session.press("Return")
+    wait_for("the message", lambda state: state["keyboard"] == "Install")
+    (button,) = arcana.press("measure")["message_zone"]["buttons_drawn"]
+    assert button["icon"]
+    for _ in change_of_mode():
+        pass
+    session.press("Escape")
+    wait_for("the end of the message", lambda state: state["focus"] == "entryList")
+
+    # "Date and time", from the search. In the band: the magnifying glass, the button that clears the
+    # search, the two views and the menu.
+    search("clock", "date-time")
+    icons = arcana.press("measure")["band"]["icon_drawn"]
+    assert len(icons) == 5
     for color, behind in icons:
         assert contrast(color, behind) >= VISIBLE, (color, behind)
     session.press("Return")
@@ -498,7 +572,7 @@ def test_the_scenario_of_the_acceptance_test(
     ]
     assert pictures == [
         *("open", *(category.id for category in CATALOG.categories), "date-time", "dark"),
-        *("measured-new", "measured-BreezeLight", "measured-BreezeDark"),
+        *("measured-new", "measured-breezelight", "measured-breezedark"),
     ]
     # The settings of the account are as before.
     assert not (session.folder / "home" / ".config" / "kdeglobals").exists()

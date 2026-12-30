@@ -27,15 +27,25 @@ Kirigami.Dialog {
         view.contentY = Math.max(0, Math.min(view.contentY + distance, view.contentHeight - view.height));
     }
 
+    // In the middle, as in Kirigami, but without its slide at the opening: on a screen with two pixels for
+    // one, Qt finds a loop in it.
+    y: Math.round((parent.height - height) / 2)
     // The button of Kirigami has only an icon, which cannot be seen on a dark window with Adwaita.
     showCloseButton: false
     padding: Kirigami.Units.largeSpacing
-    customFooterActions: [
-        Kirigami.Action {
-            text: qsTr("Close")
-            onTriggered: dialog.close()
+    // The buttons of Kirigami do not know the Enter key.
+    footer: QQC2.Control {
+        padding: Kirigami.Units.largeSpacing
+        contentItem: RowLayout {
+            QQC2.Button {
+                Layout.alignment: Qt.AlignRight
+                text: qsTr("Close")
+                onClicked: dialog.close()
+                Keys.onReturnPressed: click()
+                Keys.onEnterPressed: click()
+            }
         }
-    ]
+    }
     onOpened: column.forceActiveFocus()
 
     ColumnLayout {
@@ -48,9 +58,6 @@ Kirigami.Dialog {
         Accessible.name: dialog.spoken
         Keys.onUpPressed: dialog.scroll(-Kirigami.Units.gridUnit * 2)
         Keys.onDownPressed: dialog.scroll(Kirigami.Units.gridUnit * 2)
-        // The button "Close" looks like the one that Enter presses.
-        Keys.onReturnPressed: dialog.close()
-        Keys.onEnterPressed: dialog.close()
         Keys.onPressed: event => {
             const far = {
                 [Qt.Key_PageUp]: -dialog.contentItem.height,

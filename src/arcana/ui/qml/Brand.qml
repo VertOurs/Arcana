@@ -39,7 +39,7 @@ Item {
         QQC2.Label {
             Layout.fillWidth: true
             text: qsTr("Alternative control center for Mageia")
-            font: Kirigami.Theme.smallFont
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
         }

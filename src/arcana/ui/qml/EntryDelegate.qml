@@ -126,7 +126,7 @@ QQC2.ItemDelegate {
                     Layout.fillWidth: true
                     text: delegate.modelData.description
                     Accessible.name: delegate.spokenDescription
-                    font: Kirigami.Theme.smallFont
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                     horizontalAlignment: delegate.card ? Text.AlignHCenter : Text.AlignLeft
                     wrapMode: Text.Wrap
                 }
@@ -140,7 +140,7 @@ QQC2.ItemDelegate {
                 Layout.alignment: delegate.card ? Qt.AlignHCenter : Qt.AlignLeft | Qt.AlignVCenter
                 visible: delegate.notice !== ""
                 text: delegate.notice
-                font: Kirigami.Theme.smallFont
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 leftPadding: Kirigami.Units.smallSpacing

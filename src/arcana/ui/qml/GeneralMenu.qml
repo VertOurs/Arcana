@@ -43,8 +43,12 @@ QQC2.Menu {
     // The keyboard is on the first line, and the screen reader says it.
     onOpened: currentIndex = 0
     onClosed: {
-        next?.open();
-        next = null;
+        if (next) {
+            next.open();
+            next = null;
+        } else {
+            button.forceActiveFocus();
+        }
     }
 
     QQC2.MenuItem {

@@ -7,17 +7,22 @@ A step is one of:
 * the name of a key ("Down", "Return"), with the keys held before it ("Shift+F10");
 * a text to type ("type:disk");
 * "click:TEXT", which clicks on the line or on the button that has this text;
-* "click:LINE>TEXT", which clicks on the button that has this text in the line of this name;
 * "right-click:LINE", which clicks on a line with the right button of the mouse;
+* "hover:LINE", which puts the mouse over a line;
+* "no-browser", after which nothing can open an address;
 * "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
 * "wait-end", which waits until every tool has ended, 10 seconds at most;
 * "look", which does nothing: only the state is printed;
-* "smallest", which gives the window its smallest size, and lets the lists make all their lines;
+* "smallest", which gives the window its smallest size, and "size:1044x648", another one;
 * "measure", which also gives the colours really drawn for each text that is inside the window;
 * "stdin", always the last one: the next steps come from the standard input, one line for each. The
   caller waits for the state before it sends the next step. The window closes at the end of the input.
 
+A "line" is an entry, a card or a row, or a category.
+
 The variable ARCANA_TEST_ROOT gives the folder where Arcana looks for what a tool needs, instead of "/".
+The variable ARCANA_TEST_VIEW gives the view of the entries, "icons" or "list", in the place of the one of
+the settings.
 The choices of the user are kept where XDG_CONFIG_HOME or HOME say: the caller gives a folder of its own.
 
 The state of the window is printed when it opens and after each step, as one line of JSON.
@@ -31,11 +36,20 @@ import sys
 import time
 from collections import Counter
 from collections.abc import Iterator
+from itertools import combinations
 from pathlib import Path
 from typing import cast
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSocketNotifier, Qt, QTimer, QUrl
-from PySide6.QtGui import QAccessible, QAccessibleInterface, QColor, QImage, QKeyEvent, QMouseEvent
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSocketNotifier, Qt, QTimer, QUrl, Slot
+from PySide6.QtGui import (
+    QAccessible,
+    QAccessibleInterface,
+    QColor,
+    QDesktopServices,
+    QImage,
+    QKeyEvent,
+    QMouseEvent,
+)
 from PySide6.QtQml import QQmlProperty
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -52,6 +66,10 @@ DELAY = 150
 PATIENCE = 10
 # Command and exit status of the tools that ended.
 ENDED: list[tuple[str, int]] = []
+# The addresses that a browser would have opened.
+PAGES: list[str] = []
+MENUS = ("toolMenu", "generalMenu")
+DIALOGS = ("shortcutsDialog", "aboutDialog")
 
 
 class RecordingLauncher(Launcher):
@@ -78,11 +96,12 @@ def descendants(item: QQuickItem) -> Iterator[QQuickItem]:
             yield from descendants(child)
 
 
+def is_label(item: QQuickItem) -> bool:
+    return any(map(item.inherits, ("QQuickText", "QQuickTextEdit"))) and bool(item.property("text"))
+
+
 def labels(item: QQuickItem) -> list[QQuickItem]:
-    kinds = ("QQuickText", "QQuickTextEdit")
-    return [
-        child for child in descendants(item) if any(map(child.inherits, kinds)) and child.property("text")
-    ]
+    return [child for child in descendants(item) if is_label(child)]
 
 
 def texts(item: QQuickItem) -> list[str]:
@@ -138,9 +157,80 @@ def is_cut(label: QQuickItem, line: QQuickItem, view: QQuickItem) -> bool:
     return bool(label.property("truncated")) or outside or not in_line or line.width() > view.width()
 
 
-def tool_buttons(line: QQuickItem) -> list[QQuickItem]:
-    """The button of a line that opens the menu of its tools, when the line has one."""
-    return [child for child in descendants(line) if child.inherits("QQuickToolButton")]
+def visible_place(item: QQuickItem) -> QRectF:
+    """Where an item is in the window, without what its list or its small window hides."""
+    place = item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
+    parent: QQuickItem | None = item.parentItem()
+    while parent:
+        if parent.clip():
+            place = place.intersected(parent.mapRectToScene(QRectF(0, 0, parent.width(), parent.height())))
+        parent = parent.parentItem()
+    return place
+
+
+def overlaps(parts: list[QQuickItem]) -> list[list[str]]:
+    """The texts, the icons and the drawings that are over one another."""
+    found = [(str(part.property("text")), visible_place(part)) for part in parts if is_label(part)]
+    # Of the files that make the drawing of an entry, the disc.
+    names = [(icon_name(part)[0], part) for part in parts if is_icon(part)]
+    found += [
+        (name, visible_place(part))
+        for name, part in names
+        if not name.endswith(".svg") or name in ("medallion.svg", "cards.svg")
+    ]
+    pairs = [
+        (one, other, place.intersected(under)) for (one, place), (other, under) in combinations(found, 2)
+    ]
+    # More than a border in common.
+    return [[one, other] for one, other, both in pairs if both.width() > 1 and both.height() > 1]
+
+
+def holder(label: QQuickItem, item: QQuickItem) -> QQuickItem:
+    """What a text must fit in: a part of the window, or what the user can scroll in it."""
+    above: list[QQuickItem] = [label]
+    while above[-1] is not item:
+        above.append(above[-1].parentItem())
+        if above[-1].inherits("QQuickFlickable"):
+            # Under the item that Qt moves.
+            return above[-3]
+    return item
+
+
+def zone(item: QQuickItem, picture: QImage | None) -> dict[str, object]:
+    """The texts of a part of the window. With a picture, also the colours drawn."""
+    found = labels(item) if item.isVisible() else []
+    return {
+        "texts": [label.property("text") for label in found],
+        "fonts": [label.property("font").family() for label in found],
+        "cut": [label.property("text") for label in found if is_cut(label, *[holder(label, item)] * 2)],
+        "in_sight": [
+            label.property("text")
+            for label in found
+            if visible_place(label).size() == QRectF(0, 0, label.width(), label.height()).size()
+        ],
+        "drawn": [drawn(label, picture) for label in found] if picture else [],
+        "icon_drawn": [drawn_icon(icon, picture) for icon in icons(item)] if picture and found else [],
+        "buttons_drawn": [
+            drawn_button(button, picture)
+            for button in descendants(item)
+            # The one of Kirigami that closes a message has no text: only a cross.
+            if button.inherits("QQuickButton")
+            and button.property("text")
+            and button.width() > button.height()
+        ]
+        if picture and found
+        else [],
+    }
+
+
+def popup(window: QQuickWindow) -> tuple[str, QQuickItem | None]:
+    """The name of the small window that is open, and what it shows."""
+    for name in DIALOGS:
+        dialog = window.findChild(QObject, name)
+        assert dialog, f"no {name} in the window"
+        if dialog.property("visible"):
+            return name, cast(QQuickItem, dialog.property("contentItem")).parentItem()
+    return "", None
 
 
 def keyboard_place(window: QQuickWindow) -> str:
@@ -161,13 +251,13 @@ def background(line: QQuickItem) -> tuple[bool, bool]:
     return QColor(found.property("color")).alpha() > 0, QQmlProperty.read(found, "border.width") > 0
 
 
+def is_icon(item: QQuickItem) -> bool:
+    return str(item.metaObject().className()) == "Icon" or item.inherits("QQuickImage")
+
+
 def icons(item: QQuickItem) -> list[QQuickItem]:
     """The icons of the theme that an item shows, and the drawings of Arcana."""
-    return [
-        child
-        for child in descendants(item)
-        if str(child.metaObject().className()) == "Icon" or child.inherits("QQuickImage")
-    ]
+    return [child for child in descendants(item) if is_icon(child)]
 
 
 def icon_name(icon: QQuickItem) -> list[str]:
@@ -194,6 +284,30 @@ def drawn_icon(button: QQuickItem, picture: QImage) -> list[str]:
     colors = set(memoryview(pixels.constBits()).cast("I"))
     far = max(colors, key=lambda color: abs(QColor(color).lightness() - behind.lightness()))
     return [QColor(far).name(), behind.name()]
+
+
+def drawn_button(button: QQuickItem, picture: QImage) -> dict[str, object]:
+    """The colours of a button that the style draws in one piece: its text, and its icon when it has one."""
+    scale = picture.devicePixelRatio()
+    # Without the border.
+    place = button.mapRectToScene(QRectF(0, 0, button.width(), button.height()).adjusted(5, 5, -5, -5))
+    icon, text = QRectF(place), QRectF(place)
+    parts = [text]
+    if QQmlProperty.read(button, "icon.name"):
+        icon.setWidth(place.height())
+        text.setLeft(icon.right())
+        parts.append(icon)
+    colors = []
+    for part in parts:
+        area = QRectF(part.topLeft() * scale, part.size() * scale).toRect()
+        if not picture.rect().contains(area):
+            return {}
+        pixels = picture.copy(area).convertToFormat(QImage.Format.Format_RGB32)
+        found = Counter(memoryview(pixels.constBits()).cast("I"))
+        behind = QColor(found.most_common(1)[0][0])
+        far = max(found, key=lambda color: abs(QColor(color).lightness() - behind.lightness()))
+        colors.append([QColor(far).name(), behind.name()])
+    return {"name": button.property("text"), "text": colors[0], "icon": colors[1] if len(colors) > 1 else []}
 
 
 def menu_items(window: QQuickWindow) -> list[QQuickItem]:
@@ -230,7 +344,10 @@ def hidden_by_menu(window: QQuickWindow, view: QQuickItem) -> list[str]:
 
 
 def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
-    """What each line of a list shows, from top to bottom. With a picture, also the colours drawn."""
+    """What each line of a list shows, from top to bottom and from left to right in a row of cards.
+
+    With a picture, also the colours drawn.
+    """
     delegates = [child for child in descendants(view) if child.inherits("QQuickItemDelegate")]
     return [
         {
@@ -244,14 +361,24 @@ def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
             "icon_drawn": [drawn_icon(icon, picture) for icon in icons(delegate)] if picture else [],
             "selected": delegate.property("highlighted"),
             "reader": for_screen_reader(delegate),
-            # The button "Choose another tool", when the line has one: what a screen reader gets.
-            "button": [for_screen_reader(button) for button in tool_buttons(delegate)],
-            "button_drawn": [drawn_icon(button, picture) for button in tool_buttons(delegate)]
-            if picture
-            else [],
+            # How far the ring of stars around a drawing has turned, in degrees.
+            "turn": [
+                child.property("turn")
+                for child in descendants(delegate)
+                if child.property("turn") is not None
+            ],
+            "place": [delegate.x(), delegate.y(), delegate.width(), delegate.height()],
         }
-        for delegate in sorted(delegates, key=QQuickItem.y)
+        for delegate in sorted(delegates, key=lambda delegate: (delegate.y(), delegate.x()))
     ]
+
+
+class Browser(QObject):
+    """What the desktop would open for an address."""
+
+    @Slot(QUrl)
+    def open(self, page: QUrl) -> None:
+        PAGES.append(page.toString())
 
 
 class ProbeApplication(application.QApplication):  # type: ignore[name-defined,misc]  # as Arcana has it
@@ -266,8 +393,13 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         super().__init__(arguments)
         # Qt Quick gives some names to the screen reader only when one is there.
         QAccessible.setActive(True)
+        self.browser = Browser(self)
+        QDesktopServices.setUrlHandler("https", self.browser, "open")  # type: ignore[arg-type]  # refuses bytes
 
     def exec(self) -> int:
+        view = os.environ.get("ARCANA_TEST_VIEW")
+        if view:
+            self.window().setProperty("view", view)
         QTimer.singleShot(500, self.play)
         return int(super().exec())
 
@@ -277,12 +409,13 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         if self.steps and self.steps[0].startswith("wait") and self.must_wait(state):
             QTimer.singleShot(DELAY, self.play)
             return
-        menu = window.findChild(QObject, "toolMenu")
-        assert menu, "no toolMenu in the window"
-        if menu.property("visible") != menu.property("opened"):
-            # The menu is still opening or closing: the state would depend on the speed of the machine.
-            QTimer.singleShot(DELAY, self.play)
-            return
+        for name in MENUS + DIALOGS:
+            popup_item = window.findChild(QObject, name)
+            assert popup_item, f"no {name} in the window"
+            if popup_item.property("visible") != popup_item.property("opened"):
+                # Still opening or closing: the state would depend on the speed of the machine.
+                QTimer.singleShot(DELAY, self.play)
+                return
         print(json.dumps(state), flush=True)
         if self.steps == ["stdin"]:
             # From now on, read_step() presses the keys.
@@ -319,18 +452,16 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         return False
 
     def click(self, window: QQuickWindow, text: str, button: Qt.MouseButton) -> None:
-        line, inside, text = text.rpartition(">")
-        buttons_shown = [
-            child for child in descendants(window.contentItem()) if child.inherits("QQuickAbstractButton")
-        ]
-        if inside:
-            # Only the buttons of the line that has this name.
-            (within,) = (found for found in buttons_shown if found.property("text") == line)
-            buttons_shown = list(descendants(within))
-        item = next(found for found in buttons_shown if found.property("text") == text)
+        """Click on a line or on a button. Without any button of the mouse: only go over it."""
+        item = next(
+            child
+            for child in descendants(window.contentItem())
+            if child.inherits("QQuickAbstractButton") and child.property("text") == text
+        )
         place = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
         none = Qt.MouseButton.NoButton
-        for kind, buttons in ((QEvent.Type.MouseButtonPress, button), (QEvent.Type.MouseButtonRelease, none)):
+        clicks = ((QEvent.Type.MouseButtonPress, button), (QEvent.Type.MouseButtonRelease, none))
+        for kind, buttons in ((QEvent.Type.MouseMove, none),) if button is none else clicks:
             event = QMouseEvent(kind, place, place, button, buttons, Qt.KeyboardModifier.NoModifier)
             self.sendEvent(window, event)
 
@@ -342,12 +473,18 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         if step.startswith("right-click:"):
             self.click(window, step.removeprefix("right-click:"), Qt.MouseButton.RightButton)
             return
+        if step.startswith("hover:"):
+            self.click(window, step.removeprefix("hover:"), Qt.MouseButton.NoButton)
+            return
         modifiers = Qt.KeyboardModifier.NoModifier
         if step == "smallest":
             window.resize(window.minimumSize())
-            for view in window.findChildren(QQuickItem):
-                if view.objectName() in ("categoryList", "entryList"):
-                    view.setProperty("cacheBuffer", 10000)
+            return
+        if step == "no-browser":
+            QDesktopServices.unsetUrlHandler("https")
+            return
+        if step.startswith("size:"):
+            window.resize(*map(int, step.removeprefix("size:").split("x")))
             return
         if step.startswith("type:"):
             keys = [(Qt.Key.Key_unknown, character) for character in step.removeprefix("type:")]
@@ -372,12 +509,16 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         names = ("searchField", "categoryList", "entryList")
         message = child("message")
         watch = window.property("backend").findChild(QTimer)
-        notifications = [
-            text
-            for item in descendants(window.contentItem())
+        parts = list(descendants(window.contentItem()))
+        # What comes over the window: the reminders, the menus and the small windows.
+        reminders = [
+            item
+            for item in parts
             if str(item.metaObject().className()).startswith("PassiveNotificationsManager")
-            for text in texts(item)
         ]
+        layers = [item for item in parts if item.inherits("QQuickOverlay")] + reminders
+        over = {id(item) for layer in layers for item in descendants(layer)}
+        dialog, content = popup(window)
         buttons = [part for part in descendants(message) if part.inherits("QQuickAbstractButton")]
         entries = child("entryList").property("model")
         tools = lines(child("entryList"), picture)
@@ -385,39 +526,49 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         return {
             "title": window.title(),
             "size": [window.width(), window.height()],
-            "title_shown_again": window.title() in texts(window.contentItem()),
+            "title_shown_again": window.title() in texts(child("topBand")),
+            "view": window.property("view"),
+            "band": zone(child("topBand"), picture),
+            "brand": zone(child("brand"), picture),
+            "message_zone": zone(message, picture),
+            # The small window that is open: its name, and what it shows.
+            "dialog": {"name": dialog, **zone(content, picture)} if content else {},
+            "overlaps": overlaps([part for part in parts if id(part) not in over])
+            + (overlaps(list(descendants(content))) if content else []),
             "style": QQuickStyle.name(),
             "focus": next((name for name in names if child(name).property("activeFocus")), ""),
             "keyboard": keyboard_place(window),
             "search": child("searchField").property("text"),
-            # The icons of the search field, the magnifying glass and the button that clears it: the
-            # colour of each one and the one behind it.
-            "search_icons_drawn": [drawn_icon(icon, picture) for icon in icons(child("searchField"))]
-            if picture
-            else [],
             "entries": [entry["id"] for entry in entries],
             "current": child("entryList").property("currentIndex"),
             "place": child("entryList").property("contentY"),
+            "pages": PAGES,
             # Whether Arcana still watches an open tool.
             "watching": watch.isActive(),
             "ended": ENDED,
             "message": message.property("text") if message.property("visible") else "",
+            # Something went wrong: Kirigami.MessageType.Error, the last of its four kinds.
+            "error": message.property("visible") and message.property("type") == 3,
             # The buttons of the message: their name for a screen reader, and whether they have the keyboard.
             "buttons": [[*for_screen_reader(button)[:1], role(button)] for button in buttons],
             "button": next((for_screen_reader(item)[0] for item in buttons if item.hasActiveFocus()), ""),
-            "notifications": notifications,
+            "notifications": [text for item in reminders for text in texts(item)],
             # The open menu: the name of each line, whether it has the mark, and whether it can be chosen.
             "menu": [
                 [item.property("text"), item.property("checked"), item.property("enabled")]
                 for item in menu_items(window)
             ],
             "menu_cut": menu_is_cut(window),
+            "menu_drawn": [drawn(label, picture) for item in menu_items(window) for label in labels(item)]
+            if picture
+            else [],
             # The menu must leave the line that it speaks about in sight.
             "menu_hides": hidden_by_menu(window, child("entryList")),
             "categories": lines(child("categoryList"), picture),
             "tools": tools,
             # What the list of the tools shows outside its lines.
             "placeholder": [text for text in texts(child("entryList")) if text not in in_lines],
+            "placeholder_zone": zone(child("entryList"), picture) if not entries else {},
             "placeholder_cut": [
                 label.property("text")
                 for label in labels(child("entryList"))
