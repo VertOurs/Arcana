@@ -388,6 +388,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
     waiting_since: float | None = None
     reading = False
     measuring = False
+    place: object = 0.0
 
     def __init__(self, arguments: list[str]) -> None:
         super().__init__(arguments)
@@ -416,6 +417,11 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
                 # Still opening or closing: the state would depend on the speed of the machine.
                 QTimer.singleShot(DELAY, self.play)
                 return
+        if state["place"] != self.place:
+            # The list goes smoothly to its place: the state is the one where it stops.
+            self.place = state["place"]
+            QTimer.singleShot(DELAY, self.play)
+            return
         print(json.dumps(state), flush=True)
         if self.steps == ["stdin"]:
             # From now on, read_step() presses the keys.
