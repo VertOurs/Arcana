@@ -112,7 +112,8 @@ QQC2.ItemDelegate {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 0
+                // Centred texts need some air between them.
+                spacing: delegate.card ? Kirigami.Units.smallSpacing / 2 : 0
 
                 QQC2.Label {
                     Layout.fillWidth: true
