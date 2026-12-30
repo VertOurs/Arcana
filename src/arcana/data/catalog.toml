@@ -22,6 +22,9 @@
 # "asks_password": a tool that asks for a password when it opens, by the rules of polkit in its package
 # (docs/INVENTORY.md, "Passwords"). Not the same tools as "root_window". Arcana only says so.
 
+# "cancel_status": the exit status of a tool that the user leaves at its first question. Arcana then says
+# that the tool was not opened, not that it stopped with an error (ADR 0009, "Launch").
+
 # "note": a few words under the name of the tool, in the window "Choose the tools". Without it, Arcana
 # says that the tool is the one of the desktop, a tool of Mageia, or a tool that works everywhere.
 
@@ -105,12 +108,15 @@ keywords = "update;upgrade;system update;update the system;new version;mageiaupd
 tool = "Emporium"
 command = ["emporium", "--mode", "update"]
 
+# Its first question is about the network. "No", or its window closed, ends it with 255. Its own fatal errors
+# too: it has already shown them in a window.
 [[entry.alternative]]
 tool = "Mageia Update"
 command = ["drakrpm-update"]
 package = "rpmdrake"
 root_window = true
 asks_password = true
+cancel_status = 255
 
 [[entry]]
 id = "software-sources"

@@ -35,6 +35,7 @@ needs = ["/usr/lib*/page.so", "/run/service"]
 desktops = ["DESK", "OTHER"]
 elsewhere = true
 asks_password = true
+cancel_status = 255
 note = "For experts"
 
 [[installer]]
@@ -66,6 +67,7 @@ def test_reads_every_field(tmp_path: Path) -> None:
             ("/usr/lib*/page.so", "/run/service"),
             elsewhere=True,
             asks_password=True,
+            cancel_status=255,
             note="For experts",
         ),
     )
@@ -103,13 +105,15 @@ def test_what_is_left_out_is_not_said(tmp_path: Path) -> None:
         'about_change = "Make a backup first."',
         "change_is_risky = true",
         "asks_password = true",
+        "cancel_status = 255",
         'note = "For experts"',
     ):
         assert f"{line}\n" in text
         text = text.replace(f"{line}\n", "")
     (entry,) = load(tmp_path, text).entries
     assert (entry.about_change, entry.change_is_risky) == ("", False)
-    assert [(tool.asks_password, tool.note) for tool in entry.alternatives] == [(False, "")] * 2
+    said = [(tool.asks_password, tool.cancel_status, tool.note) for tool in entry.alternatives]
+    assert said == [(False, None, "")] * 2
 
 
 def test_the_installers_are_optional(tmp_path: Path) -> None:
@@ -190,6 +194,15 @@ def test_the_installers_are_optional(tmp_path: Path) -> None:
             "asks_password = true",
             'asks_password = "yes"',
             'alternative 2, field "asks_password": must be true, or left out',
+        ),
+        # 0 is a normal end, and no program can end with 256. In Python, true is the number 1.
+        *(
+            (
+                "cancel_status = 255",
+                f"cancel_status = {value}",
+                'alternative 2, field "cancel_status": must be a number from 1 to 255',
+            )
+            for value in ("0", "256", "true", '"255"')
         ),
         ('"For experts"', '" For experts"', 'alternative 2, field "note": must be a text'),
         ("[[entry.alternative]]", "[[entry.alternatives]]", 'field "alternatives": unknown field'),

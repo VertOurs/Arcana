@@ -244,6 +244,21 @@ def test_says_how_a_tool_ended(
     assert endings(center) == expected
 
 
+@pytest.mark.parametrize(("status", "error"), [(255, False), (127, False), (0, False), (254, True)])
+def test_a_tool_may_have_its_own_way_to_say_no(
+    install: Callable[..., Path], settings: Path, status: int, error: bool
+) -> None:
+    tool = Alternative("Update Tool", ("update-tool",), cancel_status=255)
+    entry = Entry("updates", "system", "Updates", "Install the new versions.", (tool,))
+    center = ControlCenter(replace(CATALOG, entries=(entry,)), gettext.NullTranslations(), (), settings)
+    install("update-tool", f"exit {status}")
+    assert center.open("updates").started
+    (ending,) = endings(center)
+    assert ending.error == error
+    if not error:
+        assert ending.message == ("Update Tool was not opened." if status else "")
+
+
 def choices(center: ControlCenter, entry_id: str = "clock") -> list[tuple[str, str, bool]]:
     (item,) = [item for item in center.search("") if item.id == entry_id]
     return [(choice.command, choice.name, choice.current) for choice in item.choices]

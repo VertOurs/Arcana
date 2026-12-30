@@ -41,6 +41,7 @@ ALTERNATIVE_FIELDS = (
     "elsewhere",
     "root_window",
     "asks_password",
+    "cancel_status",
     "note",
 )
 # The fields that name a tool for an installer.
@@ -89,6 +90,8 @@ class Alternative:
     root_window: bool = False
     # It asks for a password when it opens. Not the same as root_window: polkit lets some tools go through.
     asks_password: bool = False
+    # Its exit status when the user refuses its first question. Without it, that end is an error.
+    cancel_status: int | None = None
     # A few words that help to choose between the tools of an entry.
     note: str = ""
 
@@ -161,6 +164,14 @@ class _Table:
         """A text that may be left out."""
         return self.text(field) if field in self.values else ""
 
+    def status(self, field: str) -> int | None:
+        """An exit status that may be left out. 0 is already a normal end."""
+        value = self.values.get(field)
+        # In Python, true is a number too.
+        if value is None or (type(value) is int and 0 < value < 256):
+            return value
+        raise self.error(field, "must be a number from 1 to 255")
+
     def tables(self, field: str) -> list[dict[str, object]]:
         value = self.value(field)
         if not isinstance(value, list) or not value or not all(isinstance(item, dict) for item in value):
@@ -220,6 +231,7 @@ def _alternative(table: _Table) -> Alternative:
         elsewhere=elsewhere,
         root_window=table.flag("root_window"),
         asks_password=table.flag("asks_password"),
+        cancel_status=table.status("cancel_status"),
         note=table.words("note"),
     )
 

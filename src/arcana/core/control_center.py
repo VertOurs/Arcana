@@ -225,7 +225,7 @@ class ControlCenter:
     def _ending(self, tool: Alternative, status: int) -> Ending:
         if status == 0:
             return Ending(False, "")
-        if status in NOT_OPENED:
+        if status in (*NOT_OPENED, tool.cancel_status):
             message = self._translations.gettext("{tool} was not opened.")
             return Ending(False, message.format(tool=self._name(tool)))
         message = self._translations.gettext(

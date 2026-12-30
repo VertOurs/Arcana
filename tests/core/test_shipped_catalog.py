@@ -626,6 +626,14 @@ def test_which_tools_ask_for_a_password() -> None:
     assert {tool.command[0] for tool in tools if tool.root_window} - asking == {"drakclock", "draknetcenter"}
 
 
+def test_which_tools_end_with_an_error_when_the_user_says_no() -> None:
+    """Seen in a container with rpmdrake 6.36: "No" to the first question of Mageia Update gives 255."""
+    tools = [tool for entry in CATALOG.entries for tool in entry.alternatives]
+    assert {tool.command[0]: tool.cancel_status for tool in tools if tool.cancel_status} == {
+        "drakrpm-update": 255
+    }
+
+
 def test_what_to_know_before_another_tool_is_chosen() -> None:
     assert {entry.id: entry.change_is_risky for entry in CATALOG.entries if entry.about_change} == {
         **{"date-time": False, "services": True, "disks": False, "free-space": True, "logs": False},
