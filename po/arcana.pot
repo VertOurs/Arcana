@@ -101,10 +101,6 @@ msgstr ""
 msgid "Menu key: other tools."
 msgstr ""
 
-#: src/arcana/ui/qml/EntryDelegate.qml
-msgid "Choose another tool"
-msgstr ""
-
 #: src/arcana/ui/qml/Main.qml
 msgid "Results: {count}"
 msgstr ""
@@ -123,6 +119,14 @@ msgstr ""
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Search results"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "View as icons"
+msgstr ""
+
+#: src/arcana/ui/qml/Main.qml
+msgid "View as a list"
 msgstr ""
 
 #: src/arcana/ui/qml/Main.qml

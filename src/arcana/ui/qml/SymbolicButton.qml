@@ -11,17 +11,22 @@ QQC2.ToolButton {
 
     // The name of the icon in the theme.
     required property string symbol
+    // Another name, for the themes that do not have the first one.
+    property string spareSymbol: ""
     property real symbolSize: Kirigami.Units.iconSizes.small
 
     display: QQC2.AbstractButton.IconOnly
     // Not displayed: for the screen reader and the bubble.
     Accessible.name: text
+    // The style only knows the space bar.
+    Keys.onReturnPressed: click()
+    Keys.onEnterPressed: click()
     QQC2.ToolTip.text: text
     QQC2.ToolTip.visible: hovered
     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
     background: Rectangle {
-        color: Qt.alpha(Kirigami.Theme.highlightColor, button.down ? 0.5 : button.hovered ? 0.2 : 0)
+        color: Qt.alpha(Kirigami.Theme.highlightColor, button.down || button.checked ? 0.5 : button.hovered ? 0.2 : 0)
         radius: Kirigami.Units.cornerRadius
         border.width: button.visualFocus ? 1 : 0
         border.color: Kirigami.Theme.highlightColor
@@ -37,6 +42,7 @@ QQC2.ToolButton {
             width: button.symbolSize
             height: button.symbolSize
             source: button.symbol
+            fallback: button.spareSymbol
             isMask: true
             color: Kirigami.Theme.textColor
         }

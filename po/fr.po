@@ -125,10 +125,6 @@ msgstr "Cause donnée par Qt : {cause}"
 msgid "Menu key: other tools."
 msgstr "Touche Menu : autres outils."
 
-#: src/arcana/ui/qml/EntryDelegate.qml
-msgid "Choose another tool"
-msgstr "Choisir un autre outil"
-
 #: src/arcana/ui/qml/Main.qml
 msgid "Results: {count}"
 msgstr "Résultats : {count}"
@@ -148,6 +144,14 @@ msgstr "Effacer la recherche"
 #: src/arcana/ui/qml/Main.qml
 msgid "Search results"
 msgstr "Résultats de la recherche"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "View as icons"
+msgstr "Vue en icônes"
+
+#: src/arcana/ui/qml/Main.qml
+msgid "View as a list"
+msgstr "Vue en liste"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "Install"

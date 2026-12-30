@@ -38,6 +38,12 @@ class FakeCenter(ControlCenter):
     def prefer(self, entry_id: str, command: str) -> str:
         return f"{entry_id} with {command or 'the default tool'}: refused"
 
+    def view(self) -> str:
+        return "list"
+
+    def choose_view(self, view: str) -> str:
+        return f"{view}: refused"
+
     def install(self, entry_id: str) -> Answer:
         self.waiting = True
         return Answer(True, f"installing {entry_id}")
@@ -147,3 +153,8 @@ def test_gives_the_entries_as_plain_values(bridge: Backend) -> None:
 def test_passes_the_choice_of_a_tool_and_what_went_wrong(bridge: Backend) -> None:
     assert bridge.prefer("disks", "gparted") == "disks with gparted: refused"
     assert bridge.prefer("disks", "") == "disks with the default tool: refused"
+
+
+def test_passes_the_view_and_what_went_wrong(bridge: Backend) -> None:
+    assert bridge.view() == "list"
+    assert bridge.choose_view("icons") == "icons: refused"

@@ -11,7 +11,7 @@ import pytest
 
 from arcana.core.catalog import Alternative, Catalog, Category, Entry, Installer
 from arcana.core.control_center import Answer, Choice, ControlCenter, Ending, Item
-from arcana.core.settings import preferred_tools
+from arcana.core.settings import chosen_view, preferred_tools
 
 CATALOG = Catalog(
     (Category("system", "System", "computer"), Category("disks", "Disks", "drive-harddisk")),
@@ -332,6 +332,14 @@ def test_says_why_a_choice_was_not_kept(center: ControlCenter, settings: Path) -
     said = center.prefer("clock", "neutral-clock")
     assert said.startswith("Your choice could not be saved. Reason given by the system: ")
     assert said.endswith(("File exists", "Not a directory"))
+    assert center.choose_view("list") == said
+    assert center.view() == "icons"
+
+
+def test_keeps_the_view(center: ControlCenter, settings: Path) -> None:
+    assert center.view() == "icons"
+    assert center.choose_view("list") == ""
+    assert center.view() == chosen_view(settings) == "list"
 
 
 def test_reads_the_file_once_for_a_list(

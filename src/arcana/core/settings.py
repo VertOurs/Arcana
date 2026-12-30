@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """What the user chose, kept in a small JSON file of their own (ADR 0009, "Another tool").
 
-The file looks like this: ``{"tools": {"disks": "gparted"}}``, the id of an entry and the command of
-the tool that the user prefers for it. JSON, because Python writes it without any dependency.
+The file looks like this: ``{"tools": {"disks": "gparted"}, "view": "list"}``: the id of an entry and
+the command of the tool that the user prefers for it, then how the window shows the entries. JSON,
+because Python writes it without any dependency.
 """
 
 from __future__ import annotations
@@ -14,6 +15,9 @@ from pathlib import Path
 
 # The part of the file that holds the preferred tools.
 TOOLS = "tools"
+# The part that holds the view of the window, and its values. The first one is the default.
+VIEW = "view"
+VIEWS = ("icons", "list")
 
 
 def settings_file(environment: Mapping[str, str]) -> Path:
@@ -55,7 +59,21 @@ def prefer_tool(path: Path, entry_id: str, command: str | None) -> None:
         tools.pop(entry_id, None)
     else:
         tools[entry_id] = command
-    content[TOOLS] = tools
+    _write(path, content | {TOOLS: tools})
+
+
+def chosen_view(path: Path) -> str:
+    """The view that the user chose. The default one when the file does not name a known one."""
+    view = _read(path).get(VIEW)
+    return view if isinstance(view, str) and view in VIEWS else VIEWS[0]
+
+
+def choose_view(path: Path, view: str) -> None:
+    """Keep the view that the user chose. Raises OSError when the system refuses to write the file."""
+    _write(path, _read(path) | {VIEW: view})
+
+
+def _write(path: Path, content: Mapping[str, object]) -> None:
     text = json.dumps(content, ensure_ascii=False, indent=2) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)
     # Written next to the file, then put in its place at once: a reader never sees half a file.

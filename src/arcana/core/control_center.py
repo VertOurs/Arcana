@@ -15,7 +15,7 @@ from arcana.core.launcher import Launcher
 from arcana.core.privileges import can_show_root_window
 from arcana.core.search import search
 from arcana.core.selection import choose, installation, is_shown, offered, suggest
-from arcana.core.settings import prefer_tool, preferred_tools
+from arcana.core.settings import choose_view, chosen_view, prefer_tool, preferred_tools
 
 # Exit statuses of pkexec, passed on by the tools that use it. Both can mean that the user closed
 # the password window: 126 by its manual page, 127 with the password window of Plasma (ADR 0009).
@@ -136,11 +136,26 @@ class ControlCenter:
         try:
             prefer_tool(self._settings, entry_id, command or None)
         except OSError as error:
-            message = self._translations.gettext(
-                "Your choice could not be saved. Reason given by the system: {reason}"
-            )
-            return message.format(reason=error.strerror)
+            return self._not_saved(error)
         return ""
+
+    def view(self) -> str:
+        """How the window shows the entries: a value of VIEWS (settings.py)."""
+        return chosen_view(self._settings)
+
+    def choose_view(self, view: str) -> str:
+        """Keep the view that the user chose. Returns the same as prefer()."""
+        try:
+            choose_view(self._settings, view)
+        except OSError as error:
+            return self._not_saved(error)
+        return ""
+
+    def _not_saved(self, error: OSError) -> str:
+        message = self._translations.gettext(
+            "Your choice could not be saved. Reason given by the system: {reason}"
+        )
+        return message.format(reason=error.strerror)
 
     def _entry(self, entry_id: str) -> Entry:
         return next(entry for entry in self._shown if entry.id == entry_id)
