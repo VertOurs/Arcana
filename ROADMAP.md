@@ -7,7 +7,7 @@
 - Version 0.9.0, the new window (branch `feature/new-window`), passed a full run of the acceptance test on 2026-12-30: thirteen scenarios of thirteen. Its pull request waits for the merge.
 - After 0.10.0, only fixes.
 - Next action (VertOurs): merge the pull request of 0.9.0, then play the acceptance test on this branch, a full run (`bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.0-tools`), and answer "Decisions waiting for VertOurs" (`docs/internal/STATE.md`).
-- Blockers: none. Since 2026-12-30, 18:42 (Paris), the CI of GitHub gives no machine: `scripts/checks/mageia.sh` with Docker replaces it.
+- Blockers: none.
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.

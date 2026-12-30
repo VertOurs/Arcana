@@ -63,6 +63,6 @@ The agent writes here what it cannot change itself. VertOurs decides.
 ## 7. More time for the job `mageia` (2026-12-30)
 
 - File: `.github/workflows/ci.yml` (protected).
-- Problem: the job stops after 30 minutes (`timeout-minutes: 30`). It took 18.5 minutes for 0.8.1. The window of 0.9.0 is tested in two views: 26 minutes of tests in the session of Claude, about 23 expected in the CI, to which the packages and the RPM add four to five. The tests of 0.10.0 will add more, and a slow day of the runners would be red for nothing.
+- Problem: the job stops after 30 minutes (`timeout-minutes: 30`). It took 18.5 minutes for 0.8.1 and 24 for 0.9.0, whose window is tested in two views. The first tests of 0.10.0 would have taken 30: played in fewer windows, they take about 27 (the pull request of 0.10.0 has the exact time). A slow day of the runners would be red for nothing.
 - Proposal: `timeout-minutes: 45` for that job. It changes nothing in what is tested.
 - Decision (VertOurs): waiting.

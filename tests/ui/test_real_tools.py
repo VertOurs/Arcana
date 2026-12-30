@@ -56,11 +56,10 @@ def open_tool(desktop: Desktop, arcana: Arcana, words: str, entry: str, window: 
     desktop.wait_until(f"the window of {entry}", lambda: desktop.active() == window)
 
 
-@pytest.mark.parametrize(("entry", "title"), PAGES.items())
-def test_opens_the_right_page_of_system_settings(
-    desktop: Desktop, arcana: Arcana, entry: str, title: str
-) -> None:
-    opens_and_takes_over_when_it_closes(desktop, arcana, entry, "kdesystemsettings", title)
+def test_opens_the_right_page_of_system_settings(desktop: Desktop, arcana: Arcana) -> None:
+    """All of them from the same window of Arcana, as a user does: it is as before after each one."""
+    for entry, title in PAGES.items():
+        opens_and_takes_over_when_it_closes(desktop, arcana, entry, "kdesystemsettings", title)
 
 
 def test_opens_a_neutral_tool(desktop: Desktop, arcana: Arcana) -> None:

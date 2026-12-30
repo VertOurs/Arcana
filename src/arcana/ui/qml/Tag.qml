@@ -8,6 +8,8 @@ import org.kde.kirigami as Kirigami
 // A few small words with a background of their own: readable on every theme, and on a chosen line too. As
 // wide as its text, and never wider than its place in a layout: then the text wraps.
 QQC2.Label {
+    id: tag
+
     property color tint: Kirigami.Theme.neutralBackgroundColor
 
     Layout.fillWidth: true
@@ -20,7 +22,7 @@ QQC2.Label {
     rightPadding: Kirigami.Units.smallSpacing
 
     background: Rectangle {
-        color: parent.tint
+        color: tag.tint
         radius: Kirigami.Units.cornerRadius
     }
 }

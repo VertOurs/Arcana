@@ -208,7 +208,11 @@ def test_tools(play: Play, desktop: Desktop, tmp_path: Path) -> None:
     (page,) = desktop.root.rglob("kcm_proxy.so")
     page.unlink()
     # Neither the tool of Plasma to free up space nor the neutral one: BleachBit, the real one.
-    tmp_path.joinpath("fakes", "bin", "filelight").unlink()
+    commands = tmp_path / "fakes" / "bin"
+    commands.joinpath("filelight").unlink()
+    # The catalog is wrong about a tool: it has no padlock, and behaves as another one, which asks for a
+    # password.
+    commands.joinpath("ksystemlog").write_text(commands.joinpath("drakhardware").read_text())
     said = play("tools", "drakboot drakfirewall")
     lines = [line.split(" | ") for line in of(said, "TOOL")]
     assert len(lines) == len(CATALOG.entries)
@@ -222,8 +226,8 @@ def test_tools(play: Play, desktop: Desktop, tmp_path: Path) -> None:
     assert results["Network connections"] == ("draknetcenter", "Draknetcenter", "0", "-", "OK")
     assert [line for line in of(said, "INFO") if "NetworkManager : inactive" in line]
     # The password was typed for each tool that asked for it.
-    assert of(said, "PASSWORD") == ["type", "type"]
-    assert of(said, "WINDOWS") == ["2-2"]
+    assert of(said, "PASSWORD") == ["type", "type", "type"]
+    assert of(said, "WINDOWS") == ["3-3"]
     # A tool that stops with an error: its status, and the message of Arcana.
     name, window, status, message, verdict = results["Computer startup"]
     assert (name, window, status, verdict) == ("drakboot", "-", "3", "KO")
@@ -237,23 +241,16 @@ def test_tools(play: Play, desktop: Desktop, tmp_path: Path) -> None:
     assert passwords["Hardware"] == "cadenas, demandé"
     assert passwords["Computer startup"] == "cadenas, pas demandé"
     assert passwords["Date and time"] == "pas demandé"
-    (result,) = of(said, "RESULT")
-    assert result.startswith("2 échec(s) sur ")
-    assert "drakboot" in result
-    assert "Arcana a affiché un message" in result
-
-
-def test_a_password_without_a_padlock(play: Play, tmp_path: Path) -> None:
-    """The catalog is wrong about a tool: the report says it."""
-    # A tool without a padlock behaves as another one, which asks for a password.
-    commands = tmp_path / "fakes" / "bin"
-    commands.joinpath("ksystemlog").write_text(commands.joinpath("drakhardware").read_text())
-    said = play("tools")
-    (logs,) = [line.split(" | ") for line in of(said, "TOOL") if line.startswith("System logs")]
+    # Asked for without a padlock: the report says that the catalog is wrong.
+    (logs,) = [line for line in lines if line[0] == "System logs"]
     assert (logs[5], logs[8]) == (
         "demandé",
         "KO : mot de passe demandé sans cadenas, autre fenêtre que prévu",
     )
+    (result,) = of(said, "RESULT")
+    assert result.startswith("3 échec(s) sur ")
+    assert "drakboot" in result
+    assert "Arcana a affiché un message" in result
 
 
 def test_cancelled_password(play: Play) -> None:

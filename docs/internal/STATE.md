@@ -12,7 +12,7 @@ The branch `milestone/0.10.0-tools`, version 0.10.0, starts from it, before the 
 
 The freeze ("only fixes") began with 0.8.0. VertOurs opened it on 2026-12-29 for these two versions. It begins again after 0.10.0. Next: the acceptance test from a new Mageia and the screenshots, then `ROADMAP.md`, "From the release candidate to 1.0.0".
 
-The CI of GitHub gives no machine since 2026-12-30, 18:42 (Paris): the jobs wait in the queue without playing a step. It is not a defect of the branches. Meanwhile, the proof is `scripts/checks/mageia.sh` with Docker on the last commit pushed.
+The CI of GitHub gave no machine on 2026-12-30 from 18:42 to 23:35 (Paris). It works again. If that comes back, the proof is `scripts/checks/mageia.sh` with Docker on the last commit pushed.
 
 On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`. The history was written again as one commit for each merged pull request of `ccm`: the numbers of pull requests before that date are the ones of `ccm`, kept private.
 
