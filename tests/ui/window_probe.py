@@ -13,7 +13,7 @@ A step is one of:
 * "wait-end", which waits until every tool has ended, 10 seconds at most;
 * "look", which does nothing: only the state is printed;
 * "smallest", which gives the window its smallest size, and lets the lists make all their lines;
-* "measure", which also gives the colours really drawn for each text (not with a real screen);
+* "measure", which also gives the colours really drawn for each text that is inside the window;
 * "stdin", always the last one: the next steps come from the standard input, one line for each. The
   caller waits for the state before it sends the next step. The window closes at the end of the input.
 
@@ -102,11 +102,15 @@ def role(item: QObject) -> str:
 
 
 def drawn(label: QQuickItem, picture: QImage) -> list[str]:
-    """The colour of a text and the one behind it, both as the user sees them."""
+    """The colour of a text and the one behind it, both as the user sees them.
+
+    Nothing for a text that is not whole in the window: further down in its list.
+    """
     scale = picture.devicePixelRatio()
     place = label.mapRectToScene(QRectF(0, 0, label.width(), label.height()))
     area = QRectF(place.topLeft() * scale, place.size() * scale).toRect()
-    assert picture.rect().contains(area), f"outside the window: {label.property('text')}"
+    if not picture.rect().contains(area):
+        return []
     # A text covers less than half of its rectangle: the colour behind it is the most common one.
     pixels = picture.copy(area).convertToFormat(QImage.Format.Format_RGB32)
     behind = QColor(Counter(memoryview(pixels.constBits()).cast("I")).most_common(1)[0][0])
@@ -155,10 +159,15 @@ def background(line: QQuickItem) -> tuple[bool, bool]:
 
 
 def drawn_icon(button: QQuickItem, picture: QImage) -> list[str]:
-    """The colour of an icon, or of the one of a button, and the one behind it, as the user sees them."""
+    """The colour of an icon, or of the one of a button, and the one behind it, as the user sees them.
+
+    Nothing for an icon that is not whole in the window.
+    """
     scale = picture.devicePixelRatio()
     place = button.mapRectToScene(QRectF(0, 0, button.width(), button.height()))
     area = QRectF(place.topLeft() * scale, place.size() * scale).toRect()
+    if not picture.rect().contains(area):
+        return []
     pixels = picture.copy(area).convertToFormat(QImage.Format.Format_RGB32)
     # An icon can fill most of its rectangle: the colour behind it is the one next to it.
     behind = QColor(picture.pixel(area.left() - 1, area.center().y()))

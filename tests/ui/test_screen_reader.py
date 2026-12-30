@@ -19,11 +19,11 @@ import pytest
 from arcana.ui.application import APPLICATION_ID
 
 if TYPE_CHECKING:
-    from scripts.acceptance.screen_reader import ScreenReader, turn
+    from scripts.acceptance.screen_reader import ScreenReader, turn_on
     from tests.ui.conftest import Arcana, Desktop
 else:
     # pytest.ini has the folder "scripts" in its path.
-    from acceptance.screen_reader import ScreenReader, turn
+    from acceptance.screen_reader import ScreenReader, turn_on
 
 # Another program, whose window can be in front of the one of Arcana.
 OTHER = "org.example.other"
@@ -47,7 +47,7 @@ class Orca(ScreenReader):
         self.desktop = desktop
         # How many sentences the test has already dealt with.
         self.known = 0
-        turn(True, desktop.environment)
+        turn_on(desktop.environment)
         super().__init__(desktop.environment, desktop.folder / "orca.log")
 
     def hears(self, *sentences: str) -> list[str]:

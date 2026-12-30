@@ -461,7 +461,8 @@ def test_the_scenario_of_the_acceptance_test(
         "ARCANA_VM_COMMAND": str(session.commands / "arcana"),
         "ARCANA_VM_LOCALES": str(locale_dir),
         "ARCANA_VM_PATIENCE": "30",
-        "ARCANA_VM_SETTLE": "1",
+        # Long enough for the real settings of GNOME to show their window on a slow machine.
+        "ARCANA_VM_SETTLE": "3",
     }
     session.environment |= variables
     name = kind.__name__.lower()
@@ -483,6 +484,21 @@ def test_the_scenario_of_the_acceptance_test(
         draft = session.folder / "answer"
         draft.write_text("ok", encoding="utf-8")
         draft.rename(session.folder / "answers" / str(requests))
-    # Every check passed: the tool ran and closed, the mode changed, Arcana closed by itself.
-    assert said[-1].startswith("RESULT: PASS (7 "), said
-    assert pictures == ["open", *(category.id for category in CATALOG.categories), "date-time", "dark"]
+    # Every check passed: the tool ran and closed, the mode changed, Arcana closed by itself. Then, for
+    # each of the three accounts, the two modes and the two measures.
+    assert said[-1].startswith("RESULT: PASS (19 "), said
+    # What a person must look at is told apart.
+    assert said[-1].endswith("et 1 à juger à l'œil, non comptée(s))")
+    measured = [line.partition("mesuré, ")[2].partition(" : ")[0] for line in said if "mesuré, " in line]
+    accounts = ("compte sans Plasma", "compte où Plasma a laissé ")
+    assert measured == [
+        *(f"{accounts[0]}, {mode}" for mode in ("clair", "sombre")),
+        *(f"{accounts[1]}BreezeLight, {mode}" for mode in ("sombre", "clair")),
+        *(f"{accounts[1]}BreezeDark, {mode}" for mode in ("clair", "sombre")),
+    ]
+    assert pictures == [
+        *("open", *(category.id for category in CATALOG.categories), "date-time", "dark"),
+        *("measured-new", "measured-BreezeLight", "measured-BreezeDark"),
+    ]
+    # The settings of the account are as before.
+    assert not (session.folder / "home" / ".config" / "kdeglobals").exists()

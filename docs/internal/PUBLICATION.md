@@ -80,13 +80,14 @@ To remove it: `dnf remove arcana`, as root. Your choices stay in `~/.config/arca
 
 | Desktop | How |
 |---|---|
-| Plasma | In a Mageia 10 virtual machine: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed (cause not known yet) |
-| GNOME, Xfce | <after the acceptance test: in a virtual machine, or in containers only> |
+| Plasma | In a Mageia 10 virtual machine: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed: the test had just used a screen reader (below) |
+| GNOME, Xfce | <after the next acceptance test. Today: seen in the same virtual machine with 0.8.0, good except the dark mode; corrected in 0.8.1, not run on a VM yet> |
 | MATE, LXQt, Cinnamon | In containers only: Arcana opened once on each, their tools one by one |
 
 ## Known limits
 
 - The firewall of Mageia 10 does not open, from Arcana or from anywhere else, for an ordinary user: a defect of Mageia, already reported to Mageia.
+- With a screen reader, SystemdGenie, the tool of "System services", crashes when its window is closed, and Arcana says so: a defect of Qt or of SystemdGenie.
 - In the Wayland sessions of Xfce and LXQt, the tools of Mageia that run as root cannot open a window. Arcana says so, and to use an X11 session.
 - Emporium is not published yet. Until it is, the two entries of the software open rpmdrake and its media manager, and the button "Install" opens dnfdragora.
 - English and French only.

@@ -6,7 +6,8 @@ Usage: other_desktops.py run SCENARIO FOLDER ACK_FOLDER
 
 Started like scenarios.py, once vm-acceptance-guest.sh has opened the session. KWin is not there to list
 the windows: the keys and the pictures of the host do the work, and the checks look at the programs that
-run. What the windows show is for a person, on the pictures.
+run. Then the same window opens again with something that reads it from the inside (window_probe.py), to
+measure its colours: in an account that never opened Plasma, and in one that did.
 """
 
 from __future__ import annotations
@@ -15,8 +16,9 @@ import os
 import subprocess
 import sys
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -29,9 +31,11 @@ from arcana.core.settings import preferred_tools, settings_file
 
 if TYPE_CHECKING:
     from scripts.acceptance import scenarios
+    from scripts.acceptance.measure import is_dark, measure_window
 else:
     # Next to this file, wherever it is started from.
     import scenarios
+    from measure import is_dark, measure_window
 
 # Another command in the tests.
 COMMAND = os.environ.get("ARCANA_VM_COMMAND", scenarios.COMMAND)
@@ -39,26 +43,30 @@ ENTRY = "date-time"
 # The letters that are at the same place on a French keyboard and on a US one: the keyboard of the new
 # session may not be the one of Plasma.
 NEUTRAL = frozenset("bcdefghijklnoprstuvxy")
+# The colour schemes of KDE. Plasma copies one of them in the settings of the account.
+SCHEMES = Path("/usr/share/color-schemes")
+# The accounts to measure: the scheme that Plasma left there, if any, and the first mode of the desktop.
+# The mode changes while Arcana is open, so each account is seen in both.
+ACCOUNTS = (("", False), ("BreezeLight", True), ("BreezeDark", False))
 
 
 @dataclass(frozen=True)
 class Session:
-    """What tells a session, and what makes it dark."""
+    """What tells a session, and what makes it light or dark."""
 
     # Its name in XDG_CURRENT_DESKTOP, and the variable that names its screen.
     desktop: str
     screen: str
+    light: tuple[str, ...]
     dark: tuple[str, ...]
 
 
+MODE = ("gsettings", "set", "org.gnome.desktop.interface", "color-scheme")
 THEME = ("xfconf-query", "--channel", "xsettings", "--property", "/Net/ThemeName", "--create")
+STYLE = (*THEME, "--type", "string", "--set")
 SESSIONS = {
-    "gnome": Session(
-        "GNOME",
-        "WAYLAND_DISPLAY",
-        ("gsettings", "set", "org.gnome.desktop.interface", "color-scheme", "prefer-dark"),
-    ),
-    "xfce": Session("XFCE", "DISPLAY", (*THEME, "--type", "string", "--set", "Adwaita-dark")),
+    "gnome": Session("GNOME", "WAYLAND_DISPLAY", (*MODE, "default"), (*MODE, "prefer-dark")),
+    "xfce": Session("XFCE", "DISPLAY", (*STYLE, "Adwaita"), (*STYLE, "Adwaita-dark")),
 }
 
 
@@ -106,11 +114,34 @@ def commands_under(pid: int) -> list[str]:
     return found
 
 
+def account(folder: Path, variables: Mapping[str, str], scheme: str) -> dict[str, str]:
+    """The variables of the session, for the same account with the colours that Plasma leaves there.
+
+    The settings of the account do not change: the copy leads to them, except for the file of the
+    colours. Without a scheme, the account never opened Plasma: no such file.
+    """
+    settings = Path(variables.get("XDG_CONFIG_HOME") or Path(variables["HOME"], ".config"))
+    copy = folder / f"settings-{scheme or 'new'}"
+    copy.mkdir()
+    for item in settings.iterdir() if settings.is_dir() else ():
+        if item.name != "kdeglobals":
+            (copy / item.name).symlink_to(item)
+    if scheme:
+        file = SCHEMES / f"{scheme}.colors"
+        if not file.is_file():
+            raise scenarios.ScenarioError(f"{file} n'existe pas : le paquet breeze-common est absent")
+        text = file.read_text(encoding="utf-8")
+        colors = text[text.index("[Colors:") :].partition("[General]")[0]
+        (copy / "kdeglobals").write_text(f"[General]\nColorScheme={scheme}\n\n{colors}", encoding="utf-8")
+    return dict(variables) | {"XDG_CONFIG_HOME": str(copy)}
+
+
 class OtherDesktop:
     def __init__(self, name: str, folder: Path, answers: Path) -> None:
         self.session = SESSIONS[name]
         self.report = scenarios.Report()
         self.host = scenarios.Host(answers)
+        self.folder = folder
         self.log = folder / "arcana.log"
 
     def play(self) -> None:
@@ -133,6 +164,8 @@ class OtherDesktop:
                 )
             time.sleep(scenarios.SETTLE * 2)
             self.use(arcana, variables)
+            for scheme, dark in ACCOUNTS:
+                self.measure(variables, scheme, dark)
         except scenarios.ScenarioError as reason:
             self.report.check(False, str(reason))
         finally:
@@ -140,10 +173,9 @@ class OtherDesktop:
                 arcana.kill()
                 arcana.wait()
         self.note_messages()
-        scenarios.say(
-            "JUDGE",
-            "Arcana est au premier plan, lisible en clair puis en sombre ; chaque catégorie est choisie à "
-            "son tour ; la fenêtre de l'outil pour la date est là ; sur Xfce, la barre de titre a une icône",
+        self.report.judge(
+            "Arcana est au premier plan ; la fenêtre de l'outil pour la date est là ; les icônes se voient ; "
+            "sur Xfce, la barre de titre a une icône"
         )
         # Nothing here asks for a password.
         scenarios.say("WINDOWS", "0-0")
@@ -184,14 +216,46 @@ class OtherDesktop:
 
         if not self.report.check(arcana.poll() is None, "Arcana s'est fermé avec l'outil"):
             return
-        said = subprocess.run(self.session.dark, env=variables, capture_output=True, text=True, check=False)
-        self.report.check(said.returncode == 0, f"le mode sombre a été refusé : {said.stderr.strip()[:300]}")
+        self.set_mode(variables, dark=True)
         time.sleep(scenarios.SETTLE)
         self.host.shot("dark")
         self.host.keys("AltF4")
         ended = scenarios.wait_until(lambda: arcana.poll() is not None, 15) is not None
         self.report.check(ended, "Alt+F4 ne ferme pas Arcana")
         self.report.check(not arcana.returncode, f"Arcana s'est fermé avec le code {arcana.returncode}")
+
+    def set_mode(self, variables: Mapping[str, str], dark: bool) -> None:
+        """Ask the desktop for its light or its dark mode."""
+        command = self.session.dark if dark else self.session.light
+        said = subprocess.run(command, env=variables, capture_output=True, text=True, check=False)
+        name = "sombre" if dark else "clair"
+        self.report.check(said.returncode == 0, f"le mode {name} a été refusé : {said.stderr.strip()[:300]}")
+
+    def measure(self, variables: Mapping[str, str], scheme: str, dark: bool) -> None:
+        """The background and the texts of each category, in one mode, then after a change to the other."""
+        name = f"compte où Plasma a laissé {scheme}" if scheme else "compte sans Plasma"
+        self.set_mode(variables, dark)
+        time.sleep(scenarios.SETTLE)
+        language = (variables.get("LANGUAGE") or variables.get("LANG") or "en").split(":")[0]
+        probe = scenarios.Probe(self.folder, language, account(self.folder, variables, scheme))
+        try:
+            for mode in (dark, not dark):
+                if mode is not dark:
+                    self.set_mode(variables, mode)
+                    # When it never comes, the measure says so.
+                    scenarios.wait_until(partial(self.has_mode, probe, mode), 30)
+                measure = measure_window(probe.press, mode)
+                when = f"{name}, {'sombre' if mode else 'clair'}"
+                scenarios.say("INFO", f"mesuré, {when} : {measure}")
+                problems = " ; ".join(measure.problems)[: scenarios.LONGEST]
+                self.report.check(not problems, f"{when} : {problems}")
+            self.host.shot(f"measured-{scheme or 'new'}")
+        finally:
+            probe.quit()
+
+    @staticmethod
+    def has_mode(probe: scenarios.Probe, dark: bool) -> bool:
+        return is_dark(probe.press("measure")) is dark
 
     @staticmethod
     def word_for(center: ControlCenter, words: str) -> str:

@@ -246,11 +246,14 @@ def test_a_scenario_that_fails(computer: Computer) -> None:
 
 
 def test_the_order_of_a_full_run() -> None:
-    """Emporium is removed once nothing needs it any more, and Plasma ends last."""
+    """Emporium is removed once nothing needs it any more, and Plasma ends last.
+
+    The screen reader changes how the programs of the session start: after every other one of Plasma.
+    """
     listed = subprocess.run(
         [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
     ).stdout.split()
-    assert listed[-3:] == ["software", "gnome", "xfce"]
+    assert listed[-4:] == ["software", "screen-reader", "gnome", "xfce"]
     # The button "Install" opens Emporium: before "software", which removes it.
     assert listed.index("install-button") < listed.index("software")
     # The password window is closed before polkit keeps a password.
@@ -515,7 +518,7 @@ def test_the_host_and_the_vm_know_the_same_scenarios() -> None:
     ).stdout.split()
     source = SCRIPT.with_name("scenarios.py").read_text(encoding="utf-8")
     other = SCRIPT.with_name("other_desktops.py").read_text(encoding="utf-8")
-    known = re.findall(r'^ +"([a-z-]+)": self\.\w+,$', source, re.MULTILINE)
+    known = re.findall(r'^ +"([a-z-]+)": (?:lambda: )?self\.\w+(?:\(.*\))?,$', source, re.MULTILINE)
     known += re.findall(r'^    "([a-z-]+)": Session\(', other, re.MULTILINE)
     assert sorted(known) == sorted(listed)
     # Those that end the session of Plasma are the last ones.

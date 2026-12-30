@@ -159,25 +159,30 @@ prepare_missing() {
 prepare_screen_reader() {
     dnf_tools install orca lib64louis20 || fail "dnf install orca failed (see install.log)"
     say "screen reader: $(rpm -q orca lib64louis20 | tr '\n' ' ')"
-    screen_reader_setting get-property > "$RUN/screen-reader-start" || fail "the setting of the screen reader could not be read"
+    { screen_reader_setting get-property ScreenReaderEnabled && screen_reader_setting get-property IsEnabled; } \
+        > "$RUN/screen-reader-start" || fail "the settings of the screen reader could not be read"
 }
 
-# screen_reader_setting get-property | set-property b VALUE: "a screen reader is on", for the session
+# screen_reader_setting get-property NAME | set-property NAME b VALUE: for the session,
+# ScreenReaderEnabled ("a screen reader is on") or IsEnabled ("the programs describe their windows")
 screen_reader_setting() {
     local verb=$1
     shift
-    busctl --user "$verb" org.a11y.Bus /org/a11y/bus org.a11y.Status ScreenReaderEnabled "$@"
+    busctl --user "$verb" org.a11y.Bus /org/a11y/bus org.a11y.Status "$@"
 }
 
 # As before the scenario, even when it was stopped before its end. Orca ends with its service.
+# IsEnabled comes last: ScreenReaderEnabled turns it on, and leaves it on (screen_reader.py).
 restore_screen_reader() {
-    local start
+    local start reader enabled
     [ -f "$RUN/screen-reader-start" ] || return 0
-    start=$(cat "$RUN/screen-reader-start")
-    [[ $start =~ ^b\ (true|false)$ ]] || fail "not a setting of the screen reader: $start"
-    screen_reader_setting set-property b "${BASH_REMATCH[1]}" || fail "the setting of the screen reader was not restored"
+    start=$(tr '\n' ' ' < "$RUN/screen-reader-start")
+    [[ $start =~ ^b\ (true|false)\ b\ (true|false)\ $ ]] || fail "not the settings of the screen reader: $start"
+    reader=${BASH_REMATCH[1]} enabled=${BASH_REMATCH[2]}
+    { screen_reader_setting set-property ScreenReaderEnabled b "$reader" \
+        && screen_reader_setting set-property IsEnabled b "$enabled"; } || fail "the settings of the screen reader were not restored"
     rm "$RUN/screen-reader-start"
-    say "screen reader: the setting is ${BASH_REMATCH[1]} again"
+    say "screen reader: ScreenReaderEnabled is $reader and IsEnabled is $enabled again"
 }
 
 # --- Another desktop ----------------------------------------------------------------

@@ -56,8 +56,8 @@ dnf removes with it the packages that only Arcana needed. Your choices stay in `
 
 | Desktop | What was tried |
 |---|---|
-| Plasma | In a Mageia 10 virtual machine, version 0.8.0: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed (cause not known yet) |
-| GNOME, Xfce | In containers only, not run on a VM yet. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark. Once, in a whole session opened by the login screen: "Date and time" opened the tool of the desktop |
+| Plasma | In a Mageia 10 virtual machine, version 0.8.0: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed: the test had just used a screen reader (below) |
+| GNOME, Xfce | In the same virtual machine, version 0.8.0, in a session of each: the window, each category and "Date and time" were good, and the dark mode was not. It is corrected in 0.8.1: not run on a VM yet. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark, in an account that has opened Plasma too |
 | MATE, LXQt, Cinnamon | In containers only: Arcana was opened once on each, and their tools one by one, outside their own session |
 
 The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
@@ -65,6 +65,7 @@ The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
 ## Known limits
 
 - **The firewall of Mageia 10 does not open**, from Arcana or from anywhere else, for an ordinary user. It is a defect of Mageia, already reported to Mageia. Arcana does not work around it.
+- **With a screen reader, "System services" ends with an error.** Its tool, SystemdGenie, crashes each time its window is closed, whoever starts it, and Arcana says so. It is a defect of Qt or of SystemdGenie, seen in a container.
 - **Wayland sessions of Xfce and LXQt**: the tools of Mageia that run as root (the firewall, the startup, the hardware, the users and others) cannot open a window there. Arcana says so, and to use an X11 session. Seen in a container.
 - **Emporium is not published yet.** Until it is, "Install and remove software" and "Software sources" open rpmdrake and its media manager, and the button "Install" opens dnfdragora.
 - **English and French only.** On a system installed without French, rpm leaves the French texts out.
