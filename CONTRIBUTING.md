@@ -41,7 +41,7 @@ bash scripts/rpm-lifecycle.sh update remove
 
 The tools are listed in `src/arcana/data/catalog.toml`. No code to change:
 
-1. Check the command and the Mageia package that holds it in the official Mageia 10 repositories, never from memory. The command must be in `/usr/bin`.
+1. Check the command and the Mageia package that holds it in the official Mageia 10 repositories, never from memory. The command must be in `/usr/bin`: Arcana never opens a command of the home of the user.
 2. Edit the catalog. The fields are explained in [ADR 0009](docs/adr/0009-catalog-schema-and-launch.md). A mistake gives an error with the entry and the field.
 3. Write the check, with its date, in `docs/INVENTORY.md`.
 4. Update the translations, as below.

@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search: VertOurs, 2026-12-30)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search, folders of the commands: VertOurs, 2026-12-30)
 
 ## Context
 
@@ -32,7 +32,7 @@ icon = "drive-harddisk"
 
 [[entry.alternative]]
 tool = "GParted"                     # name shown in the menu and the messages, translated
-command = ["gparted"]                # argument list; the first item is found in the PATH
+command = ["gparted"]                # argument list; the first item is a name, found in the folders of the system
 needs = ["/usr/lib*/page.so"]        # optional: files or folders that must exist too
 package = "gparted"                  # optional: Mageia package to install to get the tool
 appstream = "gparted.desktop"        # optional: its name for Emporium, see "Missing tool"
@@ -63,7 +63,9 @@ So a plural finds nothing in a singular ("drivers" in "driver"): the keywords ha
 
 ### Installed or not
 
-A tool is installed when its command is in the `PATH` and when everything in its field `needs` exists. This is a look at the files and nothing more: nothing is started, no service is asked. `*` stands for any letters: `lib*` is `lib64` or `lib`, by the architecture.
+A tool is installed when the system has its command and when everything in its field `needs` exists. This is a look at the files and nothing more: nothing is started, no service is asked. `*` stands for any letters: `lib*` is `lib64` or `lib`, by the architecture.
+
+**Which folders** (VertOurs, 2026-12-30; `core/commands.py`). Arcana opens the tools of the system, not the ones of the home of the user. It looks in the folders of the `PATH`, in their order, without those that are in the home, by their name or behind a link, and without the empty and the relative ones, which mean the current folder. On Mageia 10 the `PATH` of a user ends with `~/.local/bin` and `~/bin`: a program put there with the name of a missing tool would have been opened in its place. `/usr/local/bin` stays accepted: only the administrator writes there. The tool starts by the full path that was found, by the same function that says "installed". The messages keep the short name.
 
 The command alone was not enough. In the virtual machine of VertOurs (2026-12-25), "Network connections" opened the first page of System Settings, because `systemsettings` was there without the module of the page. So:
 

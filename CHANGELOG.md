@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The search understands a sentence: "add a user", "no space left" or "internet marche pas" find their entry, and so do "l'heure" and "coeur". It looks for whole words or their beginning: "ram" no longer finds "programme". More everyday words are known, in both languages: "drivers", "sauvegarder", "journal", "mises à jour".
 - The button "Install" of a message takes the keyboard when the message comes from a key: Enter or Space presses it, Escape closes the message and goes back to the line. A screen reader says it.
 - "Install and remove software" says that it updates too. A search without any result says where the sound, the appearance and the accessibility are: in the settings of the desktop.
+- Arcana opens the tools of the system, never a command with the same name in the personal folder of the user (`~/bin`, `~/.local/bin`).
 - After a change between light and dark while Arcana is open, the new lines no longer have a fixed-width font.
 
 ## [0.8.0] - 2026-12-29
