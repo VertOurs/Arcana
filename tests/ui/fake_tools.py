@@ -170,7 +170,8 @@ def tool(name: str, arguments: list[str]) -> int:
         running.unlink()
         return 0
     show(window_class(name))
-    return 0
+    # The real one asks about the network first. Its window closed at that question is not a normal end.
+    return 255 if name == "drakrpm-update" else 0
 
 
 def main(name: str, arguments: list[str]) -> int:

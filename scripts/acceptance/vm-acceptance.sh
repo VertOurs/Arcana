@@ -505,7 +505,7 @@ stop_silent() {
 #   WINDOWS: <min>-<max>         the password windows that were expected
 #   JUDGE: <text>                a point a person judges on a picture
 #   INFO: <text>                 a fact for the report
-#   TOOL: <8 fields, " | " between them>
+#   TOOL: <9 fields, " | " between them>
 #                                one line of the table of the tools: entry, tool, expected
 #                                class, class seen, title, exit status, message of Arcana, verdict
 #   RESULT: <text>               the verdict of the scenario itself, read whatever its length
@@ -984,7 +984,7 @@ list() {
 # tools_table FILE: the lines TOOL of a scenario
 tools_table() {
     local line cell
-    echo '<table><tr><th>Entrée</th><th>Outil</th><th>Fenêtre attendue</th><th>Fenêtre vue</th><th>Titre</th><th>Code de sortie</th><th>Message dans Arcana</th><th>Verdict</th></tr>'
+    echo '<table><tr><th>Entrée</th><th>Outil</th><th>Fenêtre attendue</th><th>Fenêtre vue</th><th>Titre</th><th>Mot de passe</th><th>Code de sortie</th><th>Message dans Arcana</th><th>Verdict</th></tr>'
     while IFS= read -r line; do
         printf '<tr>'
         while IFS= read -r cell; do

@@ -212,8 +212,8 @@ def test_tools(play: Play, desktop: Desktop, tmp_path: Path) -> None:
     said = play("tools", "drakboot drakfirewall")
     lines = [line.split(" | ") for line in of(said, "TOOL")]
     assert len(lines) == len(CATALOG.entries)
-    assert all(len(line) == 8 for line in lines)
-    results = {line[0]: (line[1], line[3], line[5], line[6], line[7].partition(" :")[0]) for line in lines}
+    assert all(len(line) == 9 for line in lines)
+    results = {line[0]: (line[1], line[3], line[6], line[7], line[8].partition(" :")[0]) for line in lines}
     assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "-", "OK")
     assert results["Free up space"] == ("BleachBit", "org.bleachbit.BleachBit", "0", "-", "OK")
     # A window whose class is not known yet is shown, and is not an error.
@@ -230,12 +230,30 @@ def test_tools(play: Play, desktop: Desktop, tmp_path: Path) -> None:
     assert message.startswith("drakboot stopped with an error (status 3)")
     # The firewall without a window: the report names the defect of Mageia.
     (firewall,) = [line for line in lines if line[0] == "Firewall"]
-    assert firewall[7].startswith("KO : aucune fenêtre (bogue de Mageia, ")
-    assert "/usr/libexec/drakfirewall6 au lieu de /usr/libexec/drakfirewall," in firewall[7]
+    assert firewall[8].startswith("KO : aucune fenêtre (bogue de Mageia, ")
+    assert "/usr/libexec/drakfirewall6 au lieu de /usr/libexec/drakfirewall," in firewall[8]
+    # The padlock of the window, and the password that was really asked for: polkit may keep one.
+    passwords = {line[0]: line[5] for line in lines}
+    assert passwords["Hardware"] == "cadenas, demandé"
+    assert passwords["Computer startup"] == "cadenas, pas demandé"
+    assert passwords["Date and time"] == "pas demandé"
     (result,) = of(said, "RESULT")
     assert result.startswith("2 échec(s) sur ")
     assert "drakboot" in result
     assert "Arcana a affiché un message" in result
+
+
+def test_a_password_without_a_padlock(play: Play, tmp_path: Path) -> None:
+    """The catalog is wrong about a tool: the report says it."""
+    # A tool without a padlock behaves as another one, which asks for a password.
+    commands = tmp_path / "fakes" / "bin"
+    commands.joinpath("ksystemlog").write_text(commands.joinpath("drakhardware").read_text())
+    said = play("tools")
+    (logs,) = [line.split(" | ") for line in of(said, "TOOL") if line.startswith("System logs")]
+    assert (logs[5], logs[8]) == (
+        "demandé",
+        "KO : mot de passe demandé sans cadenas, autre fenêtre que prévu",
+    )
 
 
 def test_cancelled_password(play: Play) -> None:
@@ -344,10 +362,14 @@ def test_software(play: Play) -> None:
     said = play("software")
     assert passed(said), said
     assert of(said, "SHOT") == [
-        *("sources-emporium-closed", "emporium-other-page", "sources-emporium-open"),
-        *("install-software", "software-sources"),
+        *("updates-emporium", "sources-emporium-closed", "emporium-other-page", "sources-emporium-open"),
+        *("install-software", "updates", "software-sources"),
     ]
-    assert [line.split(" | ")[1] for line in of(said, "TOOL")] == ["rpmdrake", "drakrpm-editmedia"]
+    lines = [line.split(" | ") for line in of(said, "TOOL")]
+    assert [line[1] for line in lines] == ["rpmdrake", "Mageia Update", "drakrpm-editmedia"]
+    # Closed at its first question: the reminder of Arcana is right, and is not an error.
+    assert lines[1][6:8] == ["255", "Mageia Update was not opened."]
+    assert "KO" not in lines[1][8]
 
 
 def test_install_button(play: Play, tmp_path: Path) -> None:
@@ -360,12 +382,17 @@ def test_install_button(play: Play, tmp_path: Path) -> None:
     assert passed(said), said
     assert of(said, "SHOT") == [
         *("button-disks", "emporium-page"),
-        *("button-free-space", "dnfdragora-cancelled-question"),
+        *("button-free-space", "dnfdragora-cancelled-question", "dnfdragora-cancelled-end"),
         *("button-free-space", "dnfdragora-accepted-question", "dnfdragora-accepted-end"),
     ]
     assert of(said, "KEYS") == ["Escape", "Tab Tab Space"]
     assert of(said, "PASSWORD") == ["type"]
-    assert [line for line in of(said, "INFO") if "accepted" in line and "[0], filelight-25.12.1" in line]
+    facts = "\n".join(of(said, "INFO"))
+    # Cancelled, nothing opens. Accepted, Arcana opens the tool by itself.
+    assert "dnfdragora (cancelled) : dnfdragora fermé, code de sortie [0]," in facts
+    assert "Filelight s'est ouvert tout seul, " in facts
+    (end,) = [line for line in of(said, "INFO") if line.startswith("dnfdragora (accepted)")]
+    assert "code de sortie [0, 0], filelight-25.12.1" in end
 
 
 def test_install_button_when_the_question_stays_open(play: Play, tmp_path: Path) -> None:
@@ -381,8 +408,9 @@ def test_install_button_when_the_question_stays_open(play: Play, tmp_path: Path)
     assert of(said, "SHOT")[-2:] == ["dnfdragora-accepted-question", "dnfdragora-accepted-end"]
     assert of(said, "PASSWORD") == []
     (result,) = of(said, "RESULT")
-    assert result.startswith("4 échec(s) sur "), result
+    assert result.startswith("5 échec(s) sur "), result
     assert result.count("la question de dnfdragora reste ouverte") == 2
+    assert "Filelight ne s'est pas ouvert tout seul" in result
     assert "Filelight n'est pas installé" in result
     assert "l'entrée d'Arcana n'est pas à jour" in result
 

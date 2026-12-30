@@ -38,7 +38,15 @@ from arcana.core.catalog import Alternative, Entry, load_catalog
 from arcana.core.control_center import ControlCenter, Item
 from arcana.core.i18n import load_translations, locale_directory
 from arcana.core.search import simplify
-from arcana.core.selection import choose, current_desktops, is_installed, is_shown, offered, suggest
+from arcana.core.selection import (
+    choose,
+    current_desktops,
+    installation,
+    is_installed,
+    is_shown,
+    offered,
+    suggest,
+)
 from arcana.core.settings import preferred_tools, settings_file
 
 if TYPE_CHECKING:
@@ -72,6 +80,9 @@ OTHER_TOOL = "drakclock"
 SPOKEN_SEARCH = "date"
 # How much one line of the protocol may hold, with some room left.
 LONGEST = 1800
+
+# The icon of an entry whose tool asks for a password (Padlock.qml).
+PADLOCK = "changes-prevent-symbolic"
 
 DNFDRAGORA = "org.mageia.dnfdragora"
 # What dnfdragora asks before it installs: the title of the window, translated by dnfdragora itself.
@@ -587,10 +598,14 @@ class Scenarios:
         tool = self.tool(entry_id)
         if tool is None:
             self.report.check(False, f"{item.name} : aucun outil installé dans la VM")
-            say("TOOL", f"{item.name} | {item.notice} | - | - | - | - | - | KO : pas installé")
+            say("TOOL", f"{item.name} | {item.notice} | - | - | - | - | - | - | KO : pas installé")
             return
+        asked = self.passwords.opened()
         opened = self.open_tool(probe, entry_id)
+        asked = self.passwords.opened() - asked
         self.host.shot(entry_id)
+        shown = next(line for line in probe.look()["tools"] if line["texts"][0] == item.name)
+        padlock = any(names[0] == PADLOCK for names in shown["icons"])
 
         def ended() -> list[int]:
             return [status for _, status in probe.look()["ended"][opened.ended_before :]]
@@ -605,10 +620,20 @@ class Scenarios:
             problems.append(f"aucune fenêtre ({cause})" if cause else "aucune fenêtre")
         if not closed:
             problems.append("ne se ferme pas")
-        if message:
+        # A tool with a status of its own for "closed without doing anything": Arcana only reminds of it.
+        given_up = tool.cancel_status is not None and statuses == [tool.cancel_status]
+        reminder = self.translations.gettext("{tool} was not opened.").format(tool=self.name_of(tool))
+        if message and not (given_up and message == reminder):
             problems.append("Arcana a affiché un message")
-        elif any(statuses):
+        elif any(statuses) and not message:
             problems.append("code de sortie sans message")
+        if given_up:
+            # The reminder goes away by itself: it is not about the next tool.
+            wait_until(lambda: not self.said(probe))
+        # The contrary is not an error: polkit keeps a password for a few minutes.
+        if asked and not padlock:
+            problems.append("mot de passe demandé sans cadenas")
+        password = ("cadenas, " if padlock else "") + ("demandé" if asked else "pas demandé")
         expected = expected_classes(entry_id, tool.command[0])
         names = sorted({window.name for window in opened.windows})
         if not expected:
@@ -627,6 +652,7 @@ class Scenarios:
             " ou ".join(expected) or "pas encore connue",
             ", ".join(names),
             captions,
+            password,
             ", ".join(map(str, statuses)) or "encore ouvert",
             message,
             verdict,
@@ -1090,7 +1116,7 @@ class Scenarios:
         self.report.check(self.close_tool(known, lambda: True), "HardDrake ne se ferme plus ensuite")
 
     def software(self) -> None:
-        """The sources: Emporium closed, open on another page, then removed."""
+        """The updates and the sources: Emporium closed, open on another page, then removed."""
         if shutil.which("emporium") is None:
             self.report.check(
                 False,
@@ -1107,7 +1133,11 @@ class Scenarios:
             ):
                 return
         probe = self.open_probe()
-        for entry_id, command in (("install-software", "drakrpm"), ("software-sources", "drakrpm-editmedia")):
+        for entry_id, command in (
+            ("install-software", "drakrpm"),
+            ("updates", "drakrpm-update"),
+            ("software-sources", "drakrpm-editmedia"),
+        ):
             tool = self.tool(entry_id)
             self.report.check(
                 tool is not None and tool.command[0] == command,
@@ -1117,10 +1147,20 @@ class Scenarios:
 
     def with_emporium(self) -> None:
         probe = self.open_probe()
-        opened = self.open_tool(probe, "software-sources")
-        self.host.shot("sources-emporium-closed")
-        self.report.check(bool(opened.windows), "Emporium fermé : « Sources » n'a rien ouvert")
-        self.end_emporium(probe, opened)
+        for entry_id, picture in (
+            ("updates", "updates-emporium"),
+            ("software-sources", "sources-emporium-closed"),
+        ):
+            opened = self.open_tool(probe, entry_id)
+            # Emporium may look for the updates first.
+            time.sleep(PAGE if entry_id == "updates" else 0)
+            self.host.shot(picture)
+            names = {window.name for window in opened.windows}
+            self.report.check(
+                bool(names & set(expected_classes("install-software", "emporium"))),
+                f"Emporium fermé : « {self.entry(entry_id).name} » a ouvert {names or 'rien'}",
+            )
+            self.end_emporium(probe, opened)
 
         # Emporium starts on its first page, then is asked for the sources.
         opened = self.open_tool(probe, "install-software")
@@ -1136,7 +1176,8 @@ class Scenarios:
         self.report.check(handed_over is not None and not any(statuses), "le second Emporium a mal fini")
         self.end_emporium(probe, opened)
         self.report.judge(
-            "la page Sources s'affiche sur sources-emporium-closed et sur sources-emporium-open"
+            "la page des mises à jour s'affiche sur updates-emporium, et la page Sources sur "
+            "sources-emporium-closed et sur sources-emporium-open"
         )
         self.close_probe()
 
@@ -1147,7 +1188,8 @@ class Scenarios:
         self.report.check(not message, f"Emporium : message dans Arcana « {message} »")
 
     def install_button(self) -> None:
-        """A missing tool: its page in Emporium, then dnfdragora, cancelled and accepted."""
+        """A missing tool: its page in Emporium, then dnfdragora, cancelled and accepted. Once it is
+        installed, Arcana opens it by itself."""
         for entry_id in ("disks", "free-space"):
             tool = self.tool(entry_id)
             if tool:
@@ -1206,6 +1248,11 @@ class Scenarios:
         def over() -> bool:
             return len(probe.look()["ended"]) > ended
 
+        def arrived() -> list[Window]:
+            """The window of the tool, which Arcana opens by itself."""
+            self.passwords.answer("type")
+            return [window for window in self.desktop.new(known) if window.name != DNFDRAGORA]
+
         def is_there() -> bool:
             self.passwords.answer("type")
             return self.tool("free-space") == missing and self.has_package(missing.package)
@@ -1228,22 +1275,54 @@ class Scenarios:
                 wait_until(lambda: question() is None, 15) is not None,
                 "la question de dnfdragora reste ouverte",
             )
-        if accept:
+        if answered and accept:
             # Without an answer, nothing will be installed: no wait.
-            if answered:
-                wait_until(is_there, DOWNLOAD)
-                # The package is there, and dnfdragora still has to say it: closed now, it would cancel.
-                time.sleep(SETTLE * 3)
-            self.host.shot("dnfdragora-accepted-end")
-        self.report.check(
-            self.close_tool(known, over, "type" if accept else "cancel"), "dnfdragora ne se ferme pas"
+            wait_until(is_there, DOWNLOAD)
+            # The package is there, and dnfdragora still has to say it: closed now, it would cancel.
+            time.sleep(SETTLE * 3)
+            wait_until(arrived, PATIENCE)
+            time.sleep(SETTLE)
+        elif answered:
+            # Several looks of Arcana, while dnfdragora is still open.
+            time.sleep(SETTLE * 2)
+        self.host.shot(f"dnfdragora-{name}-end")
+        came = arrived()
+        if accept:
+            self.report.check(
+                bool(came), f"{missing.tool} ne s'est pas ouvert tout seul après son installation"
+            )
+            for window in came:
+                front = "devant" if window.active else "derrière une autre fenêtre"
+                say("INFO", f"{missing.tool} s'est ouvert tout seul, {front} : {window}")
+        else:
+            self.report.check(not came, f"annulé, mais une fenêtre s'est ouverte : {came}")
+        closed = self.close_tool(
+            known, lambda: over() and not probe.look()["watching"], "type" if accept else "cancel"
         )
-        message = wait_until(lambda: self.said(probe), 0.5)
-        self.report.check(not message, f"dnfdragora ({name}) : message dans Arcana « {message} »")
+        self.report.check(closed, "dnfdragora ne se ferme pas")
+        if not accept:
+            # Neither once it is closed.
+            time.sleep(SETTLE)
+            self.report.check(not arrived(), f"{missing.tool} s'est ouvert après l'annulation")
+        message = wait_until(lambda: self.said(probe), 0.5) or ""
+        expected = self.translations.gettext("{tool} is installed and opens. You can close {installer}.")
+        installer = installation(self.catalog.installers, missing)
+        expected = expected.format(
+            tool=self.name_of(missing), installer=self.name_of(installer) if installer else "-"
+        )
+        self.report.check(
+            message == (expected if came else ""), f"dnfdragora ({name}) : message dans Arcana « {message} »"
+        )
+        commands = [command for command, _ in probe.look()["ended"][ended:]]
         statuses = [status for _, status in probe.look()["ended"][ended:]]
         say(
             "INFO",
-            f"dnfdragora ({name}) : code de sortie {statuses or 'inconnu'}, {self.version(missing.package)}",
+            f"dnfdragora ({name}) : {' puis '.join(commands) or 'rien'} fermé, code de sortie "
+            f"{statuses or 'inconnu'}, {self.version(missing.package)}",
+        )
+        started = ["dnfdragora", *([missing.command[0]] if came else [])]
+        self.report.check(
+            sorted(commands) == sorted(started), f"Arcana a lancé {commands} au lieu de {started}"
         )
         self.report.check(
             is_there() is accept,
