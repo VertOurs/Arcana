@@ -9,24 +9,28 @@
 
 </div>
 
-![The window of Arcana, in English: a search field, six categories on the left with System selected, and seven entries on the right, from date and time to login screen, each with its icon and one sentence; four of them end with a small button to choose another tool](docs/screenshots/arcana.png)
+![The window of Arcana, in English: at the top, a search field, the title System, two buttons for the view and the general menu; on the left, six categories with System selected, and three playing cards above the name Arcana; on the right, seven cards, from date and time to login screen, each with its drawing on a dark disc in a ring of stars, its name and one sentence](docs/screenshots/arcana.png)
+
+![The same window in dark mode, with the same drawings](docs/screenshots/arcana-dark.png)
 
 | On GNOME, in dark mode | On Xfce |
 |---|---|
-| ![The same window on a dark GNOME: white text on a dark background, under the title bar of GNOME, with the category System selected](docs/screenshots/gnome.png) | ![The same window on Xfce, in light: under the title bar of Xfce with the icon of Arcana, with the icons of the elementary-xfce theme](docs/screenshots/xfce.png) |
+| ![The same window on a dark GNOME: the cards of the category System on a dark background, under the title bar of GNOME](docs/screenshots/gnome.png) | ![The same window on Xfce, in light: under the title bar of Xfce with the icon of Arcana, with the categories in the icons of the elementary-xfce theme](docs/screenshots/xfce.png) |
 
 Arcana gathers the system settings of Mageia 10 in one window: software, network, screen, keyboard and mouse, users, language, printers, disks, backups, logs and more. It does not replace the tools. It finds the ones that are installed and opens them: the tool of your desktop when there is one, a widely used tool elsewhere.
 
 > **Arcana is unofficial.** It is not made, supported or endorsed by the Mageia project. Please report its problems [here](https://github.com/VertOurs/Arcana/issues), not to Mageia.
 
-**Status: release candidate (0.8.1).** Everything planned for version 1 is there. What is left before 1.0.0: one more test in a virtual machine, and a review. Nothing is released yet: the package comes from the CI, as explained below.
+**Status: before version 1 (0.9.0).** Everything works, with a new window since 0.9.0. What is left before 1.0.0: a window to choose the tools (0.10.0), one more test in a virtual machine, and a review. Nothing is released yet: the package comes from the CI, as explained below.
 
 ## What it does
 
 - Twenty-eight entries in six categories, each with an everyday name and one sentence. An entry that your desktop has no tool for is not shown.
 - Search is the way in: the cursor is in the search field, and "wifi", "clean" or the old name "diskdrake" find the right entry.
 - A tool that is not installed stays visible, with the name of its Mageia package and a button "Install".
-- When two installed tools can open an entry, a small button lets you prefer the other one, and go back.
+- Two views, cards or a list. Arcana keeps the one you choose.
+- When two installed tools can open an entry, a right click on it, or the Menu key, lets you prefer the other one, and go back.
+- A general menu (F10): the keyboard shortcuts, a problem to report, About.
 - The whole window works with the keyboard and with a screen reader, in light and in dark.
 - English and French.
 
@@ -56,8 +60,8 @@ dnf removes with it the packages that only Arcana needed. Your choices stay in `
 
 | Desktop | What was tried |
 |---|---|
-| Plasma | In a Mageia 10 virtual machine, version 0.8.0: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed: the test had just used a screen reader (below) |
-| GNOME, Xfce | In the same virtual machine, version 0.8.0, in a session of each: the window, each category and "Date and time" were good, and the dark mode was not. It is corrected in 0.8.1: not run on a VM yet. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark, in an account that has opened Plasma too |
+| Plasma | In a Mageia 10 virtual machine, version 0.8.1: started from the menu in light and in dark, with the colours measured, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 27 of the 28 entries opened and closed. The last one is the firewall (a defect of Mageia, below). The new window of 0.9.0: in containers, not run on a VM yet |
+| GNOME, Xfce | In the same virtual machine, version 0.8.1, in a session of each: the window, each category, "Date and time", light and dark, in an account that has opened Plasma too. The new window of 0.9.0: not run on a VM yet. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark, in an account that has opened Plasma too |
 | MATE, LXQt, Cinnamon | In containers only: Arcana was opened once on each, and their tools one by one, outside their own session |
 
 The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).

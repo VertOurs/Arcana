@@ -1,6 +1,6 @@
 # Publication checklist (internal, remove before publication)
 
-For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner. Updated the same day, after the merge of the stack, with the sixth run of the acceptance test and the decisions of the owner on points 2 and 5; and on 2026-12-30 (version 0.8.1), the seventh run in point 4.
+For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner. Updated the same day, after the merge of the stack, with the sixth run of the acceptance test and the decisions of the owner on points 2 and 5; and on 2026-12-30: the seventh run in point 4 (version 0.8.1), then the eighth run, the drawings and the new steps (version 0.9.0).
 
 One fact first: **the repository is already public** (GitHub answers `visibility: public`, 2026-12-29). So the internal files below can be read by anyone today, and "publication" means the release 1.0.0, not the visibility.
 
@@ -10,7 +10,7 @@ One fact first: **the repository is already public** (GitHub answers `visibility
 - [ ] **History.** In every version of every file, and in every commit message: no address other than noreply ones and examples of tests (`jane@example.org`), no home folder other than `/home/tester` (containers) and `/home/vertours` (the fake VM of the tests).
 - [ ] **Commit messages.** The commits of the branches end with a link to the Claude session that wrote them and the name of the assistant (`Claude-Session:`, `Co-Authored-By:`); 34 such lines are in the messages of `main`. The link opens for nobody else. To keep or not in the squashed commits of the next merges: the owner writes the message of each merge.
 - [ ] **Files.** No name of a person, no address, no name of a real computer. "VertOurs" and the user `vertours` of the VM are the pseudonym. The only other project of the owner that the public files name is Emporium; `CLAUDE.md` and `.claude/hooks/` also name the private repository of the state (point 2).
-- [ ] **Pictures.** `docs/screenshots/`: four pictures, taken in containers with fake commands. No account, no computer name, no wallpaper, no logo of Mageia. No text in their metadata (only the size, the density and, for `xfce.png`, the date).
+- [ ] **Pictures.** `docs/screenshots/`: four pictures, taken again for 0.9.0, in containers with fake commands. No account, no computer name, no wallpaper, no logo of Mageia. No text in their metadata.
 - [ ] **The reports of the acceptance test** are not in the repository. Before sharing one: its first lines ask to check that no picture shows an account.
 
 ## 2. Internal files: keep or remove
@@ -42,13 +42,14 @@ Public files that point to an internal one, to change in the same pull request i
 - [ ] **SPDX headers.** `scripts/checks/check_spdx.py` passes: every source file has one. Markdown files, pictures and data files have none, by the rule of that script. Three kinds of headers exist: `GPL-2.0-or-later` everywhere, `CC0-1.0` for the AppStream file, `GPL-2.0-or-later AND BSD-3-Clause` for the two shell scripts of the acceptance test.
 - [ ] **Licence texts.** `LICENSE` is the GPL, version 2. `LICENSES/BSD-3-Clause.txt` is there for the two scripts that come from Emporium, by the same author. The text of CC0-1.0 is not in the repository: one file uses it, and names it. To add as `LICENSES/CC0-1.0.txt` if the owner wants every licence in the tree (the REUSE convention): a decision of the owner, nothing asks for it today.
 - [ ] **Code from outside.** One reuse, declared in its pull request and in the headers of the files: `scripts/acceptance/vm-acceptance.sh` and `vm-acceptance-guest.sh`, from Emporium, commit cb6c3e1, BSD-3-Clause. Nothing else: no translation was taken from drakconf (`docs/SPEC.md`).
+- [ ] **Drawings.** `src/arcana/ui/images/` and `packaging/io.github.vertours.Arcana.svg`: made for Arcana, GPL-2.0-or-later, with their SPDX header (`scripts/checks/check_spdx.py`). Nothing comes from another project.
 - [ ] **Dependencies.** `docs/DEPENDENCIES.md`, "Licences": read in the sources on 2026-12-24, all compatible. PySide6 and Qt are LGPL-3.0 or GPL-2.0: Arcana uses them, it does not copy them. dnfdragora (GPL-3.0-or-later) and breeze-common are separate packages that the RPM only recommends.
-- [ ] **Pictures.** They show icons and fonts of Mageia 10 packages, as any picture of a desktop does: Breeze (RPM tag: LGPLv3), Adwaita (GPLv2+), elementary-xfce (GPLv2 and LGPLv2+), the fonts Noto Sans and Adwaita Sans (OFL). These are the tags of the packages, read on 2026-12-29, not the sources: to verify if the owner wants more than that. No file of these themes is in the repository.
+- [ ] **Screenshots.** They show icons and fonts of Mageia 10 packages, as any picture of a desktop does: Breeze (RPM tag: LGPLv3), Adwaita (GPLv2+), elementary-xfce (GPLv2 and LGPLv2+), the fonts Noto Sans and Adwaita Sans (OFL). These are the tags of the packages, read on 2026-12-29, not the sources: to verify if the owner wants more than that. No file of these themes is in the repository.
 - [ ] **GitHub** shows "GPL-2.0" for the repository: it reads the text of `LICENSE`, which cannot say "or later". The README, the spec file and the SPDX headers say GPL-2.0-or-later.
 
 ## 4. The text of the release 1.0.0
 
-For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. Its line of Plasma is the one of the sixth run (2026-12-29, version 0.8.0), the same as in `README.md`: to write again once "System services" is understood. The line of GNOME and Xfce waits for their run in the virtual machine. The name of the file follows the version.
+For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. Its lines of Plasma, GNOME and Xfce are the ones of the eighth run (2026-12-30, version 0.8.1), the same as in `README.md`: to write again after the run of the last version. The name of the file follows the version.
 
 ```markdown
 Arcana is an unofficial control center for Mageia 10: one native window that finds and opens the settings of the system. It is not made, supported or endorsed by the Mageia project: please report its problems here, not to Mageia.
@@ -59,6 +60,7 @@ Arcana is an unofficial control center for Mageia 10: one native window that fin
 - It rewrites no tool. Each entry opens the tool of your desktop when there is one (Plasma, GNOME, Xfce, MATE, LXQt, Cinnamon), a widely used tool elsewhere.
 - Search by everyday words: "wifi", "clean", or the old name "diskdrake".
 - A tool that is not installed stays visible, with its Mageia package and a button "Install".
+- Two views, cards or a list, with drawings made for Arcana.
 - When two installed tools can open an entry, you choose the one you prefer.
 - Keyboard, screen reader, light and dark. English and French.
 
@@ -80,8 +82,8 @@ To remove it: `dnf remove arcana`, as root. Your choices stay in `~/.config/arca
 
 | Desktop | How |
 |---|---|
-| Plasma | In a Mageia 10 virtual machine: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 26 of the 28 entries opened and closed. The two others: the firewall (a defect of Mageia, below), and "System services", whose tool, SystemdGenie, opened and then crashed when its window was closed: the test had just used a screen reader (below) |
-| GNOME, Xfce | <after the next acceptance test. Today: seen in the same virtual machine with 0.8.0, good except the dark mode; corrected in 0.8.1, not run on a VM yet> |
+| Plasma | In a Mageia 10 virtual machine: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 27 of the 28 entries opened and closed. The last one is the firewall (a defect of Mageia, below) |
+| GNOME, Xfce | In the same virtual machine, in a session of each: the window, each category, "Date and time", light and dark |
 | MATE, LXQt, Cinnamon | In containers only: Arcana opened once on each, their tools one by one |
 
 ## Known limits
@@ -100,8 +102,8 @@ Licence: GPL-2.0-or-later. The changes: `CHANGELOG.md`.
 
 1. [x] **The acceptance test in the virtual machine**, on the branch of M4 (`scripts/acceptance/README.md`, "After the sixth run"): done on 2026-12-29 for the scenarios of Plasma. `gnome` and `xfce` were not played: step 3.
 2. [x] **Merge the stack**: the pull requests of M3c, M3d and M4. Done on 2026-12-29.
-3. [ ] **`gnome` and `xfce` in the virtual machine**, once the pull request that repairs the acceptance test for them is merged (`docs/internal/STATE.md`, "Now"). Read the report.
-4. [ ] **Freeze**: from here, only fixes.
+3. [x] **`gnome` and `xfce` in the virtual machine**: the seventh run (2026-12-29, 0.8.0), then the eighth (2026-12-30, 0.8.1), a full run, thirteen scenarios of thirteen.
+4. [ ] **Freeze**: opened by the owner on 2026-12-29 for 0.9.0 (the window) and 0.10.0 (the tools), each with a full run of the acceptance test before its merge. After them, only fixes.
 5. [ ] **The acceptance of the owner** ("Review" in `docs/internal/STATE.md`) **and the audit.**
 6. [ ] **The fixes**, each in its pull request.
 7. [ ] **The pull request of 1.0.0**: the version in `src/arcana/__init__.py` and `packaging/arcana.spec`; a section `[1.0.0]` with its date in `CHANGELOG.md`; in `README.md`, the status, the table of the desktops and the address of the download (the page of the releases); "Supported versions" in `SECURITY.md` and "Versions" in `CONTRIBUTING.md`; the internal files of point 2 (`docs/internal/` goes, and the section "Central state" of `CLAUDE.md`, a protected file: `docs/internal/PROPOSALS.md`, 5). `scripts/checks/check_versions.py` tells when one of them disagrees.

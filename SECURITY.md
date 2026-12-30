@@ -8,10 +8,10 @@ This is a small project run by volunteers: expect an answer within a few days, n
 
 ## Supported versions
 
-Nothing is released yet: Arcana is a release candidate. Only the current state of `main` gets fixes.
+Nothing is released yet. Only the current state of `main` gets fixes.
 
 ## What Arcana does with privileges
 
 - Arcana never runs as root, and refuses to start as root.
 - It asks for no password. The tools it opens ask for the administrator password themselves.
-- It opens no network connection.
+- It opens no network connection. Two lines of its menu open a page of GitHub in your browser, when you choose them.

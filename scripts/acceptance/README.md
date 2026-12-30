@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"), then a full run on version 0.8.0: the eleven scenarios of Plasma were played, `gnome` and `xfce` were not ("After the sixth run"). The same day, `gnome` and `xfce` alone ("After the seventh run"). What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"), then a full run on version 0.8.0: the eleven scenarios of Plasma were played, `gnome` and `xfce` were not ("After the sixth run"). The same day, `gnome` and `xfce` alone ("After the seventh run"). On 2026-12-30, a full run on version 0.8.1, the thirteen scenarios ("After the eighth run"). Version 0.9.0, with its new window: not run on a VM yet. What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -10,7 +10,7 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 
 | Point of the report | Scenarios | What it proves |
 |---|---|---|
-| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` | The menu entry starts the installed RPM, and the window opens. In each category, the background is light or dark as asked, and every text can be read: measured on the picture of the window. A person looks at the icons |
+| 1. Start from the menu, each category, light then dark | `start-light`, `start-dark` | The menu entry starts the installed RPM, and the window opens. In each category, the background is light or dark as asked, and every text can be read: measured on the picture of the window, in the cards and in the list. The general menu and "About Arcana" open. A person looks at the drawings and the icons |
 | 2. Each tool: open, recognise its window, close, no message | `tools` | Each entry of the catalog opens its real tool on Plasma: the expected window comes, closes with the status 0, and Arcana says nothing. The firewall is the known exception |
 | 3. Password window closed: HardDrake, then KDE Partition Manager | `cancelled` | Closing the real password window of Plasma leaves a short reminder, never an error message |
 | 4. Real keyboard: search, Enter, close, arrows | `keyboard` | The keys of a real keyboard, not those of a test: the cursor is in the search field, Enter opens the first result, the arrows go from one list to the other, Alt+F4 closes |
@@ -18,8 +18,8 @@ It restores a snapshot, starts the VM, checks out the commit in the VM, builds t
 | 6. Software sources: Emporium closed, open, removed | `software` | Emporium shows its page of the sources, closed or already open. Then, without Emporium, the two entries open rpmdrake and drakrpm-editmedia: what everybody has as long as Emporium is not published |
 | 7. Missing tools | `missing-tools` | Without any tool, each entry says "Not installed", and opening one names the package to install |
 | 8. Button "Install": Emporium, then dnfdragora cancelled and accepted | `install-button` | The button opens the page of the application in the real Emporium, then the real dnfdragora. Cancelled: nothing is installed, and Arcana says nothing. Accepted: the package comes, and the entry is up to date |
-| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` | The menu of a line changes the tool that opens, the choice is still there after Arcana is closed, and "Back to the default choice" undoes it. Shift+F10 and the Menu key open the menu |
-| 10. Screen reader: what Orca says of a search, a menu and a missing tool | `screen-reader` | The real Orca says, in French, the number of results, the line and the key of its menu, each line of the menu, and the message of a missing tool |
+| 9. Another tool: drakclock for the date, then back to the default choice | `other-tool` | The menu of an entry changes the tool that opens, the choice is still there after Arcana is closed, and "Back to the default choice" undoes it. Shift+F10 and the Menu key open the menu |
+| 10. Screen reader: what Orca says of a search, a menu and a missing tool | `screen-reader` | The real Orca says, in French, the number of results, the entry and the key of its menu, each line of the menu, and the message of a missing tool |
 | 11. GNOME and Xfce: each category, the tool for the date, the dark mode | `gnome`, `xfce` | The same RPM in a real session of GNOME (Wayland) and of Xfce (X11), opened by sddm: the window, each category, the tool for the date. The colours are measured, in light and in dark, in an account that never opened Plasma and in one where Plasma left its colours |
 
 Before the scenarios, the step `install` proves that the RPM builds from the commit, that dnf installs it on a real system with its optional packages, that `rpm -V` finds no difference, and that the French translation is there.
@@ -78,7 +78,7 @@ Without the name of a scenario, the thirteen scenarios are played, in this order
 - What only a person can see on a picture is "à juger" in the report, and is not counted among the checks.
 - A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played. After a change of session, a VM that gives no answer any more stops the run too: the report gives the last error of VBoxManage, and says which scenarios were not played for that reason.
 
-Time: the sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). Since then they also measure the colours: a few minutes more, an estimate. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
+Time: the sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The two views of 0.9.0 add a little, not measured. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
 
 ## After the first run
 
@@ -169,13 +169,34 @@ The scenarios `gnome` and `xfce` alone, in the VM, on 2026-12-29 (version 0.8.0)
 Found by this run:
 
 - The dark mode was wrong: the window stayed light under a dark title bar. The account had opened Plasma, which writes its colours in `~/.config/kdeglobals`, and Arcana took them for a choice of the user. Corrected in 0.8.1 (ADR 0010).
-- The two scenarios said "7 of 7" all the same: they measured nothing of the window. They now measure the background of each category and the contrast of each text, in light and in dark, with the mode changed while Arcana is open, in three accounts: one that never opened Plasma, one where it left BreezeLight, one where it left BreezeDark. The account of the VM does not change: Arcana gets a copy of its settings. `start-light` and `start-dark` measure the same on Plasma. Not run on a VM yet.
+- The two scenarios said "7 of 7" all the same: they measured nothing of the window. They now measure the background of each category and the contrast of each text, in light and in dark, with the mode changed while Arcana is open, in three accounts: one that never opened Plasma, one where it left BreezeLight, one where it left BreezeDark. The account of the VM does not change: Arcana gets a copy of its settings. `start-light` and `start-dark` measure the same on Plasma. Played in the VM since: "After the eighth run".
 
 The cause of the crash of SystemdGenie in the sixth run, found in a container on 2026-12-29: the scenario `screen-reader`, played just before `tools`, and not Arcana.
 
 - It turned on the setting `ScreenReaderEnabled` of the session (`org.a11y.Status`), then off again. That setting turns on another one, `IsEnabled`, which stayed on: every program of Qt that started later described its window as for a screen reader.
 - In that state, SystemdGenie 0.100.0 crashes (SIGSEGV) each time its window is closed, whoever starts it: six times of six, and never without it. It is a defect of Qt or of SystemdGenie. With a real screen reader, the user has it too (README, "Known limits").
-- The scenario now puts both settings back, and is played after the other ones of Plasma. Not run on a VM yet.
+- The scenario now puts both settings back, and is played after the other ones of Plasma. Played in the VM since: "After the eighth run".
+
+## After the eighth run
+
+A full run, in the VM, on 2026-12-30 (version 0.8.1, commit `2e16d98` of the branch `fix/before-version-1`): twenty-one minutes, thirteen scenarios played out of thirteen.
+
+- 27 entries of 28 open and close. The last one is the firewall: the known defect of Mageia (bug 37034).
+- "System services" is good again: SystemdGenie closes without an error (status 0). And the two settings of the accessibility are back at the end of `screen-reader`.
+- The colours of Plasma, GNOME and Xfce are measured good in light and in dark, also in an account where Plasma left its colours. The lowest contrasts: 9.0 and 5.9.
+
+Found by this run, and changed since (0.9.0):
+
+- `gnome` and `xfce` were KO, only for the names of two pictures: `other_desktops.py` asked for `measured-BreezeLight` and `measured-BreezeDark`, and the host only takes small letters, digits and hyphens. The names are in small letters now. The tests read the rule in `vm-acceptance.sh`, and fail as soon as a scenario asks for a picture that the host would refuse.
+- Seen on the pictures: after a change to dark, the icon of "System backups" stays black on black. The entries have their own drawings since 0.9.0, on a disc that is the same in both modes (ADR 0011).
+
+Not proved by this run: the search with sentences, `--version`, `--help`, Ctrl-C, and the voice on the button "Install".
+
+Changed for 0.9.0, not run on a VM yet:
+
+- `start-light` and `start-dark` measure the colours in both views, take a picture of the list, of the general menu and of "About Arcana", and check the three lines of the menu and the version. They read the real settings of the account: at the end, even after a failure, the file of the settings is as before.
+- `other-tool` opens the menu of the tools with the right button of the mouse: the small button of the line is gone.
+- The measure goes to the categories with Down, Home and Left, which work in both views, and to the end of a long view with End.
 
 ## The scenario `other-tool`
 
@@ -194,11 +215,11 @@ Added on 2026-12-29 for M3c, seen in the VM the same day (sixth run): 17 checks,
 
 `dnf` installs `orca` and `lib64louis20` (Orca does not start without it, and its package does not ask for it): the next restore of the snapshot forgets them. Orca is loud: the sound of the VM can stay off, the scenario reads the record of Orca and not the sound.
 
-1. Orca starts, then the installed Arcana, used with real keys. "date": the number of results. Down: the line, and the key of its menu.
+1. Orca starts, then the installed Arcana, used with real keys. "date": the number of results. Down: the entry, and the key of its menu.
 2. Shift+F10, Down, Escape, twice: the second menu must speak as the first one.
 3. Arcana again, without any tool in its `PATH`: Enter on the same entry, and the message of the missing tool.
 
-The report shows every sentence of Orca, in the order ("Orca, sur la ligne : ..."). The role names, "button" for example, are in the language of Orca. At the end, even after a failure, Orca is stopped and the two settings of the session are as before.
+The report shows every sentence of Orca, in the order ("Orca, sur l'entrée : ..."). The role names, "button" for example, are in the language of Orca. At the end, even after a failure, Orca is stopped and the two settings of the session are as before.
 
 ## The scenarios `gnome` and `xfce`
 
@@ -253,7 +274,7 @@ The two shell scripts come from Emporium, by the same author, under BSD-3-Clause
 
 ## What the tests prove
 
-- `tests/acceptance/`: the host script with a fake VBoxManage: the report, the refusals, the stops, the VM powered off, the password in no file, and no other command of VBoxManage. For the other desktops: a session that does not come while the VM answers, a VM that gives no answer after `prepare gnome`, and the place of the restart of the guest additions in the change of session. The measure of the colours, on a small window made of data.
+- `tests/acceptance/`: the host script with a fake VBoxManage: the report, the refusals, the stops, the VM powered off, the password in no file, and no other command of VBoxManage. For the other desktops: a session that does not come while the VM answers, a VM that gives no answer after `prepare gnome`, the place of the restart of the guest additions in the change of session, and the names of the pictures that the scenarios ask for. The measure of the colours, on a small window made of data.
 - `tests/ui/test_scenarios.py`: every scenario in a real KWin without a screen, with the real window of Arcana, one page of System Settings and BleachBit. The password window, the other tools (Emporium and dnfdragora included) and the host are fake.
 - `tests/ui/test_other_desktops.py`: the scenarios `gnome` and `xfce` in a real GNOME Shell and a real Xfce without a screen, with real keys. The session is already open, and drakclock is fake.
 - `tests/ui/test_real_tools.py`: every page of System Settings of the catalog, really opened from Arcana and closed, in the CI.
