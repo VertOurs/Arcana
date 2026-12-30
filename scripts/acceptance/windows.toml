@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 #
 # The window that each tool of the catalog opens on Plasma: the class that KWin gives it
-# (resourceClass). Read by scenarios.py. tests/acceptance/test_windows_table.py refuses a tool of
-# the catalog without a line here.
+# (resourceClass). Read by scenarios.py. tests/acceptance/test_windows_table.py refuses a line
+# whose tool is no longer in the catalog.
 #
 # A list: the same window has one class or another, any of them is right. System Settings is
 # "systemsettings" in a full session and "kdesystemsettings" in the KWin without a screen of the CI.
 #
-# "?": not known yet. The report then shows the class that was seen, and the entry is "à
-# compléter" instead of KO. After a run, write here what the report shows.
+# A tool without a line here has never been seen. The report then shows the class that was seen, and
+# the entry is "à compléter" instead of KO. After a run, write here what the report shows.
 
 # Seen in the virtual machine, commit 34b89ee, 2026-12-25
 
@@ -200,40 +200,6 @@ entry = "old-kernels"
 command = "gio"
 class = "org.kde.konsole"
 
-# Not known
-
-# No window in the virtual machine: a defect of Mageia (docs/INVENTORY.md)
-[[tool]]
-entry = "firewall"
-command = "drakfirewall"
-class = "?"
-
-[[tool]]
-entry = "disks"
-command = "gparted"
-class = "?"
-
-[[tool]]
-entry = "firewall"
-command = "manafirewall"
-class = "?"
-
-[[tool]]
-entry = "firewall"
-command = "firewall-config"
-class = "?"
-
-[[tool]]
-entry = "proxy"
-command = "drakproxy"
-class = "?"
-
-[[tool]]
-entry = "users"
-command = "drakuser"
-class = "?"
-
-[[tool]]
-entry = "printers"
-command = "system-config-printer"
-class = "?"
+# Never seen, so no line: GParted, manafirewall, firewall-config, drakproxy, drakuser,
+# system-config-printer, and drakfirewall, which has no window in the virtual machine (a defect of
+# Mageia, docs/INVENTORY.md).

@@ -30,10 +30,8 @@ PROBE = Path(__file__).with_name("window_probe.py")
 def window_class(command: str) -> str:
     """The class of the window of the real tool, when it is known."""
     rows = tomllib.loads(TABLE.read_text(encoding="utf-8"))["tool"]
-    name = next((row["class"] for row in rows if row["command"] == command), "?")
-    if isinstance(name, list):
-        return str(name[0])
-    return f"fake-{command}" if name == "?" else str(name)
+    name = next((row["class"] for row in rows if row["command"] == command), f"fake-{command}")
+    return str(name[0] if isinstance(name, list) else name)
 
 
 def show(name: str, title: str = "", closes_with: Path | None = None) -> None:

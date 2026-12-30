@@ -21,7 +21,7 @@ from PySide6.QtCore import QLibraryInfo
 from arcana.core import selection
 from arcana.core.catalog import load_catalog
 from arcana.core.i18n import load_translations
-from arcana.core.selection import offered
+from arcana.core.selection import is_shown, offered
 from arcana.ui.application import MAIN_QML
 
 if TYPE_CHECKING:
@@ -29,8 +29,11 @@ if TYPE_CHECKING:
 
 CATALOG = load_catalog()
 # The entries of two categories, on Plasma
-NETWORK = ["network-connections", "firewall", "backup-firewall", "proxy", "network-folders"]
-SYSTEM = ["date-time", "services", "startup", "users", "language", "fonts", "login-screen"]
+# The entries of a category on Plasma, in the order of the catalog.
+NETWORK, SYSTEM = (
+    [entry.id for entry in CATALOG.entries if entry.category == category and is_shown(entry, ["KDE"])]
+    for category in ("network", "system")
+)
 PROBE = Path(__file__).with_name("window_probe.py")
 # Said by the system of the CI to every Qt program. Everything else is a warning about Arcana.
 HARMLESS = {

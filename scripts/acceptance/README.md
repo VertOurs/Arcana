@@ -98,7 +98,7 @@ Found by this run, and changed since:
 
 Added since the first run:
 
-- The scenario `tools` tries the twenty-eight entries of the catalog.
+- The scenario `tools` tries every entry of the catalog.
 - "Old kernels" opens a terminal, where the tool asks for the password. The scenario closes that password window: with the password, the tool would wait for an answer about the kernels.
 - The scenario `install-button` removes the tools for the disks and for the cleaning, then uses the button "Install". Disks: Emporium must show the page of KDE Partition Manager (a person looks at the picture, taken after thirty seconds, because packagekit may be slow at its first start). Cleaning: dnfdragora asks its question, Escape cancels it, and Arcana must say nothing; then the button again, `Tab Tab Space` presses "Ok", the password is typed, and `rpm -q bleachbit` must agree.
 - The keys of dnfdragora were tried with real keys on the real dnfdragora 2.99.7 with Qt, in a container (Xvfb, as root, in English and in French, 2026-12-25). Not seen there: the password window of an ordinary user, and Emporium.
@@ -219,7 +219,7 @@ Not tried: the real VBoxService during the change of session, a graphics card, a
 
 ## After a run
 
-Copy the classes that are still `?` into `windows.toml`: from then on, another window is an error.
+Copy the classes that `windows.toml` does not have yet into it: from then on, another window is an error.
 
 ## The files
 

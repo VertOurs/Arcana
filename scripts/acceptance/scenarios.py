@@ -49,7 +49,6 @@ else:
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / "tests" / "ui" / "window_probe.py"
 TABLE = Path(__file__).with_name("windows.toml")
-UNKNOWN = "?"
 # Class of the window of Arcana, and name of its desktop file.
 ARCANA = "io.github.vertours.Arcana"
 # The same name as in vm-acceptance-guest.sh, which stops it.
@@ -422,8 +421,7 @@ def expected_classes(entry_id: str, command: str) -> list[str]:
         rows = tomllib.load(file)["tool"]
     for row in rows:
         if (row["entry"], row["command"]) == (entry_id, command):
-            classes = row["class"] if isinstance(row["class"], list) else [row["class"]]
-            return [name for name in classes if name != UNKNOWN]
+            return row["class"] if isinstance(row["class"], list) else [row["class"]]
     return []
 
 
