@@ -7,11 +7,12 @@ import time
 from collections.abc import Callable
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QTimer
+from PySide6.QtCore import QCoreApplication, QTimer, QUrl
 
 from arcana.core.control_center import Answer, Choice, ControlCenter, Ending, Item
 from arcana.ui import backend
 from arcana.ui.backend import Backend
+from arcana.ui.images import IMAGES
 
 
 class FakeCenter(ControlCenter):
@@ -29,10 +30,10 @@ class FakeCenter(ControlCenter):
 
     def entries(self, category_id: str) -> list[Item]:
         choices = (Choice("desk-tool", "Desk Tool", True), Choice("other-tool", "Other Tool", False))
-        return [Item(category_id, "Name", "Description.", "icon", "", choices, has_choice=True)]
+        return [Item(category_id, "Name", "Description.", "", choices, has_choice=True)]
 
     def search(self, query: str) -> list[Item]:
-        return [Item(query, "Name", "Description.", "icon", "Not installed")]
+        return [Item(query, "Name", "Description.", "Not installed")]
 
     def prefer(self, entry_id: str, command: str) -> str:
         return f"{entry_id} with {command or 'the default tool'}: refused"
@@ -77,9 +78,11 @@ def wait_until(condition: Callable[[], bool]) -> None:
 
 def test_the_timer_runs_only_while_a_tool_is_open(bridge: Backend, center: FakeCenter) -> None:
     assert not is_running(bridge)
-    assert bridge.open("missing") == {"started": False, "message": "missing", "can_install": True}
+    missing = {"started": False, "message": "missing", "can_install": True, "error": False}
+    assert bridge.open("missing") == missing
     assert not is_running(bridge)
-    assert bridge.open("installed") == {"started": True, "message": "installed", "can_install": False}
+    opened = {"started": True, "message": "installed", "can_install": False, "error": False}
+    assert bridge.open("installed") == opened
     assert is_running(bridge)
     # Still running after a look at a tool that is still open.
     looked: list[str] = []
@@ -109,7 +112,8 @@ def test_looks_at_the_installer_until_it_ends(bridge: Backend, center: FakeCente
     for signal in (bridge.toolFailed, bridge.toolNotOpened):
         signal.connect(said.append)
     bridge.toolEnded.connect(lambda: ended.append(is_running(bridge)))
-    assert bridge.install("tool") == {"started": True, "message": "installing tool", "can_install": False}
+    installing = {"started": True, "message": "installing tool", "can_install": False, "error": False}
+    assert bridge.install("tool") == installing
     assert is_running(bridge)
     # A normal end: nothing to say, but the list may have changed.
     center.ended = (Ending(False, ""),)
@@ -121,7 +125,9 @@ def test_looks_at_the_installer_until_it_ends(bridge: Backend, center: FakeCente
 
 def test_gives_the_entries_as_plain_values(bridge: Backend) -> None:
     """QML reads lists and dictionaries: the tools to choose from are a list too, not a tuple."""
-    entry = {"id": "system", "name": "Name", "description": "Description.", "icon": "icon"}
+    # Neither "system" nor "words" is the id of an entry of the catalog: the plain drawing.
+    plain = QUrl.fromLocalFile(str(IMAGES / "entry.svg")).toString()
+    entry = {"id": "system", "name": "Name", "description": "Description.", "image": plain}
     assert bridge.entries("system") == [
         entry
         | {

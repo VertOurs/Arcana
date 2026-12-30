@@ -6,6 +6,6 @@ GenericName=Alternative control center for Mageia
 Comment=Find and open the settings of Mageia
 Keywords=settings;configuration;system;administration;
 Exec=arcana
-Icon=preferences-system
+Icon=io.github.vertours.Arcana
 Categories=Qt;Settings;
 StartupNotify=true

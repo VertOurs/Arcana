@@ -40,7 +40,6 @@ class Item:
     id: str
     name: str
     description: str
-    icon: str
     # Why the entry cannot be opened. Empty when its tool is installed.
     notice: str
     # The tools that the user may prefer, the default one first. Empty without a choice to make.
@@ -57,6 +56,8 @@ class Answer:
     message: str
     # Whether install() can open something for the missing tool.
     can_install: bool = False
+    # Something went wrong. A tool that is only missing is not an error.
+    error: bool = False
 
 
 @dataclass(frozen=True)
@@ -151,14 +152,14 @@ class ControlCenter:
                 "{tool} cannot open in this Wayland session. "
                 "Log out, choose an X11 session on the login screen, then try again."
             )
-            return Answer(False, message.format(tool=self._name(tool)))
+            return Answer(False, message.format(tool=self._name(tool)), error=True)
         try:
             self._launcher.start(tool)
         except OSError as error:
             message = self._translations.gettext(
                 "{tool} could not start. Reason given by the system: {reason}"
             )
-            return Answer(False, message.format(tool=self._name(tool), reason=error.strerror))
+            return Answer(False, message.format(tool=self._name(tool), reason=error.strerror), error=True)
         return Answer(True, self._translations.gettext("Opening {tool}...").format(tool=self._name(tool)))
 
     @property
@@ -187,7 +188,6 @@ class ControlCenter:
             id=entry.id,
             name=self._translations.gettext(entry.name),
             description=self._translations.gettext(entry.description),
-            icon=entry.icon,
             notice="" if tools else self._notice(entry),
             choices=tuple(choices) if len(choices) > 1 else (),
             has_choice=entry.id in preferred,

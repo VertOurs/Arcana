@@ -8,14 +8,16 @@ from dataclasses import asdict
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
 from arcana.core.control_center import Answer, ControlCenter, Item
+from arcana.ui.images import entry_image
 
 # Time between two looks at the open tools, in milliseconds (ADR 0009).
 INTERVAL = 1000
 
 
 def _plain(item: Item) -> dict[str, object]:
-    """An entry as QML reads it: a JavaScript object, with an array for its tools."""
-    return asdict(item) | {"choices": [asdict(choice) for choice in item.choices]}
+    """An entry as QML reads it: a JavaScript object, with an array for its tools, and its drawing."""
+    choices = [asdict(choice) for choice in item.choices]
+    return asdict(item) | {"choices": choices, "image": entry_image(item.id)}
 
 
 class Backend(QObject):

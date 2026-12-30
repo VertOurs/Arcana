@@ -14,7 +14,7 @@
   <developer id="io.github.vertours">
     <name translate="no">VertOurs</name>
   </developer>
-  <icon type="stock">preferences-system</icon>
+  <icon type="stock">io.github.vertours.Arcana</icon>
   <categories>
     <category>Settings</category>
   </categories>

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -280,14 +281,13 @@ def test_every_icon_is_in_breeze(require: Callable[[bool, str], None], theme: st
     require(folder.is_dir(), "test of the icons: breeze-icons is not installed")
     files = {file.stem: file.resolve() for file in sorted(folder.glob("*/*/*.svg"))}
     # The exact names: Breeze replaces a missing "-symbolic" by the icon in colour.
-    assert {item.icon for item in CATALOG.categories} | {item.icon for item in CATALOG.entries} <= set(files)
-    # Two names can be the same picture: no line may look like another one of its list.
-    files |= {file.stem: file.resolve() for file in folder.glob("*/32/*.svg")}
-    lists = [[item.icon for item in CATALOG.categories]]
-    lists += [
-        [item.icon for item in CATALOG.entries if item.category == name.id] for name in CATALOG.categories
-    ]
-    assert [icons for icons in lists if len({files[icon] for icon in icons}) < len(icons)] == []
+    qml = "".join(file.read_text(encoding="utf-8") for file in sorted(MAIN_QML.parent.glob("*.qml")))
+    buttons = set(re.findall(r'(?:symbol|icon\.name): "([^"]+)"', qml))
+    assert {"edit-clear-symbolic", "system-software-install"} <= buttons
+    icons = [category.icon for category in CATALOG.categories]
+    assert buttons | set(icons) <= set(files)
+    # Two names can be the same picture: no category may look like another one.
+    assert len({files[icon] for icon in icons}) == len(icons)
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -299,9 +299,8 @@ def test_shows_what_an_entry_is(locale_dir: Path, tools: Path) -> None:
     notice = "Not installed (Mageia package: rpmdrake)"
     assert missing["texts"] == [first.name, first.description, notice]
     assert installed["texts"] == [second.name, second.description]
-    # Each icon has a spare one, for the themes that miss it.
-    assert missing["icons"] == [[first.icon, "preferences-system"]]
-    assert installed["icons"] == [[second.icon, "preferences-system"]]
+    assert missing["icons"] == [["medallion.svg"], [f"{first.id}.svg"]]
+    assert installed["icons"] == [["medallion.svg"], [f"{second.id}.svg"]]
 
 
 @pytest.mark.usefixtures("kirigami")

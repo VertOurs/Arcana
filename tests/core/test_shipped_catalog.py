@@ -3,12 +3,14 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from gettext import NullTranslations
 from pathlib import Path
 
 import pytest
 
+import arcana
 from arcana.core.catalog import Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
@@ -16,6 +18,8 @@ from arcana.core.search import simplify
 from arcana.core.selection import choose, installation, offered, suggest
 
 CATALOG = load_catalog()
+# Read as files: the core knows nothing of the interface.
+DRAWINGS = Path(arcana.__file__).parent / "ui" / "images" / "entries"
 # Values of XDG_CURRENT_DESKTOP on Mageia 10 (docs/INVENTORY.md, "Desktop names").
 DESKTOPS = {"GNOME", "KDE", "LXQt", "MATE", "X-Cinnamon", "XFCE"}
 
@@ -36,9 +40,29 @@ def test_desktop_names_are_known(entry: Entry) -> None:
     assert {name for tool in entry.alternatives for name in tool.desktops} <= DESKTOPS
 
 
-def test_the_categories_have_one_colour_and_the_entries_several() -> None:
+def test_the_categories_have_one_colour() -> None:
     assert all(category.icon.endswith("-symbolic") for category in CATALOG.categories)
-    assert not any(entry.icon.endswith("-symbolic") for entry in CATALOG.entries)
+
+
+def test_every_entry_has_its_own_drawing() -> None:
+    """Without one, the window shows entry.svg: correct, but the same for everything."""
+    drawings = {file.stem: file.read_text(encoding="utf-8") for file in DRAWINGS.glob("*.svg")}
+    entries = {entry.id for entry in CATALOG.entries}
+    assert entries - set(drawings) == set(), "no drawing (CONTRIBUTING.md, Add or replace a tool)"
+    # "updates" waits for its entry, in 0.10.0.
+    assert set(drawings) - entries <= {"updates"}, "a drawing without an entry"
+    # No entry may look like another one.
+    assert len(set(drawings.values())) == len(drawings)
+
+
+@pytest.mark.parametrize("file", sorted(DRAWINGS.parent.rglob("*.svg")), ids=lambda file: file.stem)
+def test_the_drawings_say_their_licence_and_stand_alone(file: Path) -> None:
+    text = file.read_text(encoding="utf-8")
+    assert text.startswith("<!-- SPDX-License-Identifier: GPL-2.0-or-later -->\n")
+    # Nothing comes from another file nor from the network, and nothing depends on an installed font.
+    addresses = re.findall(r"\b\w+:/+[^\"\s]*", text)
+    assert set(addresses) == {"http://www.w3.org/2000/svg"}
+    assert not re.search(r"<(text|image|script|style|foreignObject)\b", text)
 
 
 # What each entry opens on each desktop when everything is installed and NetworkManager runs. None: the

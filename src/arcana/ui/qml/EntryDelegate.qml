@@ -54,11 +54,12 @@ QQC2.ItemDelegate {
     contentItem: RowLayout {
         spacing: Kirigami.Units.largeSpacing
 
-        Kirigami.Icon {
-            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-            source: delegate.modelData.icon
-            fallback: "preferences-system"
+        Medallion {
+            image: delegate.modelData.image
+            drawingSize: Kirigami.Units.iconSizes.smallMedium
+            ring: false
+            angle: 0
+            lively: false
         }
 
         ColumnLayout {

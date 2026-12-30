@@ -34,7 +34,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import cast
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSocketNotifier, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSocketNotifier, Qt, QTimer, QUrl
 from PySide6.QtGui import QAccessible, QColor, QImage, QKeyEvent, QMouseEvent
 from PySide6.QtQml import QQmlProperty
 from PySide6.QtQuick import QQuickItem, QQuickWindow
@@ -158,6 +158,22 @@ def background(line: QQuickItem) -> tuple[bool, bool]:
     return QColor(found.property("color")).alpha() > 0, QQmlProperty.read(found, "border.width") > 0
 
 
+def icons(item: QQuickItem) -> list[QQuickItem]:
+    """The icons of the theme that an item shows, and the drawings of Arcana."""
+    return [
+        child
+        for child in descendants(item)
+        if str(child.metaObject().className()) == "Icon" or child.inherits("QQuickImage")
+    ]
+
+
+def icon_name(icon: QQuickItem) -> list[str]:
+    """The name of an icon and its spare one, or the file of a drawing."""
+    if icon.inherits("QQuickImage"):
+        return [cast(QUrl, icon.property("source")).fileName()]
+    return [str(icon.property("source")), str(icon.property("fallback"))]
+
+
 def drawn_icon(button: QQuickItem, picture: QImage) -> list[str]:
     """The colour of an icon, or of the one of a button, and the one behind it, as the user sees them.
 
@@ -221,16 +237,8 @@ def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
             "background": background(delegate),
             "cut": [label.property("text") for label in labels(delegate) if is_cut(label, delegate, view)],
             "drawn": [drawn(label, picture) for label in labels(delegate)] if picture else [],
-            "icons": [
-                [str(icon.property("source")), str(icon.property("fallback"))]
-                for icon in descendants(delegate)
-                if str(icon.metaObject().className()) == "Icon"
-            ],
-            "icon_drawn": [
-                drawn_icon(icon, picture)
-                for icon in descendants(delegate)
-                if picture and str(icon.metaObject().className()) == "Icon"
-            ],
+            "icons": [icon_name(icon) for icon in icons(delegate)],
+            "icon_drawn": [drawn_icon(icon, picture) for icon in icons(delegate)] if picture else [],
             "selected": delegate.property("highlighted"),
             "reader": for_screen_reader(delegate),
             # The button "Choose another tool", when the line has one: what a screen reader gets.
@@ -381,11 +389,9 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "search": child("searchField").property("text"),
             # The icons of the search field, the magnifying glass and the button that clears it: the
             # colour of each one and the one behind it.
-            "search_icons_drawn": [
-                drawn_icon(icon, picture)
-                for icon in descendants(child("searchField"))
-                if picture and str(icon.metaObject().className()) == "Icon"
-            ],
+            "search_icons_drawn": [drawn_icon(icon, picture) for icon in icons(child("searchField"))]
+            if picture
+            else [],
             "entries": [entry["id"] for entry in entries],
             "current": child("entryList").property("currentIndex"),
             "place": child("entryList").property("contentY"),

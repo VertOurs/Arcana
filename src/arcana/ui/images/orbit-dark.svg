@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 VertOurs. Drawn for Arcana. -->
+<svg width="140" height="140" xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 140 140" fill="none"><circle cx="62" cy="62" r="56" stroke="#f3cd7d" stroke-opacity=".65" stroke-width="1.2"/>
+<path transform="translate(52 -4) scale(1.25)" fill="#f3cd7d" d="M8 0L9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3z"/>
+<path transform="translate(109 80) scale(.7)" fill="#f3cd7d" d="M8 0L9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3z"/>
+<circle cx="13.5" cy="90" r="2.6" fill="#f3cd7d"/>
+</svg>

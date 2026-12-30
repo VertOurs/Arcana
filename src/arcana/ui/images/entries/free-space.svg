@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 VertOurs. Drawn for Arcana. -->
+<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fbcf4"/>
+<stop offset="1" stop-color="#1c7fc4"/>
+</linearGradient>
+<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="58"><stop offset="0" stop-color="#ffe6a6"/>
+<stop offset="1" stop-color="#f1b440"/>
+</linearGradient>
+<linearGradient id="wu" gradientUnits="userSpaceOnUse" x1="0" y1="6" x2="0" y2="58"><stop offset="0" stop-color="#ffffff"/>
+<stop offset="1" stop-color="#cfe3f7"/>
+</linearGradient>
+</defs>
+<path d="M54 8L33 29" stroke="url(#g)" stroke-width="5" stroke-linecap="round"/>
+<path d="M26.5 24.5L38 36c1.5 6-6 17-17 21L6 42.5C10 31 20.5 23 26.5 24.5z" fill="url(#b)"/>
+<path d="M25 26l11.5 11.5" stroke="url(#wu)" stroke-width="5.5" stroke-linecap="round"/>
+<path d="M13.5 49.5l9-9M20 55l8-9M8.5 42.5l9-6.5" stroke="#1b2547" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>
+<path transform="translate(38.2 33.2) scale(1.1)" fill="#ffd67a" d="M8 0L9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3z"/>
+<path transform="translate(10.6 7.6) scale(0.8)" fill="#fff" d="M8 0L9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3z"/>
+<path transform="translate(50.6 51.6) scale(0.55)" fill="#8fd0f5" d="M8 0L9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3z"/>
+</svg>

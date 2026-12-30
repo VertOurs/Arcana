@@ -18,6 +18,7 @@ Everything the application needs at run time. The spec file `packaging/arcana.sp
 | python3-pyside6-quickcontrols2 | 6.10.0-2 | core/release | Choice of the controls style |
 | python3-pyside6-widgets | 6.10.0-2 | core/release | `QApplication`, for the style on Plasma (see "Traps"). 7.7 MB installed. Checked on 2026-12-25 |
 | qtdeclarative6 | 6.10.0-2 | core/release | QML modules, including QtQuick.Controls |
+| qtsvg6 | 6.10.0-2 | core/release | Lets Qt read the drawings of Arcana, which are SVG files (ADR 0011). Already there with the packages above (kiconthemes asks for it), but Arcana now needs it itself. Checked on 2026-12-29 |
 | kirigami | 6.22.0-1 | core/release | Interface components (ADR 0007) |
 | qqc2-desktop-style | 6.22.0-1 | core/release | The `org.kde.desktop` style outside Plasma |
 
@@ -67,9 +68,11 @@ The CI does not run this script: its workflow is locked, and only VertOurs chang
 - In the container, QML errors are printed only with `QT_FORCE_STDERR_LOGGING=1`.
 - The container image has the `locales` package without its files. The CI scripts reinstall it.
 
-### Icon
+### Icons and drawings
 
-The desktop file and the window use the icon name `preferences-system`, from the system theme. On X11, nothing reads the desktop file for the title bar: the window gets the icon from Arcana (`setWindowIcon`). In Mageia 10 it exists in Adwaita, Breeze, elementary-xfce, MATE and Mint-Y (checked on 2026-12-24 in the file lists of the packages).
+The program has its own icon, `packaging/io.github.vertours.Arcana.svg`, which the package puts in `/usr/share/icons/hicolor/scalable/apps`: every icon theme falls back to `hicolor`. The desktop file and the AppStream file name it. On X11, nothing reads the desktop file for the title bar: the window gets the icon from Arcana (`setWindowIcon`), and from the file inside the Python package when Arcana is not installed. `src/arcana/ui/images/arcana.svg` is a link to the file of `packaging/`; the built package holds a copy.
+
+The drawings of the entries are in `src/arcana/ui/images` (ADR 0011). They were drawn for Arcana, and nothing in them comes from elsewhere. The icons of the categories and of the buttons come from the theme.
 
 ## Licences
 
