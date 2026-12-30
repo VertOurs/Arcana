@@ -239,6 +239,12 @@ Kirigami.ApplicationWindow {
             root.showReminder(text);
         }
 
+        function onToolArrived(text: string, error: bool): void {
+            // It stays: the window of the installer may be in front.
+            root.showMessage(text, "", error, true);
+            root.refresh();
+        }
+
         function onToolEnded(): void {
             root.refresh();
         }

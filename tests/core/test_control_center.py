@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from arcana.core import awaited
+from arcana.core.awaited import LOOKS, PATIENCE
 from arcana.core.catalog import Alternative, Catalog, Category, Entry, Installer
 from arcana.core.control_center import Answer, Choice, ControlCenter, Ending, Item
 from arcana.core.settings import chosen_view, preferred_tools
@@ -59,14 +61,20 @@ def center(settings: Path) -> ControlCenter:
     return ControlCenter(CATALOG, gettext.NullTranslations(), ("DESK",), settings)
 
 
-def endings(center: ControlCenter) -> list[Ending]:
+def endings(center: ControlCenter, number: int = 1) -> list[Ending]:
+    """What the control center says of that many tools, once they ended."""
     deadline = time.monotonic() + 10
     found: list[Ending] = []
-    while center.is_waiting:
+    while len(found) < number:
         assert time.monotonic() < deadline, "the fake tool did not end"
         time.sleep(0.01)
         found += center.endings()
     return found
+
+
+def waits(center: ControlCenter) -> bool:
+    """Asked again each time: the answer changes between two lines of a test."""
+    return center.is_waiting
 
 
 def test_lists_the_categories_and_their_entries(install: Callable[..., Path], center: ControlCenter) -> None:
@@ -135,7 +143,9 @@ def test_opens_the_tool_of_the_desktop(
     install("neutral-clock", f"echo neutral > '{result}'")
     install("desk-settings", f"echo \"$1\" > '{result}'")
     assert center.open("clock") == Answer(True, "Opening Desk Settings...")
+    assert waits(center)
     assert endings(center) == [Ending(False, "")]
+    assert not waits(center)
     assert result.read_text(encoding="utf-8") == "the clock\n"
 
 
@@ -145,7 +155,7 @@ def test_opening_a_missing_tool_names_its_package(
     message = "Desk Settings is not installed. The Mageia package to install is: desk"
     assert center.open("clock") == Answer(False, message)
     assert center.open("disks") == Answer(False, "Disk Tool is not installed.")
-    assert not center.is_waiting
+    assert not waits(center)
 
 
 STORE = Installer("Store", ("store", "--open", "id:{appstream}"), "appstream")
@@ -178,17 +188,154 @@ def test_installs_with_the_first_installer_that_knows_the_tool(
     entry = Entry("desk", "system", "Desk", "Settings.", (tool,))
     catalog = Catalog((Category("system", "System", "x"),), (entry,), (STORE, PACKAGES))
     center = ControlCenter(catalog, gettext.NullTranslations(), (), settings)
-    message = "Desk is not installed. The Mageia package to install is: desk"
-    assert center.open("desk") == Answer(False, message, can_install=expected is not None)
     if expected is None:
-        assert center.install("desk") == Answer(False, message)
+        message = "Desk is not installed. The Mageia package to install is: desk"
+        assert center.open("desk") == center.install("desk") == Answer(False, message)
+        assert not waits(center)
         return
-    answer = center.install("desk")
-    assert answer.started
-    assert answer.message == f"Opening {'Store' if expected.startswith('store') else 'Package Tool'}..."
+    name = "Store" if expected.startswith("store") else "Package Tool"
+    message = f'Desk is not installed. "Install" opens {name}, then Desk will open by itself.'
+    assert center.open("desk") == Answer(False, message, can_install=True)
+    assert center.install("desk") == Answer(True, f"Opening {name}...")
     # Closed without installing anything: a normal end.
     assert endings(center) == [Ending(False, "")]
     assert result.read_text(encoding="utf-8") == f"{expected}\n"
+
+
+class Clock:
+    """The time for the wait of an installation: nothing sleeps in these tests."""
+
+    now = 0.0
+
+    def monotonic(self) -> float:
+        return self.now
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    found = Clock()
+    monkeypatch.setattr(awaited, "time", found)
+    return found
+
+
+@pytest.fixture
+def shop(install: Callable[..., Path], settings: Path, clock: Clock) -> ControlCenter:
+    """Three entries without any tool, and an installer that the test plays itself."""
+    install("package-tool")
+    tools = {
+        "clock": (Alternative("Clock Tool", ("clock-tool",), "clock"),),
+        "disks": (
+            Alternative("Disk Tool", ("disk-tool",), "disk"),
+            Alternative("Other Tool", ("other-tool",), "other"),
+        ),
+        "users": (Alternative("Root Tool", ("root-tool",), "root", root_window=True),),
+    }
+    entries = tuple(Entry(name, "system", name, f"{name}.", found) for name, found in tools.items())
+    catalog = Catalog((Category("system", "System", "x"),), entries, (PACKAGES,))
+    return ControlCenter(catalog, gettext.NullTranslations(), (), settings)
+
+
+def looks(center: ControlCenter, clock: Clock, number: int) -> list[Answer]:
+    """What the control center says in that many seconds, with one look at each."""
+    said = []
+    for _ in range(number):
+        clock.now += 1
+        said.append(center.arrival())
+    return [answer for answer in said if answer]
+
+
+def test_opens_the_installed_tool_once(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock, tmp_path: Path
+) -> None:
+    assert shop.arrival() is None
+    assert shop.install("clock").started
+    # The installer ended, or is still open: it does not matter.
+    endings(shop)
+    assert looks(shop, clock, 60) == []
+    assert waits(shop)
+    opened = tmp_path / "opened"
+    tool = install("clock-tool", f"echo x >> '{opened}'")
+    assert looks(shop, clock, LOOKS - 1) == []
+    # Gone for a moment, while the installer works: counted again.
+    tool.rename(tool.with_name("draft"))
+    assert looks(shop, clock, 1) == []
+    tool.with_name("draft").rename(tool)
+    assert looks(shop, clock, LOOKS - 1) == []
+    message = "Clock Tool is installed and opens. You can close Package Tool."
+    assert looks(shop, clock, 60) == [Answer(True, message)]
+    assert endings(shop) == [Ending(False, "")]
+    assert opened.read_text(encoding="utf-8") == "x\n"
+    assert not waits(shop)
+
+
+def test_says_nothing_of_an_installer_that_installed_nothing(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock
+) -> None:
+    shop.install("clock")
+    # Closed too early, or cancelled.
+    assert endings(shop) == [Ending(False, "")]
+    assert looks(shop, clock, PATIENCE) == []
+    assert waits(shop)
+    # Half an hour later, Arcana looks no more: the tool does not open by surprise.
+    assert looks(shop, clock, 1) == []
+    assert not waits(shop)
+    install("clock-tool")
+    assert looks(shop, clock, 10) == []
+
+
+def test_opens_the_last_tool_that_was_asked_for(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock
+) -> None:
+    shop.install("clock")
+    shop.install("disks")
+    install("clock-tool")
+    assert looks(shop, clock, 10) == []
+    # Not the one that was asked for.
+    install("other-tool")
+    assert looks(shop, clock, 10) == []
+    install("disk-tool")
+    message = "Disk Tool is installed and opens. You can close Package Tool."
+    assert looks(shop, clock, 10) == [Answer(True, message)]
+    endings(shop, 2)
+
+
+def test_does_not_open_again_what_the_user_opened(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock
+) -> None:
+    shop.install("clock")
+    # The tool is not there yet: nothing opens, and the wait goes on.
+    assert not shop.open("clock").started
+    assert not shop.open("disks").started
+    install("clock-tool")
+    install("disk-tool")
+    # Another entry changes nothing.
+    assert shop.open("disks").started
+    assert looks(shop, clock, LOOKS - 1) == []
+    assert shop.open("clock").started
+    assert looks(shop, clock, 10) == []
+    endings(shop, 3)
+    assert not waits(shop)
+
+
+def test_an_installed_tool_that_cannot_open_says_why(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
+    monkeypatch.delenv("XAUTHORITY", raising=False)
+    shop.install("users")
+    install("root-tool")
+    (answer,) = looks(shop, clock, 10)
+    assert answer.message.startswith("Root Tool cannot open in this Wayland session.")
+    assert (answer.started, answer.error) == (False, True)
+    endings(shop)
+
+
+def test_does_not_wait_for_an_installer_that_did_not_start(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock
+) -> None:
+    install("package-tool", first_line="not a program")
+    assert shop.install("clock").error
+    assert not waits(shop)
 
 
 @pytest.mark.parametrize(
@@ -392,7 +539,7 @@ def test_does_not_open_a_window_of_root_that_the_session_refuses(
     assert not answer.started
     assert answer.message.startswith("Root Tool cannot open in this Wayland session.")
     # Nothing was started, and there is nothing to install.
-    assert not center.is_waiting
+    assert not waits(center)
     assert not answer.can_install
     assert answer.error
     # Another tool of the entry opens, and the first one too when the session lets it.

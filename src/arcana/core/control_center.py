@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from arcana.core.awaited import Awaited
 from arcana.core.catalog import Alternative, Catalog, Category, Entry
 from arcana.core.launcher import Launcher
 from arcana.core.privileges import can_show_root_window
@@ -86,6 +87,8 @@ class ControlCenter:
         # An entry that has nothing to open on this desktop is not there at all.
         self._shown = [entry for entry in catalog.entries if is_shown(entry, desktops)]
         self._launcher = Launcher()
+        # The last tool that the user asked to install, as long as it is not there.
+        self._awaited: Awaited | None = None
 
     def categories(self) -> list[Category]:
         """Every category that has something to show, with its translated name."""
@@ -116,16 +119,51 @@ class ControlCenter:
         tool = choose(entry, self._desktops, preferred_tools(self._settings).get(entry_id))
         if tool is None:
             missing = suggest(entry, self._desktops)
-            can_install = installation(self._catalog.installers, missing) is not None
-            return Answer(False, self._missing(missing), can_install)
+            installer = installation(self._catalog.installers, missing)
+            return Answer(False, self._missing(missing, installer), installer is not None)
+        if self._awaited and self._awaited.entry == entry:
+            # Opened by the user before Arcana did it.
+            self._awaited = None
         return self._start(tool)
 
     def install(self, entry_id: str) -> Answer:
-        """Start what installs the missing tool of an entry. The user decides there."""
-        missing = suggest(self._entry(entry_id), self._desktops)
+        """Start what installs the missing tool of an entry. The user decides there.
+
+        Once it is installed, arrival() opens it.
+        """
+        entry = self._entry(entry_id)
+        missing = suggest(entry, self._desktops)
         installer = installation(self._catalog.installers, missing)
-        # The installer may have been removed since the button was displayed.
-        return self._start(installer) if installer else Answer(False, self._missing(missing))
+        if installer is None:
+            # Removed since the button was displayed.
+            return Answer(False, self._missing(missing, installer))
+        answer = self._start(installer)
+        if answer.started:
+            # The last tool that the user asked for wins.
+            self._awaited = Awaited(entry, missing, installer)
+        return answer
+
+    def arrival(self) -> Answer | None:
+        """Look for the tool that the user asked to install, and open it once it is there.
+
+        Returns what to say then, and None the rest of the time: nothing is said of an installer that
+        was closed without installing anything.
+        """
+        awaited = self._awaited
+        if awaited is None:
+            return None
+        arrived = awaited.is_there()
+        if arrived or awaited.is_too_late:
+            self._awaited = None
+        if not arrived:
+            return None
+        answer = self._start(awaited.tool)
+        if not answer.started:
+            return answer
+        message = self._translations.gettext("{tool} is installed and opens. You can close {installer}.")
+        return Answer(
+            True, message.format(tool=self._name(awaited.tool), installer=self._name(awaited.installer))
+        )
 
     def prefer(self, entry_id: str, command: str) -> str:
         """Keep the tool that the user prefers for an entry, by the first word of its command.
@@ -179,8 +217,9 @@ class ControlCenter:
 
     @property
     def is_waiting(self) -> bool:
-        """Tell whether a tool is still open: only then can ``endings`` find something."""
-        return self._launcher.is_waiting
+        """Tell whether a tool is still open or awaited: only then can ``endings`` and ``arrival`` find
+        something."""
+        return self._launcher.is_waiting or self._awaited is not None
 
     def endings(self) -> list[Ending]:
         """What to say about each tool that ended since the last call."""
@@ -214,7 +253,12 @@ class ControlCenter:
             return self._translations.gettext("Not installed")
         return self._translations.gettext("Not installed (Mageia package: {package})").format(package=package)
 
-    def _missing(self, tool: Alternative) -> str:
+    def _missing(self, tool: Alternative, installer: Alternative | None) -> str:
+        if installer:
+            message = self._translations.gettext(
+                '{tool} is not installed. "Install" opens {installer}, then {tool} will open by itself.'
+            )
+            return message.format(tool=self._name(tool), installer=self._name(installer))
         if tool.package is None:
             return self._translations.gettext("{tool} is not installed.").format(tool=self._name(tool))
         message = self._translations.gettext(

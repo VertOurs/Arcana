@@ -53,6 +53,8 @@ READABLE, VISIBLE = 4.5, 3
 NEXT = {"icons": "Right", "list": "Down"}
 # From any entry to the list of the categories, in both views.
 TO_CATEGORIES = ("Home", "Left")
+# The message of a missing tool, with dnfdragora.
+MISSING = '{0} is not installed. "Install" opens dnfdragora, then {0} will open by itself.'
 BUTTONS = ["View as icons", "View as a list", "General menu"]
 
 
@@ -561,9 +563,7 @@ def test_every_text_outside_the_lists_can_be_read(
     assert [(text, *drawn) for text, drawn in seen.items() if contrast(*drawn) < READABLE] == []
     # Each part was there.
     assert {"Search", "Software", "Arcana", "Alternative control center for Mageia"} <= set(band)
-    assert {"rpmdrake is not installed. The Mageia package to install is: rpmdrake", "Install"} <= set(
-        missing
-    )
+    assert {MISSING.format("rpmdrake"), "Install"} <= set(missing)
     assert any("stopped with an error" in text for text in error)
     assert "Nothing found" in nothing
     assert {"Keyboard shortcuts", "Report a problem...", "About Arcana"} <= set(menu)
@@ -733,19 +733,31 @@ def test_installs_a_missing_tool_with_the_keyboard(
     locale_dir: Path, tools: Path, view: str, installer: str, arguments: str
 ) -> None:
     said = add_installer(tools, installer, "partitionmanager")
-    steps = ("type:partition", "Return", "Space", "wait-end", "Return")
+    steps = ("type:partition", "Return", "Space", "wait-end", "wait:Vous pouvez fermer")
     _, searched, missing, started, installed, opened = states(locale_dir, tools, "fr", *steps)
     assert "Pas installé" in str(lines(searched, "tools")[0]["texts"])
     # The keyboard goes to the button.
     assert ["Installer", "Button"] in cast(list[list[str]], missing["buttons"])
     assert (missing["focus"], missing["button"], missing["keyboard"]) == ("", "Installer", "Installer")
-    assert missing["error"] is False
+    names = {"dnfdragora": "dnfdragora", "emporium": "Emporium"}
+    tool = "Gestionnaire de partitions de KDE"
+    assert (missing["message"], missing["error"]) == (
+        f"{tool} n’est pas installé. «\u00a0Installer\u00a0» ouvre {names[installer]}, "
+        f"puis {tool} s’ouvrira tout seul.",
+        False,
+    )
     # The button goes away: the keyboard is on the entry.
     assert (started["message"], started["focus"]) == ("", "entryList")
-    # The entry is up to date without a new start of Arcana, and nothing is said about it.
+    # The entry is up to date without a new start of Arcana.
     assert "Pas installé" not in str(lines(installed, "tools")[0]["texts"])
-    assert (installed["message"], installed["search"]) == ("", "partition")
-    assert "Ouverture\u00a0: Gestionnaire de partitions de KDE…" in cast(list[str], opened["notifications"])
+    assert (installed["search"], opened["search"]) == ("partition", "partition")
+    # It opens by itself. The message stays, the keyboard does not move, and Arcana looks no more.
+    assert (opened["message"], opened["error"], opened["focus"]) == (
+        f"{tool} est installé et s’ouvre. Vous pouvez fermer {names[installer]}.",
+        False,
+        "entryList",
+    )
+    assert (started["looking"], opened["looking"]) == (True, False)
     assert said.read_text(encoding="utf-8") == f"{arguments}\n"
 
 
@@ -784,6 +796,8 @@ def test_an_installation_that_is_cancelled_is_not_an_error(locale_dir: Path, too
     assert (found[-1]["message"], found[-1]["notifications"]) == ("", ["Opening dnfdragora..."])
     assert found[-1]["ended"] == [["dnfdragora", 0]]
     assert "Not installed" in str(lines(found[-1], "tools")[1]["texts"])
+    # The installer may still be open for a user who has a doubt.
+    assert found[-1]["looking"]
 
 
 @pytest.mark.usefixtures("kirigami")

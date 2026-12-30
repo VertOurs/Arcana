@@ -35,6 +35,11 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "{tool} is installed and opens. You can close {installer}."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "Your choice could not be saved. Reason given by the system: {reason}"
 msgstr ""
 
@@ -62,6 +67,13 @@ msgstr ""
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "Not installed (Mageia package: {package})"
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid ""
+"{tool} is not installed. \"Install\" opens {installer}, then {tool} will "
+"open by itself."
 msgstr ""
 
 #: src/arcana/core/control_center.py

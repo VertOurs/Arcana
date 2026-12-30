@@ -50,6 +50,11 @@ msgstr "Arcana n’a pas pu lire sa liste d’outils :"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "{tool} is installed and opens. You can close {installer}."
+msgstr "{tool} est installé et s’ouvre. Vous pouvez fermer {installer}."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "Your choice could not be saved. Reason given by the system: {reason}"
 msgstr ""
 "Votre choix n’a pas pu être enregistré. Raison donnée par le système : "
@@ -82,6 +87,15 @@ msgstr "Pas installé"
 #, python-brace-format
 msgid "Not installed (Mageia package: {package})"
 msgstr "Pas installé (paquet Mageia : {package})"
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid ""
+"{tool} is not installed. \"Install\" opens {installer}, then {tool} will "
+"open by itself."
+msgstr ""
+"{tool} n’est pas installé. « Installer » ouvre {installer}, puis {tool} "
+"s’ouvrira tout seul."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format

@@ -11,7 +11,7 @@ A step is one of:
 * "hover:LINE", which puts the mouse over a line;
 * "no-browser", after which nothing can open an address;
 * "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
-* "wait-end", which waits until every tool has ended, 10 seconds at most;
+* "wait-end", which waits until every tool has ended, 10 seconds at most, the ones that are awaited left out;
 * "look", which does nothing: only the state is printed;
 * "smallest", which gives the window its smallest size, and "size:1044x648", another one;
 * "measure", which also gives the colours really drawn for each text that is inside the window;
@@ -66,6 +66,8 @@ DELAY = 150
 PATIENCE = 10
 # Command and exit status of the tools that ended.
 ENDED: list[tuple[str, int]] = []
+# The one of Arcana.
+LAUNCHERS: list[Launcher] = []
 # The addresses that a browser would have opened.
 PAGES: list[str] = []
 MENUS = ("toolMenu", "generalMenu")
@@ -74,6 +76,10 @@ DIALOGS = ("shortcutsDialog", "aboutDialog")
 
 class RecordingLauncher(Launcher):
     """The launcher of Arcana, which also notes how each tool ended."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        LAUNCHERS.append(self)
 
     def ended(self) -> list[tuple[Alternative, int]]:
         ended = super().ended()
@@ -543,8 +549,9 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "current": child("entryList").property("currentIndex"),
             "place": child("entryList").property("contentY"),
             "pages": PAGES,
-            # Whether Arcana still watches an open tool.
-            "watching": watch.isActive(),
+            # Whether a tool is still open, and whether Arcana still looks for something each second.
+            "watching": any(launcher.is_waiting for launcher in LAUNCHERS),
+            "looking": watch.isActive(),
             "ended": ENDED,
             "message": message.property("text") if message.property("visible") else "",
             # Something went wrong: Kirigami.MessageType.Error, the last of its four kinds.

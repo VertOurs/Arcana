@@ -21,6 +21,7 @@ class FakeCenter(ControlCenter):
 
     waiting = False
     ended: tuple[Ending, ...] = ()
+    arrived: Answer | None = None
 
     def __init__(self) -> None:
         pass
@@ -48,6 +49,10 @@ class FakeCenter(ControlCenter):
     def install(self, entry_id: str) -> Answer:
         self.waiting = True
         return Answer(True, f"installing {entry_id}")
+
+    def arrival(self) -> Answer | None:
+        found, self.arrived = self.arrived, None
+        return found
 
     @property
     def is_waiting(self) -> bool:
@@ -128,6 +133,20 @@ def test_looks_at_the_installer_until_it_ends(bridge: Backend, center: FakeCente
     wait_until(lambda: not is_running(bridge))
     assert said == []
     assert ended == [True]
+
+
+def test_says_once_that_the_installed_tool_arrived(bridge: Backend, center: FakeCenter) -> None:
+    said: list[tuple[str, bool]] = []
+    bridge.toolArrived.connect(lambda text, error: said.append((text, error)))
+    bridge.install("tool")
+    center.arrived = Answer(True, "it opens")
+    wait_until(lambda: bool(said))
+    # The tool cannot open here.
+    center.arrived = Answer(False, "it cannot", error=True)
+    wait_until(lambda: len(said) == 2)
+    center.waiting = False
+    wait_until(lambda: not is_running(bridge))
+    assert said == [("it opens", False), ("it cannot", True)]
 
 
 def test_gives_the_entries_as_plain_values(bridge: Backend) -> None:

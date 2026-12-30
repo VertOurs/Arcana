@@ -30,6 +30,8 @@ class Backend(QObject):
     toolFailed = Signal(str)
     # A tool did not open, most often because the user closed the password window: the text to display.
     toolNotOpened = Signal(str)
+    # The tool that the user asked to install is there: the text to display, and whether it is an error.
+    toolArrived = Signal(str, bool)
     # A tool ended, whatever its end: what is installed may have changed.
     toolEnded = Signal()
 
@@ -93,6 +95,9 @@ class Backend(QObject):
         return asdict(answer)
 
     def _look_at_tools(self) -> None:
+        arrival = self._control_center.arrival()
+        if arrival:
+            self.toolArrived.emit(arrival.message, arrival.error)
         endings = self._control_center.endings()
         for ending in endings:
             if ending.message:
