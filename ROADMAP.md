@@ -3,9 +3,9 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-31)
 
-- Four versions wait for the merge, each one made from the branch of the one before: 0.9.0 (branch `feature/new-window`, pull request 13), 0.10.0 (branch `milestone/0.10.0-tools`, pull request 14), 0.10.1 (branch `milestone/0.10.1-acceptance`, pull request 15): Arcana tried from a new Mageia, the screenshots, and the documents read again; 0.10.2 (branch `milestone/0.10.2-fixes`, pull request 16): what three reviews of 0.10.1 found. Only 0.9.0 ran on the virtual machine.
+- Four versions wait for the merge, each one made from the branch of the one before: 0.9.0 (branch `feature/new-window`, pull request 13), 0.10.0 (branch `milestone/0.10.0-tools`, pull request 14), 0.10.1 (branch `milestone/0.10.1-acceptance`, pull request 15): Arcana tried from a new Mageia, the screenshots, and the documents read again; 0.10.2 (branch `milestone/0.10.2-fixes`, pull request 16): what three reviews of 0.10.1 found. 0.9.0 and 0.10.2 ran on the virtual machine, good.
 - Only fixes from here to 1.0.0.
-- Next action (VertOurs): play a full run of the acceptance test on the last branch (`bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.2-fixes`), and answer "Decisions waiting for VertOurs" (`docs/internal/STATE.md`). Then merge the four, in this order.
+- Next action (VertOurs): merge pull request 13, then 16 alone, which holds 14 and 15 (VertOurs, 2026-12-31). The acceptance on a real computer, and "Decisions waiting for VertOurs" (`docs/internal/STATE.md`).
 - Blockers: none.
 <!-- RESUME:END -->
 
@@ -85,7 +85,7 @@ In this order. Each step belongs to VertOurs, except the fixes.
 5. Done on 2026-12-29: the audit. The acceptance of VertOurs stays to do.
 6. Done on 2026-12-30: the fixes, version 0.8.1, and one full run of the acceptance test on them, thirteen scenarios of thirteen (`scripts/acceptance/README.md`, "After the eighth run").
 7. Version 0.9.0, the new window (branch `feature/new-window`, ADR 0011). One full run of the acceptance test, done on 2026-12-30, thirteen scenarios of thirteen (`scripts/acceptance/README.md`, "After the ninth run"). The merge stays to do.
-8. Version 0.10.0, the tools (branch `milestone/0.10.0-tools`, ADR 0012): a window to choose them, the usual ones brought by the package, an entry for the updates. Then version 0.10.1 (branch `milestone/0.10.1-acceptance`): the acceptance test also from a new Mageia that has nothing but the RPM of Arcana, played in a container, the screenshots and the documents. Then version 0.10.2 (branch `milestone/0.10.2-fixes`): what three reviews of 0.10.1 found, on the code and the security, on the window, and on the documents. A full run on the virtual machine and the merges stay to do.
+8. Version 0.10.0, the tools (branch `milestone/0.10.0-tools`, ADR 0012): a window to choose them, the usual ones brought by the package, an entry for the updates. Then version 0.10.1 (branch `milestone/0.10.1-acceptance`): the acceptance test also from a new Mageia that has nothing but the RPM of Arcana, played in a container, the screenshots and the documents. Then version 0.10.2 (branch `milestone/0.10.2-fixes`): what three reviews of 0.10.1 found, on the code and the security, on the window, and on the documents. One full run of the acceptance test on 0.10.2, for the three, done on 2026-12-31, fifteen scenarios of fifteen (`scripts/acceptance/README.md`, "After the tenth run"). The merges stay to do.
 9. The freeze again, and the acceptance of VertOurs.
 10. Version 1.0.0, in a pull request of its own; a session runs `scripts/rpm-lifecycle.sh` before the tag; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
 

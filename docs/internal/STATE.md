@@ -9,11 +9,11 @@ Updated: 2026-12-31
 | Version | Pull request | Branch | Proof |
 |---|---|---|---|
 | 0.9.0, the new window | 13 | `feature/new-window` | A full run of the acceptance test on 2026-12-30, thirteen scenarios of thirteen |
-| 0.10.0, the tools | 14 | `milestone/0.10.0-tools` | The CI. No run on a VM |
-| 0.10.1, a new Mageia and the documents | 15 | `milestone/0.10.1-acceptance` | The CI, and a whole Plasma session in a container with the real tools. No run on a VM |
-| 0.10.2, fixes | 16 | `milestone/0.10.2-fixes` | The CI, and the scenarios that changed in a container with the real tools. No run on a VM |
+| 0.10.0, the tools | 14 | `milestone/0.10.0-tools` | The CI. The tenth run of the acceptance test, on 0.10.2, on 2026-12-31 |
+| 0.10.1, a new Mageia and the documents | 15 | `milestone/0.10.1-acceptance` | The CI, and a whole Plasma session in a container with the real tools. The same run |
+| 0.10.2, fixes | 16 | `milestone/0.10.2-fixes` | The CI, and a full run of the acceptance test on 2026-12-31, fifteen scenarios of fifteen, no defect of Arcana |
 
-VertOurs merges, and nobody else. The order: 13, 14, 15, then this one.
+VertOurs merges, and nobody else. The order (VertOurs, 2026-12-31): 13, then 16 alone, once it is linked to `main` again. It holds 14 and 15, which are then closed.
 
 What 0.10.2 corrects: what three reviews of 0.10.1 found, on the code and the security, on the window, and on the documents (`CHANGELOG.md`). None of them found a defect that blocks version 1. What was left for later is in "Notes for later".
 
@@ -36,7 +36,7 @@ On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`.
 
 For VertOurs. Only what no automatic test and no container shows.
 
-- [ ] A full run of the acceptance test in the VM, on the last branch: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.2-fixes`. Then the points "à juger" of its report.
+- [x] A full run of the acceptance test in the VM, on 0.10.2, on 2026-12-31: `scripts/acceptance/README.md`, "After the tenth run".
 - [ ] On a real computer, with your eyes: the window "Choose the tools", the padlocks, a right click on "Disks and partitions"; the ring that turns once under the mouse, and nothing that turns when the animations are off; the chosen line and its border, in light and in dark.
 - [ ] Without Emporium, ten minutes as a new user: "Install and remove software", "Updates", the button "Install" of the scanner.
 - [ ] Print a page: "Printers" must say how to switch `cups` on in "System services". Do it, open "Printers" again: the message is gone.
@@ -53,7 +53,7 @@ Not verified by anyone: the tools of MATE, LXQt and Cinnamon from their own sess
 
 Every text of 0.8.0 was read again and confirmed by VertOurs on 2026-12-29. `&nbsp;` stands for a no-break space. Since then:
 
-Written for 0.10.2, **not confirmed yet** by VertOurs. A message is made of these sentences:
+Written for 0.10.2. Accepted by VertOurs on 2026-12-31: "A component is missing", the sentence of "Install" with dnfdragora, the advice on printing, and "closed before the end". The other ones are **not confirmed yet**. A message is made of these sentences:
 
 | English | French | When |
 |---|---|---|
@@ -150,9 +150,9 @@ The lines are those of `docs/SPEC.md`. "Container": Mageia 10, on 2026-12-31, ve
 
 | Line of the definition | Proof | Missing |
 |---|---|---|
-| The RPM installs on a fresh Mageia 10 | Container: `scripts/rpm-lifecycle.sh`, every step: beside Plasma, GNOME and Xfce alone, updated from 0.8.1, removed. The CI installs it on the bare image at each commit. VM: the ninth run (0.9.0) | The VM with 0.10.2 |
-| and the control center opens on Plasma, GNOME and Xfce | VM: the ninth run (0.9.0), the three desktops, in light and in dark, with the colours measured. The CI: the window, real keys, light and dark, on the three | The VM with 0.10.2 |
-| Every catalog entry that is installed launches correctly | Container: the 28 entries on a new Mageia with Plasma, 27 good. VM: the ninth run, the same. The firewall is the known defect of Mageia. The tools of the other desktops: one by one in containers (`docs/INVENTORY.md`) | Nothing |
+| The RPM installs on a fresh Mageia 10 | Container: `scripts/rpm-lifecycle.sh`, every step: beside Plasma, GNOME and Xfce alone, updated from 0.8.1, removed. The CI installs it on the bare image at each commit. VM: the tenth run (0.10.2) | Nothing |
+| and the control center opens on Plasma, GNOME and Xfce | VM: the tenth run (0.10.2), the three desktops, in light and in dark, with the colours measured. The CI: the window, real keys, light and dark, on the three | Nothing |
+| Every catalog entry that is installed launches correctly | Container: the 28 entries on a new Mageia with Plasma, 27 good. VM: the tenth run, the same. The firewall is the known defect of Mageia. The tools of the other desktops: one by one in containers (`docs/INVENTORY.md`) | Nothing |
 | (manual checklist run by VertOurs) | | **Missing**: "Review" above |
 | English and French are complete | `scripts/checks/check_translations.py`, at each commit. The French file is in the package: `mageia-install.sh` | The new texts, to confirm |
 | `scripts/check.sh` is green locally and in CI | The pull request of 0.10.2 | Nothing |
@@ -186,17 +186,15 @@ Chosen by Claude and applied, unless the line says "open". Each one is easy to t
 | "System logs" shows an ordinary user their own session only, without a word of KSystemLog | Keep for version 1, said in the README. Open for later: a line in the window, or another tool |
 | A double-click on the RPM brings fewer tools than dnf, without a word | Keep, said in the README and in the text of the release. The other way: no condition in the spec file, and each desktop gets the tools of the others |
 | Supported versions (`SECURITY.md`): the state of `main` only, then the last release only | Keep |
-| **0.10.2** | |
+| **0.10.2**: accepted by VertOurs, 2026-12-31, the five lines and the tools of LXQt and Cinnamon after version 1 | |
 | When the program is there and only its page is missing, the message speaks of a component and names the entry, not the program: "Printers" on Plasma after a double-click | Keep: the user may open System Settings every day. `_missing()` in `core/control_center.py` |
 | "Install" says what comes next with dnfdragora: Ok, then the administrator password | Keep: its window has a title that says nothing, and no sentence. The line `steps` of dnfdragora in the catalog: without it, the shorter text of Emporium |
 | "Printers" opens as before, and Arcana says at the same time how to switch printing on, when it is off | Keep: the page of Plasma sends the user to a button that cannot help. A commit of its own, easy to revert ("tell how to switch printing on"); or only the two lines `advice` of the catalog |
 | "No" to the packages that system-config-printer asks for ("Printers" outside Plasma and GNOME) is not an error. A real crash of it would look the same | Keep, as for Mageia Update. The line `cancel_status` in the catalog |
 | "closed before the end", and no longer "was not opened", for "no" to the first question of Mageia Update | Keep: true for "no" and for a crash. `_ending()` in `core/control_center.py`, and `po/fr.po` |
-| **Open** | |
-| More time for the job `mageia` of the CI: 45 minutes instead of 30 | Yes: `docs/internal/PROPOSALS.md`, 7. A protected file: only VertOurs changes it |
-
 Decided, and still to do:
 
+- In the pull request of 1.0.0, and nowhere else: the protected files `CLAUDE.md`, the texts of `.claude/hooks/`, and 45 minutes instead of 30 for the job `mageia` of the CI (VertOurs, 2026-12-31; `docs/internal/PROPOSALS.md`, 7).
 - In the pull request of 1.0.0: `docs/internal/` and the section "Central state" of `CLAUDE.md` go, everything else stays (VertOurs, 2026-12-29; `docs/internal/PUBLICATION.md`, point 2).
 - Before the tag: a session runs `scripts/rpm-lifecycle.sh`, which does not go into the CI (VertOurs, 2026-12-29).
 - After version 1: ask Mageia to let an ordinary user open msecgui (VertOurs, 2026-12-28).

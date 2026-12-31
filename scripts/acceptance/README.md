@@ -2,7 +2,7 @@
 
 One command on the computer that hosts the Mageia 10 virtual machine (VirtualBox), and one report to read in about ten minutes, in French: `rapport.html`.
 
-First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"), then a full run on version 0.8.0: the eleven scenarios of Plasma were played, `gnome` and `xfce` were not ("After the sixth run"). The same day, `gnome` and `xfce` alone ("After the seventh run"). On 2026-12-30, a full run on version 0.8.1, the thirteen scenarios ("After the eighth run"). The same day, a full run on version 0.9.0, with its new window ("After the ninth run"). Versions 0.10.0, with its tools, and 0.10.1, with the scenarios of a new Mageia: not run on a VM yet. What is proved without a VM: "What the tests prove".
+First run on 2026-12-25, commit 34b89ee: the nine scenarios, ten minutes, the VM powered off at the end. What it taught: "After the first run" below. Second run on 2026-12-26, commit dd20f79: ten scenarios, twenty-four minutes, the VM powered off at the end ("After the second run"). The same day, `install-button` alone, commit 4861c42 ("After the third run"). On 2026-12-28, the six scenarios of M3a ("After the fourth run"). On 2026-12-29, the four scenarios of M3b ("After the fifth run"), then a full run on version 0.8.0: the eleven scenarios of Plasma were played, `gnome` and `xfce` were not ("After the sixth run"). The same day, `gnome` and `xfce` alone ("After the seventh run"). On 2026-12-30, a full run on version 0.8.1, the thirteen scenarios ("After the eighth run"). The same day, a full run on version 0.9.0, with its new window ("After the ninth run"). On 2026-12-31, a full run on version 0.10.2, the fifteen scenarios, for 0.10.0 and 0.10.1 too ("After the tenth run"). What is proved without a VM: "What the tests prove".
 
 ## What it does
 
@@ -92,7 +92,7 @@ Without the name of a scenario, the fifteen scenarios are played, in this order:
 - What only a person can see on a picture is "à juger" in the report, and is not counted among the checks.
 - A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played. After a change of session, a VM that gives no answer any more stops the run too: the report gives the last error of VBoxManage, and says which scenarios were not played for that reason.
 
-Time: about thirty minutes are expected for the fifteen scenarios since 0.10.1 (not measured on a VM yet; the thirteen of Plasma took twenty-one minutes in a container, on 2026-12-31). The sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The ninth run, with the two views of 0.9.0, took twenty-three minutes. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
+Time: the tenth run, with the fifteen scenarios since 0.10.1, took twenty-four minutes. The sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The ninth run, with the two views of 0.9.0, took twenty-three minutes. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
 
 ## After the first run
 
@@ -231,7 +231,7 @@ Found by this run, and changed since (0.10.0):
 
 Not proved by this run: the ring that turns, on a real screen; "Report a problem..." in a real browser; the voice of Orca on the button "Install".
 
-Changed for 0.10.0, not run on a VM yet:
+Changed for 0.10.0, played in the VM since ("After the tenth run"):
 
 - `start-light` and `start-dark` check the four lines of the general menu, and measure the window "Choose the tools" with one line open, in light and in dark, with a picture.
 - `other-tool` and `screen-reader` go through that window: the menu of an entry is gone.
@@ -239,7 +239,7 @@ Changed for 0.10.0, not run on a VM yet:
 - `install-button` takes "Free up space", whose tool on Plasma is Filelight now. Once installed, the tool must open by itself; it is then closed. Cancelled, nothing must open. The button of "Disks and partitions" still opens the page of KDE Partition Manager in Emporium.
 - `software` also opens "Updates", with Emporium (its page of the updates: a person looks at the picture), then without it.
 
-Changed for 0.10.1, not run on a VM yet:
+Changed for 0.10.1, played in the VM since:
 
 - Two new scenarios, `fresh` and `double-click`, and two new points of the report, 12 and 13.
 - The step `install` removes the packages that only the build needed: one of them could hide a package that the RPM of Arcana should ask for. It writes the services and the open ports before and after the installation of Arcana.
@@ -248,7 +248,26 @@ Changed for 0.10.1, not run on a VM yet:
 - What `software` and `install-button` did without Emporium is in `fresh` now, on a system that never had it. Nothing removes Emporium any more.
 - The firewall takes thirty seconds instead of three minutes: its defect is known, and nothing comes after that.
 
-Changed for 0.10.2, not run on a VM yet: the messages that the scenarios read have the new sentences (a missing component, what to do in dnfdragora, "closed before the end"), and `fresh` checks that "Printers" says how to switch printing on. Played in the same container as 0.10.1, on 2026-12-31: `double-click` is good, and `fresh` has 55 checks good of 56. The firewall is the last one, the known defect of Mageia.
+Changed for 0.10.2, played in the VM since: the messages that the scenarios read have the new sentences (a missing component, what to do in dnfdragora, "closed before the end"), and `fresh` checks that "Printers" says how to switch printing on. Played in the same container as 0.10.1, on 2026-12-31: `double-click` is good, and `fresh` has 55 checks good of 56. The firewall is the last one, the known defect of Mageia.
+
+## After the tenth run
+
+A full run, in the VM, on 2026-12-31 (version 0.10.2, commit `6c43ccc` of the branch `milestone/0.10.2-fixes`): twenty-four minutes, fifteen scenarios played out of fifteen. The report, its records and its 142 pictures were read. No defect of Arcana was found.
+
+- `fresh`, a new Mageia without Emporium: 55 checks good of 56. 27 entries of 28 open and close with the status 0. The last one is the firewall: the known defect of Mageia (bug 37034).
+- Each padlock says the truth: every password that was expected came, and no other.
+- The button "Install" is good with dnfdragora, cancelled then accepted, and with Emporium: the tool opens by itself.
+- `double-click` is good. Missing after it: the tools for the disks, the disk space and the logs, as the README says.
+- "No" to Mageia Update: Arcana says that it closed before the end, without an error. "Printers" shows its advice.
+- The window is good in cards and in a list: 71 texts measured, the lowest contrast 6.7 in light and 5.9 in dark. GNOME and Xfce too, in the three accounts: 67 texts, 6.7 and 5.9.
+- Orca says everything in French. No crash in the journal.
+
+Two facts, not defects of Arcana:
+
+- The first mirror that Mageia Update offered had stopped on 2026-12-23. Its list of updates was empty, while Emporium found thirty of them eleven minutes later.
+- On a screen of 1280 by 800, the window of the tool hides most of the advice of "Printers". It can be read once that window is moved or closed.
+
+Not proved by this run: the second screen of Timeshift, a real print, a real scanner.
 
 ## The scenarios `fresh` and `double-click`
 
@@ -264,7 +283,7 @@ Added on 2026-12-31 for 0.10.1. The first real users have a new Mageia, no Empor
 
 `double-click`: Arcana is removed with dnf, then its RPM is given to gurpmi, the program that a double-click starts on Mageia. "Return" answers each of its questions, and the password is typed. gurpmi must end with 0. The report lists the tools that are missing: gurpmi ignores the packages that the RPM recommends for one desktop only (`docs/adr/0012-tools-that-come-with-arcana.md`).
 
-What was tried, on 2026-12-31, in a container: a new Mageia 10 with Plasma, up to date, without the build packages, with systemd, logind, the real Plasma session on Wayland, its real password window, real keys, the real tools, and a stand-in for VBoxManage that does what the host asks. The graphics card, the real VirtualBox and sddm were not there. Not run on a VM yet.
+What was tried, on 2026-12-31, in a container: a new Mageia 10 with Plasma, up to date, without the build packages, with systemd, logind, the real Plasma session on Wayland, its real password window, real keys, the real tools, and a stand-in for VBoxManage that does what the host asks. The graphics card, the real VirtualBox and sddm were not there: the tenth run had them.
 
 - `fresh`: 55 checks, 54 good, in eight minutes. The firewall is the last one (the known defect of Mageia). Only the scanner was missing. "No" to Mageia Update gave 255 and the reminder; "Yes" went to the list of the updates. Timeshift opened its assistant and closed without a crash. Skanpage, installed with dnfdragora while rpmdrake was open, opened by itself in front of both.
 - `double-click`: good, in 46 seconds. Missing after it: the tools for the disks, the printers, the disk space and the logs. "Date and time" then opens drakclock, because `qtlocation6` is missing too.

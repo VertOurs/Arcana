@@ -23,7 +23,7 @@ Arcana gathers the system settings of Mageia 10 in one window: software, network
 
 > **Arcana is unofficial.** It is not made, supported or endorsed by the Mageia project. Please report its problems [here](https://github.com/VertOurs/Arcana/issues), not to Mageia.
 
-**Status: before version 1 (0.10.2).** What is left before 1.0.0: one more test in a virtual machine and on a real computer, and a review. Nothing is released yet: the package comes from the CI, as explained below.
+**Status: before version 1 (0.10.2).** What is left before 1.0.0: a test on a real computer. Nothing is released yet: the package comes from the CI, as explained below.
 
 ## What it does
 
@@ -75,8 +75,8 @@ dnf removes with it what came with it, the tools too, except those that you aske
 
 | Desktop | What was tried |
 |---|---|
-| Plasma | In a Mageia 10 virtual machine, version 0.9.0: started from the menu in light and in dark, in cards and in a list, with the colours measured, the password window, the keyboard, the screen reader, the choice of another tool, and 27 of the 28 entries opened and closed. In a whole Plasma session in a container, version 0.10.1, with the real tools: the same, and a new Mageia that has nothing but the package of Arcana, with each entry opened for the first time, the updates, the button "Install" and the package opened with a double-click. In both, the entry that does not open is the firewall (a defect of Mageia, below) |
-| GNOME, Xfce | In the same virtual machine, version 0.9.0, in a session of each: the window, each category, "Date and time", light and dark, in an account that has opened Plasma too. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark, in an account that has opened Plasma too |
+| Plasma | In a Mageia 10 virtual machine, version 0.10.2: a new Mageia without Emporium, with each entry opened for the first time, the updates, the button "Install" and the package opened with a double-click. Then the start from the menu in light and in dark, in cards and in a list, with the colours measured, the password window, the keyboard, the screen reader and the choice of another tool. 27 of the 28 entries open and close. The other one is the firewall (a defect of Mageia, below) |
+| GNOME, Xfce | In the same virtual machine, version 0.10.2, in a session of each: the window, each category, "Date and time", light and dark, in an account that has opened Plasma too. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark, in an account that has opened Plasma too |
 | MATE, LXQt, Cinnamon | In containers only: Arcana was opened once on each, and their tools one by one, outside their own session |
 
 The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
