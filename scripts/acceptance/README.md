@@ -248,7 +248,7 @@ Changed for 0.10.1, not run on a VM yet:
 - What `software` and `install-button` did without Emporium is in `fresh` now, on a system that never had it. Nothing removes Emporium any more.
 - The firewall takes thirty seconds instead of three minutes: its defect is known, and nothing comes after that.
 
-Changed for 0.10.2, not run on a VM yet: the messages that the scenarios read have the new sentences (a missing component, what to do in dnfdragora, "closed before the end"), and `fresh` checks that "Printers" says how to switch printing on.
+Changed for 0.10.2, not run on a VM yet: the messages that the scenarios read have the new sentences (a missing component, what to do in dnfdragora, "closed before the end"), and `fresh` checks that "Printers" says how to switch printing on. Played in the same container as 0.10.1, on 2026-12-31: `double-click` is good, and `fresh` has 55 checks good of 56. The firewall is the last one, the known defect of Mageia.
 
 ## The scenarios `fresh` and `double-click`
 

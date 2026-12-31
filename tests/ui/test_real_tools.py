@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from arcana.core.catalog import load_catalog
+from arcana.core.selection import exists
 from arcana.ui.application import APPLICATION_ID
 
 if TYPE_CHECKING:
@@ -47,11 +48,17 @@ def arcana(desktop: Desktop, start_arcana: Callable[[str], Arcana]) -> Arcana:
     return start_arcana("en")
 
 
+def advice(entry_id: str) -> str:
+    """What Arcana says beside the tool: only for the printers, whose service is off in a container."""
+    (entry,) = [entry for entry in CATALOG.entries if entry.id == entry_id]
+    return entry.advice if entry.advice and not exists(entry.advice_without) else ""
+
+
 def open_tool(desktop: Desktop, arcana: Arcana, words: str, entry: str, window: str) -> None:
     """Open an entry as a user does: type words of its name, press Enter, and see its window in front."""
     assert arcana.press(f"type:{words}")["entries"][0] == entry
     state = arcana.press("Return")
-    assert state["message"] == ""
+    assert state["message"] == advice(entry)
     assert state["watching"]
     desktop.wait_until(f"the window of {entry}", lambda: desktop.active() == window)
 
@@ -85,7 +92,7 @@ def opens_and_takes_over_when_it_closes(
     desktop.wait_until(f"the title {title}", lambda: any(title in seen.caption for seen in desktop.windows()))
     desktop.close(window, lambda: not arcana.press("look")["watching"])
     # Arcana has seen the end of the tool, and has nothing to say about it.
-    assert arcana.press("look")["message"] == ""
+    assert arcana.press("look")["message"] == advice(entry)
     desktop.wait_until("Arcana in front again", lambda: desktop.active() == APPLICATION_ID)
     # Arcana still works.
     assert arcana.press("Escape")["search"] == ""
