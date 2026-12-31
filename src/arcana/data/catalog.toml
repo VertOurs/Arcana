@@ -24,7 +24,7 @@
 # (docs/INVENTORY.md, "Passwords"). Not the same tools as "root_window". Arcana only says so.
 
 # "cancel_status": the exit status of a tool that the user leaves at its first question. Arcana then says
-# that the tool was not opened, not that it stopped with an error (ADR 0009, "Launch").
+# that the tool closed before the end, not that it stopped with an error (ADR 0009, "Launch").
 
 # "note": a few words under the name of the tool, in the window "Choose the tools". Without it, Arcana
 # says that the tool is the one of the desktop, a tool of Mageia, or a tool that works everywhere.
@@ -36,7 +36,8 @@
 # in one colour ("-symbolic"), as KDE asks: https://develop.kde.org/hig/icons
 # An entry has a drawing of Arcana, src/arcana/ui/images/entries/<id>.svg.
 
-# What installs a missing tool: the first one that is installed and knows the tool.
+# What installs a missing tool: the first one that is installed and knows the tool. "steps", if any: what
+# the user does in its window, for the message of the missing tool, where it goes after a colon.
 
 [[installer]]
 tool = "Emporium"
@@ -45,6 +46,7 @@ command = ["emporium", "--application", "appstream:{appstream}"]
 [[installer]]
 tool = "dnfdragora"
 command = ["dnfdragora", "--install", "{package}"]
+steps = "click Ok, then type the administrator password"
 
 [[category]]
 id = "software"

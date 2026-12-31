@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - On a busy computer, a screen reader said "Arcana" when the window opened, but not that the keyboard was in the search field. It says it each time now.
+- "Printers" no longer says that System Settings is not installed when only its page of the printers is missing: Arcana says that a component is missing. The same for every page of System Settings.
+- When a tool opens by itself after its installation, Arcana says that a password may be asked for.
+- "No" to the first question of Mageia Update: Arcana no longer says that it was not opened, but that it closed before the end.
+- The French messages are right for every name of a tool: "L'outil « Disques (GNOME) » n'est pas installé".
+
+### Changed
+
+- The message of a missing tool says what to do in dnfdragora: click Ok, then type the administrator password.
 
 ## [0.10.1] - 2026-12-31
 

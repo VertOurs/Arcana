@@ -45,6 +45,7 @@ command = ["store", "--open", "id:{appstream}"]
 [[installer]]
 tool = "Package Tool"
 command = ["package-tool", "{package}"]
+steps = "click Yes"
 """
 
 
@@ -83,7 +84,7 @@ def test_reads_every_field(tmp_path: Path) -> None:
     )
     installers = (
         Installer("Store", ("store", "--open", "id:{appstream}"), "appstream"),
-        Installer("Package Tool", ("package-tool", "{package}"), "package"),
+        Installer("Package Tool", ("package-tool", "{package}"), "package", "click Yes"),
     )
     categories = (Category("disks", "Disks", "drive-harddisk"),)
     assert load(tmp_path, VALID) == Catalog(categories, (entry,), installers)

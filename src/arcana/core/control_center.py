@@ -15,7 +15,15 @@ from arcana.core.catalog import Alternative, Catalog, Category, Entry
 from arcana.core.launcher import Launcher
 from arcana.core.privileges import can_show_root_window
 from arcana.core.search import search
-from arcana.core.selection import choose, installation, is_installed, is_shown, listed, suggest
+from arcana.core.selection import (
+    choose,
+    installation,
+    is_incomplete,
+    is_installed,
+    is_shown,
+    listed,
+    suggest,
+)
 from arcana.core.settings import choose_view, chosen_view, forget_tools, prefer_tool, preferred_tools
 
 # Exit statuses of pkexec, passed on by the tools that use it. Both can mean that the user closed
@@ -143,7 +151,7 @@ class ControlCenter:
         if tool is None:
             missing = suggest(entry, self._desktops)
             installer = installation(self._catalog.installers, missing)
-            return Answer(False, self._missing(missing, installer), installer is not None)
+            return Answer(False, self._missing(entry, missing, installer), installer is not None)
         if self._awaited and self._awaited.opens and self._awaited.entry == entry:
             # Opened by the user before Arcana did it.
             self._awaited = None
@@ -170,7 +178,7 @@ class ControlCenter:
         installer = installation(self._catalog.installers, tool)
         if installer is None:
             # Removed since the button was displayed.
-            return Answer(False, self._missing(tool, installer))
+            return Answer(False, self._missing(entry, tool, installer))
         answer = self._start(installer)
         if answer.started:
             # The last tool that the user asked for wins.
@@ -193,20 +201,31 @@ class ControlCenter:
             return None
         if not awaited.opens:
             problem = self.prefer(awaited.entry.id, awaited.tool.command[0])
-            message = self._translations.gettext('{tool} is installed. It now opens "{entry}".')
-            entry = self._translations.gettext(awaited.entry.name)
+            if awaited.was_incomplete:
+                message = self._translations.gettext(
+                    'The missing component is installed. {tool} now opens "{entry}".'
+                )
+            else:
+                message = self._translations.gettext('{tool} is installed. It now opens "{entry}".')
             return Answer(
-                False,
-                problem or message.format(tool=self._name(awaited.tool), entry=entry),
-                error=problem != "",
+                False, problem or self._fill(message, awaited.tool, awaited.entry), error=problem != ""
             )
         answer = self._start(awaited.tool)
         if not answer.started:
             return answer
-        message = self._translations.gettext("{tool} is installed and opens. You can close {installer}.")
-        return Answer(
-            True, message.format(tool=self._name(awaited.tool), installer=self._name(awaited.installer))
+        if awaited.was_incomplete:
+            message = self._translations.gettext('The missing component is installed, and "{entry}" opens.')
+        else:
+            message = self._translations.gettext("{tool} is installed and opens.")
+        sentences = [self._fill(message, awaited.tool, awaited.entry)]
+        if awaited.tool.asks_password:
+            sentences.append(self._translations.gettext("A password may be asked for."))
+        sentences.append(
+            self._translations.gettext("You can close {installer}.").format(
+                installer=self._name(awaited.installer)
+            )
         )
+        return Answer(True, " ".join(sentences))
 
     def tasks(self) -> list[Task]:
         """The entries that several tools can open, in the order of the categories."""
@@ -288,12 +307,11 @@ class ControlCenter:
                 "{tool} could not start. Reason given by the system: {reason}"
             )
             return Answer(False, message.format(tool=self._name(tool), reason=error.strerror), error=True)
+        message = self._translations.gettext("Opening {tool}...").format(tool=self._name(tool))
         if tool.asks_password:
             # Not certain: an administrator can change the rules of polkit.
-            message = self._translations.gettext("Opening {tool}... A password may be asked for.")
-        else:
-            message = self._translations.gettext("Opening {tool}...")
-        return Answer(True, message.format(tool=self._name(tool)))
+            message += " " + self._translations.gettext("A password may be asked for.")
+        return Answer(True, message)
 
     @property
     def is_waiting(self) -> bool:
@@ -308,6 +326,10 @@ class ControlCenter:
     def _name(self, tool: Alternative) -> str:
         """The name of a tool, as its own window has it. Only displayed: the settings keep its command."""
         return self._translations.gettext(tool.tool)
+
+    def _fill(self, message: str, tool: Alternative, entry: Entry) -> str:
+        """Put the names in a message about the tool of an entry."""
+        return message.format(tool=self._name(tool), entry=self._translations.gettext(entry.name))
 
     def _translate(self, text: str) -> str:
         """Translate an optional text: gettext answers an empty one with the header of its file."""
@@ -344,7 +366,11 @@ class ControlCenter:
             notice = ""
         elif can_install:
             # The button "Install" knows the package.
-            notice = self._translations.gettext("Not installed")
+            notice = (
+                self._translations.gettext("A component is missing")
+                if is_incomplete(tool)
+                else self._translations.gettext("Not installed")
+            )
         else:
             notice = self._notice(tool)
         return Tool(
@@ -374,24 +400,43 @@ class ControlCenter:
             package=tool.package
         )
 
-    def _missing(self, tool: Alternative, installer: Alternative | None) -> str:
-        if installer:
-            message = self._translations.gettext(
-                '{tool} is not installed. "Install" opens {installer}, then {tool} will open by itself.'
+    def _missing(self, entry: Entry, tool: Alternative, installer: Alternative | None) -> str:
+        """What to say of a tool that cannot open: what is missing, then how to get it."""
+        if is_incomplete(tool):
+            # The user may have this tool open every day: only the part for this entry is missing.
+            missing = self._translations.gettext('A component is missing for "{entry}".')
+        else:
+            missing = self._translations.gettext("{tool} is not installed.")
+        sentences = [self._fill(missing, tool, entry)]
+        if installer and installer.steps:
+            sentences.append(
+                self._translations.gettext(
+                    '"Install" opens {installer}: {steps}. The tool will then open by itself.'
+                ).format(installer=self._name(installer), steps=self._translations.gettext(installer.steps))
             )
-            return message.format(tool=self._name(tool), installer=self._name(installer))
-        if tool.package is None:
-            return self._translations.gettext("{tool} is not installed.").format(tool=self._name(tool))
-        message = self._translations.gettext(
-            "{tool} is not installed. The Mageia package to install is: {package}"
-        )
-        return message.format(tool=self._name(tool), package=tool.package)
+        elif installer:
+            sentences.append(
+                self._translations.gettext(
+                    '"Install" opens {installer}, then the tool will open by itself.'
+                ).format(installer=self._name(installer))
+            )
+        elif tool.package:
+            sentences.append(
+                self._translations.gettext("The Mageia package to install is: {package}").format(
+                    package=tool.package
+                )
+            )
+        return " ".join(sentences)
 
     def _ending(self, tool: Alternative, status: int) -> Ending:
         if status == 0:
             return Ending(False, "")
-        if status in (*NOT_OPENED, tool.cancel_status):
+        if status in NOT_OPENED:
             message = self._translations.gettext("{tool} was not opened.")
+            return Ending(False, message.format(tool=self._name(tool)))
+        if status == tool.cancel_status:
+            # The user said no, or the tool crashed: it gives the same status, and this is true for both.
+            message = self._translations.gettext("{tool} closed before the end.")
             return Ending(False, message.format(tool=self._name(tool)))
         message = self._translations.gettext(
             "{tool} stopped with an error (status {status}). "

@@ -140,7 +140,9 @@ def test_says_that_a_tool_is_missing(view: str, arcana: Arcana, orca: Orca) -> N
     said = orca.hears(SOFTWARE, SENTENCE, NOTICE[view])
     assert [times(said, text) for text in (SOFTWARE, SENTENCE, "Pas installé")] == [1, 1, 1]
     arcana.press("Return")
-    message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
+    message = (
+        "L’outil «\u00a0rpmdrake\u00a0» n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
+    )
     assert times(orca.hears(message), message) == 1
 
 
@@ -154,8 +156,8 @@ def test_says_that_a_missing_tool_can_be_installed(
     # The message once, then its button, which has the keyboard.
     said = orca.hears("Installer button.")
     message = (
-        "rpmdrake n’est pas installé. «\u00a0Installer\u00a0» ouvre dnfdragora, "
-        "puis rpmdrake s’ouvrira tout seul."
+        "L’outil «\u00a0rpmdrake\u00a0» n’est pas installé. «\u00a0Installer\u00a0» ouvre dnfdragora\u00a0: "
+        "cliquez sur Ok, puis tapez le mot de passe administrateur. L’outil s’ouvrira tout seul."
     )
     assert times(said, message) == 1
     arcana.press("Escape")
@@ -221,10 +223,10 @@ def test_reads_the_general_menu_and_its_windows(arcana: Arcana, orca: Orca) -> N
     [
         (
             3,
-            "drakboot s’est arrêté sur une erreur (code 3). "
+            "L’outil «\u00a0drakboot\u00a0» s’est arrêté sur une erreur (code 3). "
             "Pour voir les détails, lancez cette commande dans un terminal\u00a0: drakboot",
         ),
-        (126, "drakboot n’a pas été ouvert."),
+        (126, "L’outil «\u00a0drakboot\u00a0» n’a pas été ouvert."),
     ],
 )
 def test_says_that_a_tool_opens_and_how_it_ends(
@@ -251,11 +253,11 @@ def test_says_the_message_that_came_behind_another_window(
             desktop.wait_until("the end of the tool", lambda: arcana.press("look")["message"])
             desktop.focus(APPLICATION_ID)
             said = orca.hears(
-                "drakboot s’est arrêté sur une erreur (code 3). "
+                "L’outil «\u00a0drakboot\u00a0» s’est arrêté sur une erreur (code 3). "
                 "Pour voir les détails, lancez cette commande dans un terminal\u00a0: drakboot"
             )
             # Once, and not before the user came back.
-            assert len([text for text in said if text.startswith("drakboot s’est arrêté")]) == 1
+            assert times(said, "s’est arrêté sur une erreur") == 1
         finally:
             other.kill()
 
@@ -337,5 +339,6 @@ def test_says_that_a_tool_of_the_window_was_installed(
     arcana.press("Return")
     orca.hears("Ouverture\u00a0: dnfdragora…")
     desktop.add_command("systemdgenie")
-    message = "SystemdGenie est installé. Il ouvre maintenant «\u00a0Services du système\u00a0»."
-    assert times(orca.hears(message), "SystemdGenie est installé") == 1
+    service = "«\u00a0Services du système\u00a0»"
+    message = f"L’outil «\u00a0SystemdGenie\u00a0» est installé. Il ouvre maintenant {service}."
+    assert times(orca.hears(message), "est installé") == 1

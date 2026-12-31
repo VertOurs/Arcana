@@ -55,7 +55,10 @@ NEXT = {"icons": "Right", "list": "Down"}
 # From any entry to the list of the categories, in both views.
 TO_CATEGORIES = ("Home", "Left")
 # The message of a missing tool, with dnfdragora.
-MISSING = '{0} is not installed. "Install" opens dnfdragora, then {0} will open by itself.'
+MISSING = (
+    '{0} is not installed. "Install" opens dnfdragora: click Ok, then type the administrator password. '
+    "The tool will then open by itself."
+)
 BUTTONS = ["View as icons", "View as a list", "General menu"]
 # The icon of ui/qml/Padlock.qml.
 PADLOCK = "changes-prevent-symbolic"
@@ -366,7 +369,9 @@ def test_enter_does_nothing_in_an_empty_list(locale_dir: Path, tools: Path) -> N
 @pytest.mark.usefixtures("kirigami")
 def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Path, view: str) -> None:
     _, state = states(locale_dir, tools, "fr", "click:Installer et supprimer des logiciels")
-    message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
+    message = (
+        "L’outil «\u00a0rpmdrake\u00a0» n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
+    )
     assert state["message"] == message
     # An information, and not an error.
     assert state["error"] is False
@@ -389,8 +394,8 @@ def test_shows_the_error_of_a_tool(locale_dir: Path, tools: Path) -> None:
 @pytest.mark.parametrize("status", [126, 127])
 def test_a_closed_password_window_is_not_an_error(locale_dir: Path, tools: Path, status: int) -> None:
     add_tool(tools, "drakhardware", f"exit {status}")
-    said = "HardDrake n’a pas été ouvert."
-    found = states(locale_dir, tools, "fr", "type:périphériques", "Return", f"wait:{said}")
+    said = "L’outil «\u00a0HardDrake\u00a0» n’a pas été ouvert."
+    found = states(locale_dir, tools, "fr", "type:périphériques", "Return", "wait:pas été ouvert")
     assert found[-1]["notifications"] == [
         "Ouverture\u00a0: HardDrake… Un mot de passe peut être demandé.",
         said,
@@ -794,11 +799,17 @@ def test_installs_a_missing_tool_with_the_keyboard(
     # The keyboard goes to the button.
     assert ["Installer", "Button"] in cast(list[list[str]], missing["buttons"])
     assert (missing["focus"], missing["button"], missing["keyboard"]) == ("", "Installer", "Installer")
-    names = {"dnfdragora": "dnfdragora", "emporium": "Emporium"}
-    tool = "Gestionnaire de partitions de KDE"
+    # Only dnfdragora has a question that the user must answer in its window.
+    name, then = {
+        "dnfdragora": (
+            "dnfdragora",
+            "\u00a0: cliquez sur Ok, puis tapez le mot de passe administrateur. L’outil s’ouvrira tout seul.",
+        ),
+        "emporium": ("Emporium", ", puis l’outil s’ouvrira tout seul."),
+    }[installer]
+    tool = "L’outil «\u00a0Gestionnaire de partitions de KDE\u00a0»"
     assert (missing["message"], missing["error"]) == (
-        f"{tool} n’est pas installé. «\u00a0Installer\u00a0» ouvre {names[installer]}, "
-        f"puis {tool} s’ouvrira tout seul.",
+        f"{tool} n’est pas installé. «\u00a0Installer\u00a0» ouvre {name}{then}",
         False,
     )
     # The button goes away: the keyboard is on the entry.
@@ -808,7 +819,7 @@ def test_installs_a_missing_tool_with_the_keyboard(
     assert (installed["search"], opened["search"]) == ("partition", "partition")
     # It opens by itself. The message stays, the keyboard does not move, and Arcana looks no more.
     assert (opened["message"], opened["error"], opened["focus"]) == (
-        f"{tool} est installé et s’ouvre. Vous pouvez fermer {names[installer]}.",
+        f"{tool} est installé et s’ouvre. Un mot de passe peut être demandé. Vous pouvez fermer {name}.",
         False,
         "entryList",
     )

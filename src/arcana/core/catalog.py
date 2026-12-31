@@ -19,7 +19,7 @@ COMMAND_NAME = re.compile(r"[^\s/]+")
 PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 
 ROOT_FIELDS = ("installer", "category", "entry")
-INSTALLER_FIELDS = ("tool", "command")
+INSTALLER_FIELDS = ("tool", "command", "steps")
 CATEGORY_FIELDS = ("id", "name", "icon")
 ENTRY_FIELDS = (
     "id",
@@ -70,6 +70,8 @@ class Installer:
     command: tuple[str, ...]
     # The field that its command holds.
     name: str
+    # What the user does in its window until the missing tool is there. Without it, Arcana says nothing.
+    steps: str = ""
 
 
 @dataclass(frozen=True)
@@ -94,6 +96,8 @@ class Alternative:
     cancel_status: int | None = None
     # A few words that help to choose between the tools of an entry.
     note: str = ""
+    # Only for the tool that installs another one: the field of Installer.
+    steps: str = ""
 
 
 @dataclass(frozen=True)
@@ -209,7 +213,7 @@ def _installer(table: _Table) -> Installer:
     names = PLACEHOLDER.findall(" ".join(command[1:]))
     if len(names) != 1 or names[0] not in NAMES:
         raise table.error("command", 'its arguments must hold "{package}" or "{appstream}", once')
-    return Installer(table.text("tool"), command, names[0])
+    return Installer(table.text("tool"), command, names[0], table.words("steps"))
 
 
 def _alternative(table: _Table) -> Alternative:

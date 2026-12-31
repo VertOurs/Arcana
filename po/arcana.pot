@@ -35,12 +35,31 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "The missing component is installed. {tool} now opens \"{entry}\"."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "{tool} is installed. It now opens \"{entry}\"."
 msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} is installed and opens. You can close {installer}."
+msgid "The missing component is installed, and \"{entry}\" opens."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} is installed and opens."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+msgid "A password may be asked for."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "You can close {installer}."
 msgstr ""
 
 #: src/arcana/core/control_center.py
@@ -62,11 +81,6 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "Opening {tool}... A password may be asked for."
-msgstr ""
-
-#: src/arcana/core/control_center.py
-#, python-brace-format
 msgid "Opening {tool}..."
 msgstr ""
 
@@ -76,6 +90,10 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 msgid "Changing the tool changes no setting of the computer."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+msgid "A component is missing"
 msgstr ""
 
 #: src/arcana/core/control_center.py
@@ -97,9 +115,7 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid ""
-"{tool} is not installed. \"Install\" opens {installer}, then {tool} will "
-"open by itself."
+msgid "A component is missing for \"{entry}\"."
 msgstr ""
 
 #: src/arcana/core/control_center.py
@@ -109,12 +125,28 @@ msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} is not installed. The Mageia package to install is: {package}"
+msgid ""
+"\"Install\" opens {installer}: {steps}. The tool will then open by itself."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "\"Install\" opens {installer}, then the tool will open by itself."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "The Mageia package to install is: {package}"
 msgstr ""
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "{tool} was not opened."
+msgstr ""
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} closed before the end."
 msgstr ""
 
 #: src/arcana/core/control_center.py
@@ -1187,6 +1219,12 @@ msgstr ""
 #. desktop after it when the English name tells it. The same as in English when there is none.
 #: src/arcana/data/catalog.toml
 msgid "KSystemLog"
+msgstr ""
+
+#. What to do in the window of dnfdragora to install a tool. It takes the place of {steps} in another text,
+#. after a colon. Name the button as dnfdragora does in your language.
+#: src/arcana/data/catalog.toml
+msgid "click Ok, then type the administrator password"
 msgstr ""
 
 #. A few words under the name of the tool SystemdGenie, to help to choose it. Keep it short.

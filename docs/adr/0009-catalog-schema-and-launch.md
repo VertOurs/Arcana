@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search, folders of the commands: VertOurs, 2026-12-30; no icon for the entries, no button on the lines, field `view`: VertOurs, 2026-12-29, in 0.9.0; window of the tools, tool opened after its installation: VertOurs, 2026-12-29, in 0.10.0; fields `asks_password`, `note`, `about_change`, `change_is_risky` and `cancel_status`: Claude, 2026-12-30, to confirm)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search, folders of the commands: VertOurs, 2026-12-30; no icon for the entries, no button on the lines, field `view`: VertOurs, 2026-12-29, in 0.9.0; window of the tools, tool opened after its installation: VertOurs, 2026-12-29, in 0.10.0; fields `asks_password`, `note`, `about_change`, `change_is_risky` and `cancel_status`: Claude, 2026-12-30, to confirm; field `steps`, message of a missing component, "closed before the end": Claude, 2026-12-31, in 0.10.2, to confirm)
 
 ## Context
 
@@ -10,12 +10,13 @@ ADR 0004 decides that a TOML catalog drives Arcana, and `docs/SPEC.md` decides h
 
 ### Schema
 
-One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `keywords`, `about_change`, `change_is_risky`, `needs`, `package`, `appstream`, `desktops`, `elsewhere`, `root_window`, `asks_password`, `cancel_status` and `note`.
+One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `steps`, `keywords`, `about_change`, `change_is_risky`, `needs`, `package`, `appstream`, `desktops`, `elsewhere`, `root_window`, `asks_password`, `cancel_status` and `note`.
 
 ```toml
 [[installer]]                        # optional, in order of preference: what installs a missing tool
 tool = "dnfdragora"
 command = ["dnfdragora", "--install", "{package}"]   # {package} or {appstream}, once
+steps = "click Ok"                   # optional, translated: what the user does in its window, after a colon
 
 [[category]]
 id = "disks"
@@ -93,6 +94,13 @@ Opening the entry shows a message with a button "Install" (VertOurs, 2026-12-25:
 
 Opened with a key, the message gives the keyboard to its button "Install", which a screen reader then says. Escape closes the message and goes back to the entry. After a click, the keyboard stays where it was.
 
+**What the message says** (Claude, 2026-12-31, in 0.10.2, to confirm). One sentence for what is missing, one for what to do:
+
+- The command is not there: "{tool} is not installed."
+- The command is there, and something of `needs` is not: 'A component is missing for "{entry}".' On Plasma without print-manager, "Printers" said that System Settings, which the user may open every day, was not installed. The window of the tools says "A component is missing" too, and the messages after the installation speak of the component.
+- With a button: `"Install" opens {installer}`, then the `steps` of the installer in the catalog. dnfdragora opens a window named "Transaction result", which is in fact a question, then the password window. Emporium has a page with its own button, so it has no `steps`.
+- In French, "L'outil «&nbsp;{tool}&nbsp;»" before each participle: right for every name, feminine or plural too. Only in `po/fr.po`.
+
 A missing tool is not an error: its message is an information, with or without the button (VertOurs, 2026-12-29). It was red until 0.8.1. `Answer` (`core/control_center.py`) says which of the two it is. The real errors stay red: a tool that does not start, a Wayland session that refuses it, a choice that cannot be saved.
 
 Never urpmi, gurpmi nor rpmdrake. Both commands are in the catalog, not in the code. When neither tool is there, or when a package cannot bring the tool, the message has no button and names the package.
@@ -101,7 +109,7 @@ Never urpmi, gurpmi nor rpmdrake. Both commands are in the catalog, not in the c
 
 **Then the tool opens by itself** (VertOurs, 2026-12-29, in 0.10.0; `core/awaited.py`). dnfdragora has no option to close at the end (read in 2.99.7), and Emporium stays open too: Arcana does not wait for them. Once an installer was started, it looks each second, with the timer that already looks at the open tools, whether the tool counts as installed. It is a look at the files, 8 ms, without starting anything.
 
-- Three times in a row: the tool opens, once, and a message says so and that the installer can be closed. The message stays, because the window of the installer may be in front. An installer puts the files one after the other: one look could see a tool that is only half there.
+- Three times in a row: the tool opens, once, and a message says so, that a password may be asked for (`asks_password`), and that the installer can be closed. The message stays, because the window of the installer may be in front. An installer puts the files one after the other: one look could see a tool that is only half there.
 - Arcana stops looking when the tool opened, when the user opened the entry before, when another tool was asked for (the last one wins), and after 30 minutes (Claude, to confirm): later, a window that opens by itself would be a surprise.
 - An installer that is cancelled or closed: nothing happens, and nothing is said. Arcana closed: nothing either.
 - A tool that cannot open in this session gives its usual message ("Launch").
@@ -157,14 +165,14 @@ In `tools`, the id of the entry, then the first item of `command` of the tool. `
 | The system refuses to start the command | An error with the name of the tool and the reason given by the system |
 | The tool ends with status 0 | Nothing |
 | Status 126 or 127 | A short notification that goes away by itself: "{tool} was not opened." Never an error |
-| The `cancel_status` of the tool | The same notification |
+| The `cancel_status` of the tool | The same kind of notification: "{tool} closed before the end." |
 | Any other status | An error with the status and the command to run in a terminal to see the details |
 
 By the manual page of `pkexec` (polkit 127, read on 2026-12-24 in `polkit-127-3.1.mga10`), 126 means that the user closed the password window, and 127 that the permission was refused or that an error happened. The scripts of the drak* tools, `gparted` and `timeshift-launcher` pass them on.
 
 On Plasma, closing the password window gives 127, not 126. Seen by VertOurs on 2026-12-17 in a Mageia 10 virtual machine (Escape in the window of `pkexec true`: "Not authorized", status 127), and read in the sources: `PolicyKitListener::dialogCanceled()` of polkit-kde-agent-1 6.5.5 ends without an error, so polkitd does not mark the request as dismissed. The two statuses cannot be told apart from "the user changed their mind", and that is by far the most common case: the user is told what happened, without an alarm.
 
-**A status for "never mind"** (Claude, 2026-12-30, to confirm). `drakrpm-update` gives 255 when the user answers "no" to its first question, or closes it, and Arcana showed a red error. The field `cancel_status` names this status for one tool. Tried in containers on 2026-12-30: with an update source, "no" to the question about the network; without any (a system installed from the ISO only has the sources of the ISO), the question about the list of mirrors refused, closed, or accepted and the list closed. It is 255 each time, after a window of its own that says why, and 0 when its list is closed or when nothing is to update. The limit: its real failures give 255 too. Those that it sees itself were shown in its window (`fatal_msg` in `rpmdrake.pm`); a crash would only be a "was not opened".
+**A status for "never mind"** (Claude, 2026-12-30, to confirm). `drakrpm-update` gives 255 when the user answers "no" to its first question, or closes it, and Arcana showed a red error. The field `cancel_status` names this status for one tool. Tried in containers on 2026-12-30: with an update source, "no" to the question about the network; without any (a system installed from the ISO only has the sources of the ISO), the question about the list of mirrors refused, closed, or accepted and the list closed. It is 255 each time, after a window of its own that says why, and 0 when its list is closed or when nothing is to update. The limit: its real failures give 255 too. Those that it sees itself were shown in its window (`fatal_msg` in `rpmdrake.pm`); a crash looks the same. So Arcana does not say "was not opened" there, since the window did open, but "closed before the end" (Claude, 2026-12-31, in 0.10.2, to confirm): true in both cases.
 
 **Windows of root on Wayland.** The drak* tools run as root through `pkexec` and use X11. In a Wayland session, the X server (Xwayland) lets in the user, and root only with the key in the file that the variable `XAUTHORITY` names. Plasma and GNOME set it. A session with the compositor labwc does not (Xfce on Wayland, LXQt on Wayland). Tried in containers on 2026-12-29, as root, with and without the variable: with it (KWin), drakclock, drakboot, drakrpm, drakproxy, drakinvictus, drakuser and draknetcenter open their window; without it (labwc), none does, "Authorization required, but no authorization protocol specified". They then end with status 0, except drakboot and drakproxy, which stay without a window: Arcana saw nothing wrong, and the user saw nothing at all. So it looks at the variable just before, only for the tools that the catalog names. GParted is not one of them: its script opens the access by itself (`xhost`). Arcana does not do the same for the drak* tools: letting root in is a decision about security, not one for a launcher. A user who ran `xhost` alone is refused too, although the tool would open.
 

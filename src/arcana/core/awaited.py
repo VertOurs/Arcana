@@ -6,7 +6,7 @@ from __future__ import annotations
 import time
 
 from arcana.core.catalog import Alternative, Entry
-from arcana.core.selection import is_installed
+from arcana.core.selection import is_incomplete, is_installed
 
 # An installer puts the files one after the other: the tool must be there at that many looks in a row.
 LOOKS = 3
@@ -23,6 +23,8 @@ class Awaited:
         self.installer = installer
         # Whether it opens once it is there. Otherwise it becomes the tool of the entry.
         self.opens = opens
+        # Whether the tool was already there, without a part of it: what to say then is not the same.
+        self.was_incomplete = is_incomplete(tool)
         self._until = time.monotonic() + PATIENCE
         self._seen = 0
 

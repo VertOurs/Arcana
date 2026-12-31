@@ -50,13 +50,32 @@ msgstr "Arcana n’a pas pu lire sa liste d’outils :"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} is installed. It now opens \"{entry}\"."
-msgstr "{tool} est installé. Il ouvre maintenant « {entry} »."
+msgid "The missing component is installed. {tool} now opens \"{entry}\"."
+msgstr "Le composant est installé. {tool} ouvre maintenant « {entry} »."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} is installed and opens. You can close {installer}."
-msgstr "{tool} est installé et s’ouvre. Vous pouvez fermer {installer}."
+msgid "{tool} is installed. It now opens \"{entry}\"."
+msgstr "L’outil « {tool} » est installé. Il ouvre maintenant « {entry} »."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "The missing component is installed, and \"{entry}\" opens."
+msgstr "Le composant est installé, et « {entry} » s’ouvre."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} is installed and opens."
+msgstr "L’outil « {tool} » est installé et s’ouvre."
+
+#: src/arcana/core/control_center.py
+msgid "A password may be asked for."
+msgstr "Un mot de passe peut être demandé."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "You can close {installer}."
+msgstr "Vous pouvez fermer {installer}."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
@@ -81,11 +100,6 @@ msgstr "{tool} n’a pas pu démarrer. Raison donnée par le système : {reason
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "Opening {tool}... A password may be asked for."
-msgstr "Ouverture : {tool}… Un mot de passe peut être demandé."
-
-#: src/arcana/core/control_center.py
-#, python-brace-format
 msgid "Opening {tool}..."
 msgstr "Ouverture : {tool}…"
 
@@ -96,6 +110,10 @@ msgstr "Pas installé"
 #: src/arcana/core/control_center.py
 msgid "Changing the tool changes no setting of the computer."
 msgstr "Changer d’outil ne modifie aucun réglage de l’ordinateur."
+
+#: src/arcana/core/control_center.py
+msgid "A component is missing"
+msgstr "Il manque un composant"
 
 #: src/arcana/core/control_center.py
 msgid "Tool of your desktop"
@@ -116,28 +134,40 @@ msgstr "Pas installé (paquet Mageia : {package})"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid ""
-"{tool} is not installed. \"Install\" opens {installer}, then {tool} will "
-"open by itself."
-msgstr ""
-"{tool} n’est pas installé. « Installer » ouvre {installer}, puis {tool} "
-"s’ouvrira tout seul."
+msgid "A component is missing for \"{entry}\"."
+msgstr "Il manque un composant pour « {entry} »."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "{tool} is not installed."
-msgstr "{tool} n’est pas installé."
+msgstr "L’outil « {tool} » n’est pas installé."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} is not installed. The Mageia package to install is: {package}"
+msgid ""
+"\"Install\" opens {installer}: {steps}. The tool will then open by itself."
 msgstr ""
-"{tool} n’est pas installé. Le paquet Mageia à installer est : {package}"
+"« Installer » ouvre {installer} : {steps}. L’outil s’ouvrira tout seul."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "\"Install\" opens {installer}, then the tool will open by itself."
+msgstr "« Installer » ouvre {installer}, puis l’outil s’ouvrira tout seul."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "The Mageia package to install is: {package}"
+msgstr "Le paquet Mageia à installer est : {package}"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "{tool} was not opened."
-msgstr "{tool} n’a pas été ouvert."
+msgstr "L’outil « {tool} » n’a pas été ouvert."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} closed before the end."
+msgstr "L’outil « {tool} » s’est fermé avant la fin."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
@@ -145,8 +175,8 @@ msgid ""
 "{tool} stopped with an error (status {status}). To see the details, run this "
 "command in a terminal: {command}"
 msgstr ""
-"{tool} s’est arrêté sur une erreur (code {status}). Pour voir les détails, "
-"lancez cette commande dans un terminal : {command}"
+"L’outil « {tool} » s’est arrêté sur une erreur (code {status}). Pour voir "
+"les détails, lancez cette commande dans un terminal : {command}"
 
 #: src/arcana/ui/application.py
 msgid ""
@@ -1263,6 +1293,12 @@ msgstr "Journaux (GNOME)"
 #: src/arcana/data/catalog.toml
 msgid "KSystemLog"
 msgstr "KSystemLog"
+
+#. What to do in the window of dnfdragora to install a tool. It takes the place of {steps} in another text,
+#. after a colon. Name the button as dnfdragora does in your language.
+#: src/arcana/data/catalog.toml
+msgid "click Ok, then type the administrator password"
+msgstr "cliquez sur Ok, puis tapez le mot de passe administrateur"
 
 #. A few words under the name of the tool SystemdGenie, to help to choose it. Keep it short.
 #: src/arcana/data/catalog.toml

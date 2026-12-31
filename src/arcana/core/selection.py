@@ -30,6 +30,11 @@ def is_installed(alternative: Alternative) -> bool:
     return find_command(alternative.command[0]) is not None and all(map(exists, alternative.needs))
 
 
+def is_incomplete(alternative: Alternative) -> bool:
+    """Tell whether the system has the command of a tool, but not everything that the tool needs."""
+    return find_command(alternative.command[0]) is not None and not is_installed(alternative)
+
+
 def is_installable(alternative: Alternative) -> bool:
     """Tell whether installing the package of a tool is enough to use it."""
     return alternative.package is not None and all(
@@ -113,7 +118,7 @@ def installation(installers: Iterable[Installer], missing: Alternative) -> Alter
         name = {"package": missing.package, "appstream": missing.appstream}[installer.name]
         if name:
             command = tuple(item.replace(f"{{{installer.name}}}", name) for item in installer.command)
-            tool = Alternative(installer.tool, command)
+            tool = Alternative(installer.tool, command, steps=installer.steps)
             if is_installed(tool):
                 return tool
     return None

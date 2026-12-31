@@ -270,9 +270,8 @@ def test_fresh(play: Play, desktop: Desktop, new_system: Path) -> None:
     assert "ports ouverts en plus après : udp 0.0.0.0:5353 avahi-daemon" in facts
     assert "journaux : 1 lignes lisibles par l'utilisateur sur 2" in facts
     # The updates: refused, then accepted, up to the list.
-    assert (
-        "Mageia Update refusé : code de sortie [255], Arcana dit « Mageia Update was not opened. »" in facts
-    )
+    said_by_arcana = "Arcana dit « Mageia Update closed before the end. »"
+    assert f"Mageia Update refusé : code de sortie [255], {said_by_arcana}" in facts
     assert lines["Updates"][5:] == ["0", "-", "OK"]
     pictures = of(said, "SHOT")
     assert [name for name in pictures if name.startswith("updates")] == [

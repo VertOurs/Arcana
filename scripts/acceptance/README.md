@@ -256,7 +256,7 @@ Added on 2026-12-31 for 0.10.1. The first real users have a new Mageia, no Empor
 
 1. The report gives the six units of Avahi and of CUPS (`systemctl is-enabled`, `is-active`) and the open ports (`ss -tulpn`), before and after the installation of Arcana.
 2. The entries that say "Not installed" must be the scanner only.
-3. "Updates": "No" to the question about the network. Mageia Update ends with 255, and Arcana must only remind that it was not opened.
+3. "Updates": "No" to the question about the network. Mageia Update ends with 255, and Arcana must only remind that it closed before the end.
 4. Each entry is opened for the first time, with a picture. Four of them are looked at further: rpmdrake must find a package, "Updates" accepts the nearest mirror and goes to the list of the updates, "Date and time" shows its second page (the map), and the report says how many lines of the journal the user can read. A mirror that does not answer is "PAS VÉRIFIÉ", never a defect of Arcana.
 5. The button "Install" of the scanner, with dnfdragora: cancelled first; then accepted while rpmdrake is open.
 

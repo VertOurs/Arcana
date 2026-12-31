@@ -533,6 +533,10 @@ class Scenarios:
         """The name of a tool in the window of Arcana. The report has the one of the catalog."""
         return self.translations.gettext(tool.tool)
 
+    def sentences(self, *texts: str) -> str:
+        """A message of Arcana, which is made of several sentences."""
+        return " ".join(self.translations.gettext(text) for text in texts)
+
     def open_probe(self) -> Probe:
         self.probe = Probe(self.folder, self.language)
         if not wait_until(self.desktop.arcana, 30):
@@ -655,9 +659,9 @@ class Scenarios:
             problems.append(f"aucune fenêtre ({cause})" if cause else "aucune fenêtre")
         if not closed:
             problems.append("ne se ferme pas")
-        # A tool with a status of its own for "closed without doing anything": Arcana only reminds of it.
+        # A tool with a status of its own for "never mind": Arcana only reminds that it closed.
         given_up = tool.cancel_status is not None and statuses == [tool.cancel_status]
-        reminder = self.translations.gettext("{tool} was not opened.").format(tool=self.name_of(tool))
+        reminder = self.translations.gettext("{tool} closed before the end.").format(tool=self.name_of(tool))
         if message and not (given_up and message == reminder):
             problems.append("Arcana a affiché un message")
         elif any(statuses) and not message:
@@ -1127,9 +1131,7 @@ class Scenarios:
         self.listen(orca, "sur l'entrée d'un outil absent", item.name, item.description)
         self.host.keys("Return")
         tool = suggest(self.entry(item.id), self.desktops)
-        message = self.translations.gettext(
-            "{tool} is not installed. The Mageia package to install is: {package}"
-        )
+        message = self.sentences("{tool} is not installed.", "The Mageia package to install is: {package}")
         self.listen(orca, "après Entrée", message.format(tool=self.name_of(tool), package=tool.package))
         self.close_arcana(window)
 
@@ -1312,7 +1314,8 @@ class Scenarios:
             time.sleep(SETTLE)
             self.report.check(not self.arrived(wanted), f"{tool.tool} s'est ouvert après l'annulation")
         message = wait_until(lambda: self.said(probe), 0.5) or ""
-        expected = self.translations.gettext("{tool} is installed and opens. You can close {installer}.")
+        password = ["A password may be asked for."] if tool.asks_password else []
+        expected = self.sentences("{tool} is installed and opens.", *password, "You can close {installer}.")
         expected = expected.format(tool=self.name_of(tool), installer=self.name_of(installer))
         self.report.check(
             message == (expected if came else ""), f"{name} : message dans Arcana « {message} »"

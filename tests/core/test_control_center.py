@@ -46,7 +46,7 @@ FRENCH = {
     "Disk Tool": "Outil de disques",
     "System": "Système",
     "Not installed": "Pas installé",
-    "{tool} is not installed.": "{tool} n’est pas installé.",
+    "{tool} is not installed.": "L’outil « {tool} » n’est pas installé.",
 }
 
 
@@ -100,7 +100,7 @@ def test_translates_what_it_displays(install: Callable[..., Path], settings: Pat
     assert center.entries("system") == [Item("clock", "Horloge", "Régler la date.", "")]
     assert center.entries("disks")[0].notice == "Pas installé"
     # The name of the tool too: it is the one that its window has.
-    assert center.open("disks").message == "Outil de disques n’est pas installé."
+    assert center.open("disks").message == "L’outil « Outil de disques » n’est pas installé."
 
 
 @pytest.mark.parametrize(
@@ -159,7 +159,7 @@ def test_opening_a_missing_tool_names_its_package(
     assert not waits(center)
 
 
-STORE = Installer("Store", ("store", "--open", "id:{appstream}"), "appstream")
+STORE = Installer("Store", ("store", "--open", "id:{appstream}"), "appstream", "click Get")
 PACKAGES = Installer("Package Tool", ("package-tool", "--install", "{package}"), "package")
 
 
@@ -195,7 +195,9 @@ def test_installs_with_the_first_installer_that_knows_the_tool(
         assert not waits(center)
         return
     name = "Store" if expected.startswith("store") else "Package Tool"
-    message = f'Desk is not installed. "Install" opens {name}, then Desk will open by itself.'
+    # What the user does there, when the catalog says it.
+    steps = ": click Get. The tool will then open" if name == "Store" else ", then the tool will open"
+    message = f'Desk is not installed. "Install" opens {name}{steps} by itself.'
     assert center.open("desk") == Answer(False, message, can_install=True)
     assert center.install("desk") == Answer(True, f"Opening {name}...")
     # Closed without installing anything: a normal end.
@@ -226,7 +228,7 @@ def shop(install: Callable[..., Path], settings: Path, clock: Clock) -> ControlC
     tools = {
         "clock": (Alternative("Clock Tool", ("clock-tool",), "clock"),),
         "disks": (
-            Alternative("Disk Tool", ("disk-tool",), "disk"),
+            Alternative("Disk Tool", ("disk-tool",), "disk", asks_password=True),
             Alternative("Other Tool", ("other-tool",), "other"),
         ),
         "users": (Alternative("Root Tool", ("root-tool",), "root", root_window=True),),
@@ -307,7 +309,7 @@ def test_opens_the_last_tool_that_was_asked_for(
     install("other-tool")
     assert looks(shop, clock, 10) == []
     install("disk-tool")
-    message = "Disk Tool is installed and opens. You can close Package Tool."
+    message = "Disk Tool is installed and opens. A password may be asked for. You can close Package Tool."
     assert looks(shop, clock, 10) == [Answer(True, message)]
     endings(shop, 2)
 
@@ -336,7 +338,7 @@ def test_a_tool_that_the_user_would_like_is_chosen_and_not_opened(
     install("disk-tool")
     assert shop.install_tool("disks", "other-tool") == Answer(True, "Opening Package Tool...")
     # The present tool, opened meanwhile, changes nothing to that wish.
-    assert shop.open("disks") == Answer(True, "Opening Disk Tool...")
+    assert shop.open("disks") == Answer(True, "Opening Disk Tool... A password may be asked for.")
     install("other-tool")
     assert looks(shop, clock, 10) == [Answer(False, 'Other Tool is installed. It now opens "disks".')]
     assert preferred_tools(settings) == {"disks": "other-tool"}
@@ -355,6 +357,42 @@ def test_the_best_tool_becomes_the_default_one_once_installed(
     assert preferred_tools(settings) == {}
     assert [tool.name for task in shop.tasks() for tool in task.tools if tool.current] == ["Disk Tool"]
     endings(shop)
+
+
+@pytest.mark.parametrize(
+    ("opens", "said"),
+    [
+        (True, 'The missing component is installed, and "Printers" opens. You can close Package Tool.'),
+        (False, 'The missing component is installed. Desk Settings now opens "Printers".'),
+    ],
+)
+def test_only_a_part_of_a_tool_is_missing(
+    install: Callable[..., Path],
+    add_file: Callable[[str], Path],
+    settings: Path,
+    clock: Clock,
+    opens: bool,
+    said: str,
+) -> None:
+    """The user may have the settings open every day: Arcana does not say that they are not installed."""
+    page = Alternative("Desk Settings", ("desk-settings",), "page", needs=("/usr/page.so",))
+    other = Alternative("Other", ("other",), "other")
+    entry = Entry("printers", "system", "Printers", "Add a printer.", (page, other))
+    catalog = Catalog((Category("system", "System", "x"),), (entry,), (PACKAGES,))
+    center = ControlCenter(catalog, gettext.NullTranslations(), (), settings)
+    install("desk-settings")
+    missing = 'A component is missing for "Printers".'
+    message = f"{missing} The Mageia package to install is: page"
+    assert center.open("printers") == Answer(False, message)
+    install("package-tool")
+    message = f'{missing} "Install" opens Package Tool, then the tool will open by itself.'
+    assert center.open("printers") == Answer(False, message, can_install=True)
+    (task,) = center.tasks()
+    assert [tool.notice for tool in task.tools] == ["A component is missing", "Not installed"]
+    assert (center.install("printers") if opens else center.install_tool("printers", "desk-settings")).started
+    add_file("/usr/page.so")
+    assert looks(center, clock, 10) == [Answer(opens, said)]
+    endings(center, 1 + opens)
 
 
 @pytest.mark.parametrize("newer", ["prefer", "forget"])
@@ -469,9 +507,18 @@ def test_says_how_a_tool_ended(
     assert endings(center) == expected
 
 
-@pytest.mark.parametrize(("status", "error"), [(255, False), (127, False), (0, False), (254, True)])
+@pytest.mark.parametrize(
+    ("status", "error", "message"),
+    [
+        # Its window opened, then it closed: the user said no, or it crashed.
+        (255, False, "Update Tool closed before the end."),
+        (127, False, "Update Tool was not opened."),
+        (0, False, ""),
+        (254, True, "Update Tool stopped with an error (status 254)."),
+    ],
+)
 def test_a_tool_may_have_its_own_way_to_say_no(
-    install: Callable[..., Path], settings: Path, status: int, error: bool
+    install: Callable[..., Path], settings: Path, status: int, error: bool, message: str
 ) -> None:
     tool = Alternative("Update Tool", ("update-tool",), cancel_status=255)
     entry = Entry("updates", "system", "Updates", "Install the new versions.", (tool,))
@@ -479,9 +526,7 @@ def test_a_tool_may_have_its_own_way_to_say_no(
     install("update-tool", f"exit {status}")
     assert center.open("updates").started
     (ending,) = endings(center)
-    assert ending.error == error
-    if not error:
-        assert ending.message == ("Update Tool was not opened." if status else "")
+    assert (ending.error, ending.message.partition(" To see")[0]) == (error, message)
 
 
 def choices(center: ControlCenter, entry_id: str = "clock") -> list[tuple[str, str, bool]]:

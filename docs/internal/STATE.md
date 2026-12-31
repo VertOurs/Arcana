@@ -49,6 +49,24 @@ Not verified by anyone: the tools of MATE, LXQt and Cinnamon from their own sess
 
 Every text of 0.8.0 was read again and confirmed by VertOurs on 2026-12-29. `&nbsp;` stands for a no-break space. Since then:
 
+Written for 0.10.2, **not confirmed yet** by VertOurs. A message is made of these sentences:
+
+| English | French | When |
+|---|---|---|
+| {tool} is not installed. | L’outil «&nbsp;{tool}&nbsp;» n’est pas installé. | A missing tool |
+| A component is missing for "{entry}". | Il manque un composant pour «&nbsp;{entry}&nbsp;». | The program is there, not its page: "Printers" on Plasma without print-manager |
+| A component is missing | Il manque un composant | The same, in "Choose the tools" |
+| "Install" opens {installer}: click Ok, then type the administrator password. The tool will then open by itself. | «&nbsp;Installer&nbsp;» ouvre {installer}&nbsp;: cliquez sur Ok, puis tapez le mot de passe administrateur. L’outil s’ouvrira tout seul. | With dnfdragora |
+| "Install" opens {installer}, then the tool will open by itself. | «&nbsp;Installer&nbsp;» ouvre {installer}, puis l’outil s’ouvrira tout seul. | With Emporium |
+| {tool} is installed and opens. | L’outil «&nbsp;{tool}&nbsp;» est installé et s’ouvre. | After the installation |
+| The missing component is installed, and "{entry}" opens. | Le composant est installé, et «&nbsp;{entry}&nbsp;» s’ouvre. | After the installation |
+| A password may be asked for. You can close {installer}. | Un mot de passe peut être demandé. Vous pouvez fermer {installer}. | Then, the first one only for the tools with a padlock |
+| {tool} is installed. It now opens "{entry}". | L’outil «&nbsp;{tool}&nbsp;» est installé. Il ouvre maintenant «&nbsp;{entry}&nbsp;». | After an installation from "Choose the tools" |
+| The missing component is installed. {tool} now opens "{entry}". | Le composant est installé. {tool} ouvre maintenant «&nbsp;{entry}&nbsp;». | The same |
+| {tool} was not opened. | L’outil «&nbsp;{tool}&nbsp;» n’a pas été ouvert. | The password window was closed |
+| {tool} closed before the end. | L’outil «&nbsp;{tool}&nbsp;» s’est fermé avant la fin. | "No" to the first question of Mageia Update, or its crash |
+| {tool} stopped with an error (status {status}). | L’outil «&nbsp;{tool}&nbsp;» s’est arrêté sur une erreur (code {status}). | Only the first words changed |
+
 Written for 0.10.1, **not confirmed yet** by VertOurs, for the software centers only:
 
 | English | French |
@@ -77,9 +95,6 @@ Written for 0.10.0, **not confirmed yet** by VertOurs:
 | Changing the tool is safe: they all read the same logs. | Changer d’outil est sans risque&nbsp;: ils lisent tous les mêmes journaux. | System logs |
 | Back to the default choices | Revenir aux choix par défaut | The button at the foot |
 | Expanded; Collapsed | Déplié; Replié | Said by the screen reader only |
-| {tool} is not installed. "Install" opens {installer}, then {tool} will open by itself. | {tool} n’est pas installé. «&nbsp;Installer&nbsp;» ouvre {installer}, puis {tool} s’ouvrira tout seul. | The message of a missing tool |
-| {tool} is installed and opens. You can close {installer}. | {tool} est installé et s’ouvre. Vous pouvez fermer {installer}. | After an installation |
-| {tool} is installed. It now opens "{entry}". | {tool} est installé. Il ouvre maintenant «&nbsp;{entry}&nbsp;». | After an installation from the window |
 | Opening {tool}... A password may be asked for. | Ouverture&nbsp;: {tool}… Un mot de passe peut être demandé. | The notification of the opening |
 | Updates | Mises à jour | The new entry |
 | Install the new versions of the system and of the applications. | Installer les nouvelles versions du système et des applications. | Its sentence |
@@ -156,7 +171,7 @@ Chosen by Claude and applied, unless the line says "open". Each one is easy to t
 | print-manager comes on Plasma, with CUPS and Avahi | Keep, with the two lines of 0.10.1 below. Its line in the spec file. "Printers" then opens system-config-printer, which asks for the packages of HP at each opening |
 | No Skanpage on Plasma (28 MB), no Simple Scan outside GNOME (149 MB): the button "Install" brings them | Keep. One line for each in the spec file |
 | Arcana waits 30 minutes for an installation, then no longer opens the tool by itself | Keep. `PATIENCE` in `src/arcana/core/awaited.py` |
-| The status 255 of Mageia Update counts as "not opened", not as an error. A real crash of it would look the same | Keep. `cancel_status` in the catalog |
+| The status 255 of Mageia Update is not an error. A real crash of it would look the same | Keep. `cancel_status` in the catalog |
 | The right button of the mouse, the Menu key and Shift+F10 open the window of the tools on the entry | Keep. `EntryDelegate.qml`: nothing, or a menu |
 | The padlock and its two texts | Keep. `Padlock.qml` and `core/control_center.py` for the texts, `asks_password` in the catalog |
 | The French texts of the window, of the notes and of the warnings | To read: "French texts" above. `po/fr.po` |
@@ -166,6 +181,10 @@ Chosen by Claude and applied, unless the line says "open". Each one is easy to t
 | "System logs" shows an ordinary user their own session only, without a word of KSystemLog | Keep for version 1, said in the README. Open for later: a line in the window, or another tool |
 | A double-click on the RPM brings fewer tools than dnf, without a word | Keep, said in the README and in the text of the release. The other way: no condition in the spec file, and each desktop gets the tools of the others |
 | Supported versions (`SECURITY.md`): the state of `main` only, then the last release only | Keep |
+| **0.10.2** | |
+| When the program is there and only its page is missing, the message speaks of a component and names the entry, not the program: "Printers" on Plasma after a double-click | Keep: the user may open System Settings every day. `_missing()` in `core/control_center.py` |
+| "Install" says what comes next with dnfdragora: Ok, then the administrator password | Keep: its window has a title that says nothing, and no sentence. The line `steps` of dnfdragora in the catalog: without it, the shorter text of Emporium |
+| "closed before the end", and no longer "was not opened", for "no" to the first question of Mageia Update | Keep: true for "no" and for a crash. `_ending()` in `core/control_center.py`, and `po/fr.po` |
 | **Open** | |
 | More time for the job `mageia` of the CI: 45 minutes instead of 30 | Yes: `docs/internal/PROPOSALS.md`, 7. A protected file: only VertOurs changes it |
 
