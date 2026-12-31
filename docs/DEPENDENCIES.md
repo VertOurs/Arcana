@@ -42,7 +42,7 @@ Since 0.10.0, the package also recommends the tools that Arcana opens first and 
 | filelight | 25.12.1-1 | core/release | Plasma | Free up space |
 | ksystemlog | 25.12.1-1 | core/release | Plasma | System logs |
 | partitionmanager | 25.12.1-1 | core/release | Plasma | Disks and partitions |
-| print-manager | 6.5.5-1 | core/release | Plasma | Printers. It brings CUPS and Avahi |
+| print-manager | 6.5.5-1 | core/release | Plasma | Printers. It brings Avahi, which Mageia switches on, and CUPS, which it leaves off (ADR 0012, "Consequences"; `SECURITY.md`) |
 | qtlocation6 | 6.10.0-1 | core/release | Plasma | Date and time: its tab of the time zone is empty without it |
 | gnome-disk-utility | 46.1-2 | core/release | GNOME | Disks and partitions |
 | baobab | 49.1-1 | core/release | GNOME, Xfce, LXQt, Cinnamon | Free up space. MATE has its own tool |
@@ -67,20 +67,22 @@ How it behaves, tried with dnf 5 in Mageia 10 containers on 2026-12-30:
 
 ### What dnf adds, and what it leaves
 
-Measured on 2026-12-29 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the RPM 0.8.0 (**before the tools of 0.10.0**, above: to measure again) and the command of the README (`dnf install ./arcana-*.noarch.rpm`). Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. Arcana itself counts for one package and 227 KiB.
+Measured on 2026-12-31 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the RPM 0.10.1 and the command of the README (`dnf install ./arcana-*.noarch.rpm`). Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. The figures are the ones that dnf prints before it asks for an agreement.
 
 | System before | Its packages | Added by default, with the recommended packages | Added without them (`--setopt=install_weak_deps=False`) |
 |---|---|---|---|
-| Plasma alone (`task-plasma-minimal`) | 1290 | 36 packages, 11 MiB to download, 57 MiB on the disk | 10 packages, 6 MiB, 32 MiB |
-| GNOME alone (`task-gnome-minimal`) | 959 | 150 packages, 108 MiB, 342 MiB | 135 packages, 64 MiB, 278 MiB |
-| Xfce alone (`task-xfce-minimal`) | 712 | 163 packages, 112 MiB, 351 MiB | 138 packages, 61 MiB, 257 MiB |
-| The bare container image | 246 | 442 packages, 1 GiB on the disk | not measured |
+| A new Mageia with Plasma, up to date (the container of the acceptance test) | not counted | 68 packages, 37 MiB to download, 138 MiB on the disk | not measured |
+| Plasma alone (`task-plasma-minimal`) | 1291 | 99 packages, 47 MiB, 179 MiB | 10 packages, 6 MiB, 32 MiB |
+| GNOME alone (`task-gnome-minimal`) | 958 | 167 packages, 115 MiB, 374 MiB | 135 packages, 64 MiB, 278 MiB |
+| Xfce alone (`task-xfce-minimal`) | 712 | 189 packages, 123 MiB, 398 MiB | 138 packages, 61 MiB, 257 MiB |
 
-Outside Plasma, most of it is Qt 6, PySide6, Kirigami and the Breeze icons, which qqc2-desktop-style requires (27 MiB). The recommended packages are dnfdragora with what it needs, and breeze-common (38 MiB).
+Outside Plasma, most of it is Qt 6, PySide6, Kirigami and the Breeze icons, which qqc2-desktop-style requires (27 MiB). Arcana itself counts for one package and 386 KiB.
+
+What stays missing then, on these three small systems, is what the whole Mageia has (rpmdrake, the drak* tools, and on Xfce the power manager and the tool for the printers), and the scanner, left to the button "Install".
 
 The same script proves, at each run:
 
-- the update: with Arcana 0.5.0 installed (built from `main`) and another tool preferred for an entry, `dnf install` of the new RPM replaces the old package, `rpm -V` finds no difference, the new version reads the choice, and the window opens;
+- the update: with Arcana 0.8.1 installed (built from `main`, or from the commit that `OLD_REF` gives) and another tool preferred for an entry, `dnf install` of the new RPM replaces the old package, `rpm -V` finds no difference, the new version reads the choice, and the window opens;
 - the removal: after `dnf remove arcana`, none of the files and folders of the package is left, and dnf removes with it the packages that only Arcana needed. Two folders of the user stay: `~/.config/arcana`, with the choices, and `~/.cache/arcana`, where Qt keeps a compiled copy of the window.
 
 After each of these installations, `rpm -V arcana` prints nothing. What rpmlint says of the package: `docs/ARCHITECTURE.md`, "Package".
