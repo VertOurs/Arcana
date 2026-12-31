@@ -10,23 +10,23 @@ This is a small project run by volunteers: expect an answer within a few days, n
 
 | Version | Fixes |
 |---|---|
-| The current state of `main` | Yes |
-| Every other branch, and the packages of the pull requests | No |
+| The [last release](https://github.com/VertOurs/Arcana/releases) | Yes |
+| The older releases, and the packages that the CI builds for a branch or a pull request | No: install the last release |
 
-Nothing is released yet. Arcana is made for Mageia 10 only.
+Arcana is made for Mageia 10 only.
 
 ## Check the package
 
 The package is not signed with OpenPGP: dnf says that it skipped this check. Two other checks tell whether a file is the right one.
 
-- **Its proof of origin.** The CI signs each package that it builds on `main`: which repository, which commit, which workflow. With the program `gh` of GitHub, signed in to any account:
+- **Its proof of origin.** The CI signs each package that it builds on `main`, and the one of a release is one of them: which repository, which commit, which workflow. With [`gh`](https://cli.github.com), the program of GitHub, signed in to any account (Mageia 10 does not have it in its repositories):
 
   ```bash
   gh attestation verify arcana-*.noarch.rpm --repo VertOurs/Arcana
   ```
 
   Tried on 2026-12-31 with the package of `main`. A file that was changed, or built elsewhere, is refused. The package of a pull request has no proof.
-- **Its sum.** The page of a release will give the SHA-256 sum of its files, to compare with the answer of `sha256sum arcana-*.noarch.rpm`. There is no release yet.
+- **Its sum.** The page of each release gives the SHA-256 sum of its package, to compare with the answer of `sha256sum arcana-*.noarch.rpm`.
 
 ## What Arcana does with privileges
 
@@ -44,7 +44,7 @@ Nothing else: no log, no history of what you opened or searched. The tools that 
 
 ## What its package brings
 
-The package of Arcana recommends other programs of Mageia ([the list](docs/DEPENDENCIES.md#the-tools)). dnf installs them by default, and `--setopt=install_weak_deps=False` leaves them out. Emporium is one of them. No repository of Mageia has it today; once a repository of your system does, dnf installs it with Arcana, or with an update of Arcana.
+The package of Arcana recommends other programs of Mageia ([the list](docs/DEPENDENCIES.md#the-tools)). dnf installs them by default, and `--setopt=install_weak_deps=False` leaves them out. Emporium is one of them. No repository of Mageia has it (2026-12-31); once a repository of your system does, dnf installs it with Arcana, or with an update of Arcana.
 
 On every desktop, dnfdragora brings `dnf5daemon-server`, the program that does the work of the button "Install". It runs as root, D-Bus starts it when dnfdragora needs it, it does not listen on the network, and each of its actions asks for the password of the administrator.
 

@@ -1273,3 +1273,9 @@ msgstr ""
 #: packaging/io.github.vertours.Arcana.metainfo.xml.in
 msgid "Another tool for the same task"
 msgstr ""
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid ""
+"First published version: one window that finds and opens the settings of the "
+"system, on Plasma, GNOME, Xfce, MATE, LXQt and Cinnamon."
+msgstr ""

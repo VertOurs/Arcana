@@ -1,6 +1,6 @@
 # Dependencies
 
-Checked on 2026-12-24 in the official container image `mageia:10`, with `dnf repoquery` on the official Mageia 10 repositories (core/release and core/updates, x86_64). Package names and versions change only with Mageia updates: check again before relying on them.
+Checked on 2026-12-24, and again on 2026-12-31 with the same versions, in the official container image `mageia:10`, with `dnf repoquery` on the official Mageia 10 repositories (core/release and core/updates, x86_64). Package names and versions change only with Mageia updates: check again before relying on them.
 
 ## Runtime (Mageia 10 packages)
 
@@ -87,7 +87,7 @@ The same script proves, at each run:
 
 After each of these installations, `rpm -V arcana` prints nothing. What rpmlint says of the package: `docs/ARCHITECTURE.md`, "Package".
 
-The CI does not run this script: its workflow is locked, and only VertOurs changes it.
+The CI does not run this script: it is run by hand before a release (VertOurs, 2026-12-29).
 
 ### Traps
 

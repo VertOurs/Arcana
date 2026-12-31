@@ -2,7 +2,7 @@
 
 Name: Arcana, as the English word (VertOurs, 2026-12-15). Former name: CCA, for "Centre de Contrôle Alternatif". The name avoids the word "Mageia" because the project is unofficial. Python package, command and RPM: `arcana`. The repository is `VertOurs/Arcana` (`ccm` until December 2026).
 
-Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software. The name stays (VertOurs, 2026-12-30).
+Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software. VertOurs checked the name on 2026-12-30, and keeps "Arcana".
 
 ## Goal
 
@@ -96,7 +96,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 Answered by the acceptance test (`scripts/acceptance/README.md`):
 
-- Do the drak* tools launch correctly from Arcana on Wayland? Yes on Plasma, in the virtual machine: drakrpm, drakrpm-editmedia, drakboot, drakhardware, draknetcenter, drakinvictus and drakclock; and in a container, drakxservices and drakrpm-update (2026-12-31). Not drakfirewall, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Not in every Wayland session: with the compositor labwc (Xfce and LXQt on Wayland, both optional), the tools that run as root cannot open a window, and Arcana says so (ADR 0009, "Launch"; seen in a container, 2026-12-29).
+- Do the drak* tools launch correctly from Arcana on Wayland? Yes on Plasma, in the virtual machine: drakrpm, drakrpm-editmedia, drakboot, drakhardware, draknetcenter, drakinvictus, drakclock, drakxservices and drakrpm-update. Not drakfirewall, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Not in every Wayland session: with the compositor labwc (Xfce and LXQt on Wayland, both optional), the tools that run as root cannot open a window, and Arcana says so (ADR 0009, "Launch"; seen in a container, 2026-12-29).
 
 Answered by VertOurs on 2026-12-28:
 

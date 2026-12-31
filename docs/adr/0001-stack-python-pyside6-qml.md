@@ -14,6 +14,6 @@ The project must stay maintainable without a technical guru. VertOurs ruled out 
 
 ## Consequences
 
-- Runtime dependencies: Python 3 and the PySide6 modules packaged by Mageia 10 (exact package names and versions to verify in milestone M0 and record in `docs/DEPENDENCIES.md`).
+- Runtime dependencies: Python 3 and the PySide6 modules packaged by Mageia 10 (names and versions: `docs/DEPENDENCIES.md`).
 - Development and CI may install PySide6 from PyPI, pinned to the version Mageia 10 ships (or the closest one), so tests match the target.
 - QML linting with the qmllint shipped with PySide6, when available.

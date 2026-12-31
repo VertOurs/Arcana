@@ -22,5 +22,5 @@ Arcana is complete in English and French, and reuses later the 81 `.po` files of
 ## Consequences
 
 - Plural forms are built in the core with `ngettext`, never with `qsTr("%n ...")`: Qt and gettext write plurals differently.
-- In M1, `scripts/translations.py` must also extract the texts of the TOML catalog. xgettext does not read TOML (to verify), so this will be a few lines of Python. This script is not locked.
+- `scripts/translations.py` also extracts the texts of the TOML catalog, with a few lines of Python: xgettext does not read TOML (gettext 0.26, 2026-12-31).
 - The `gettext` command line tools are needed to develop and to build the package, not to run Arcana.

@@ -23,7 +23,7 @@ Arcana gathers the system settings of Mageia 10 in one window: software, network
 
 > **Arcana is unofficial.** It is not made, supported or endorsed by the Mageia project. Please report its problems [here](https://github.com/VertOurs/Arcana/issues), not to Mageia.
 
-**Status: before version 1 (0.10.2).** What is left before 1.0.0: a test on a real computer. Nothing is released yet: the package comes from the CI, as explained below.
+**Status: version 1.0.0**, the first published version. What it brings: [CHANGELOG.md](CHANGELOG.md). What may come next: [ROADMAP.md](ROADMAP.md).
 
 ## What it does
 
@@ -39,7 +39,7 @@ Arcana gathers the system settings of Mageia 10 in one window: software, network
 
 ## Install it on Mageia 10
 
-Every successful run of the [CI on the branch `main`](https://github.com/VertOurs/Arcana/actions/workflows/ci.yml?query=branch%3Amain) has a file `arcana-rpm` to download (a GitHub account is needed). Take it from there only: the package of a pull request, `arcana-rpm-trial`, is not reviewed. The package is not signed, and dnf says so. Unzip it, then, as root, in the same folder:
+Download the file that ends with `.noarch.rpm` from the [page of the releases](https://github.com/VertOurs/Arcana/releases). Then, as root, in the folder of the download:
 
 ```bash
 dnf install ./arcana-*.noarch.rpm
@@ -49,6 +49,18 @@ Then start "Arcana" from the menu, or `arcana` in a terminal, as an ordinary use
 
 A double-click on the file works too, with the graphical tool of Mageia. It leaves out the tools of your desktop, without saying so: the button "Install" of Arcana brings them one by one.
 
+The package is in no repository of Mageia and is not signed: dnf says that it skipped the OpenPGP checks. To check the file before you install it, compare its sum with the one on the page of the release:
+
+```bash
+sha256sum ./arcana-*.noarch.rpm
+```
+
+A second check tells that the file was built by the CI of this repository, and from which commit. It needs `gh`, the [program of GitHub](https://cli.github.com), which is not in the repositories of Mageia 10, and a GitHub account:
+
+```bash
+gh attestation verify ./arcana-*.noarch.rpm --repo VertOurs/Arcana
+```
+
 What comes with it:
 
 - Qt 6 for Python (PySide6) and Kirigami, which the window needs;
@@ -57,7 +69,7 @@ What comes with it:
 
 On a new Mageia with Plasma, that is about 70 packages: 37 MiB to download, 138 MiB on the disk. On a small system that only has GNOME or Xfce, which have no Qt: 170 to 190 packages, 115 to 125 MiB to download, 375 to 400 MiB on the disk ([figures](docs/DEPENDENCIES.md#what-dnf-adds-and-what-it-leaves)). On Plasma, a service that announces the computer on the local network, Avahi, comes with the printers: [SECURITY.md](SECURITY.md#what-its-package-brings).
 
-To install Arcana without the last two, which it can do without:
+To install Arcana without the last two of this list, which it can do without:
 
 ```bash
 dnf install --setopt=install_weak_deps=False ./arcana-*.noarch.rpm
@@ -79,6 +91,8 @@ dnf removes with it what came with it, the tools too, except those that you aske
 | GNOME, Xfce | In the same virtual machine, version 0.10.2, in a session of each: the window, each category, "Date and time", light and dark, in an account that has opened Plasma too. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark, in an account that has opened Plasma too |
 | MATE, LXQt, Cinnamon | In containers only: Arcana was opened once on each, and their tools one by one, outside their own session |
 
+On a real computer, with version 0.10.2: an application installed, then removed, from "Install and remove software"; the tool for the scanner installed with the button "Install" and dnfdragora.
+
 The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
 
 ## Known limits
@@ -88,7 +102,7 @@ The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
 - **Wayland sessions of Xfce and LXQt**: the tools of Mageia that run as root (the firewall, the startup, the hardware, the users and others) cannot open a window there. Arcana says so, and to use an X11 session. Seen in a container.
 - **"Printers" on Plasma first says that the print services are not available.** Mageia installs the print service (CUPS) switched off. To print, switch `cups` on in "System services": Arcana says it when it opens "Printers".
 - **"System logs" shows an ordinary user the messages of their own session**, without saying so, on Plasma (KSystemLog). The messages of the system are for the members of the group `systemd-journal`.
-- **Emporium is not published yet.** Arcana works without it: "Install and remove software", "Updates" and "Software sources" then open the tools of Mageia, and the button "Install" opens dnfdragora.
+- **Emporium is not in the repositories of Mageia.** Arcana works without it: "Install and remove software", "Updates" and "Software sources" then open the tools of Mageia, and the button "Install" opens dnfdragora.
 - **Mageia has two lists of software sources.** "Software sources" sets the one of rpmdrake and Mageia Update. dnfdragora, which the button "Install" opens, has its own: its menu "Repository Management" switches them on and off.
 - **Mageia Update and system-config-printer have one answer for "no" and for a crash.** When you say no to their first question, Arcana says that they closed before the end. It says the same if they really crashed.
 - **English and French only.** On a system installed without French, rpm leaves the French texts out.
@@ -116,4 +130,4 @@ bash scripts/check.sh
 
 ## Licence
 
-GPL-2.0-or-later, see [LICENSE](LICENSE). The AppStream file is CC0-1.0, as AppStream asks for a permissive licence. Two scripts of the test in a virtual machine also carry BSD-3-Clause ([LICENSES/](LICENSES/)).
+GPL-2.0-or-later, see [LICENSE](LICENSE). The AppStream file is CC0-1.0, as AppStream asks for a permissive licence. Four files of the test in a virtual machine, which come from Emporium, also carry BSD-3-Clause ([LICENSES/](LICENSES/)).

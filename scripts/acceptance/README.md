@@ -292,7 +292,7 @@ What was tried, on 2026-12-31, in a container: a new Mageia 10 with Plasma, up t
 The thirteen scenarios of Plasma were then played in one run, in the same container (twenty-one minutes; `gnome` and `xfce` ask for another desktop). Their pictures were read. What was not good:
 
 - The firewall, in `fresh` and in `tools`: the known defect.
-- Emporium ended with a crash (-11) once in `tools` and once in `software`. It does it without Arcana too, when it is closed in its first seconds: `docs/INVENTORY.md`, "Facts to keep in mind". This KO may come in the VM.
+- Emporium ended with a crash (-11) once in `tools` and once in `software`. It does it without Arcana too, when it is closed in its first seconds: `docs/INVENTORY.md`, "Facts to keep in mind". The tenth run, in the VM, did not have this KO. Another one may.
 - `screen-reader`: Orca did not say "Search" at the second opening, on a computer that ran many other tests at that moment. Played again alone, the scenario was good.
 - On two pictures of `start-light` and `start-dark`, a line of "Choose the tools" covers the two buttons at the bottom. It is the drawing without a graphics card (`QT_QUICK_BACKEND=software`), which the container uses: opened again in the same session with OpenGL, as on a computer, the window is right.
 
@@ -369,7 +369,7 @@ Copy the classes that `windows.toml` does not have yet into it: from then on, an
 - `measure.py`: the background and the contrast of the texts, for `scenarios.py` and `other_desktops.py`.
 - `windows.toml`: the class of the window of each tool.
 
-The two shell scripts come from Emporium, by the same author, under BSD-3-Clause (`LICENSES/BSD-3-Clause.txt`), and were changed. Their headers name the commit.
+The two shell scripts come from Emporium, by the same author, under BSD-3-Clause (`LICENSES/BSD-3-Clause.txt`), and were changed. So do two files of their tests, `fake-vboxmanage.sh` and `test_vm_acceptance.py`. Their headers name the commit.
 
 ## What the tests prove
 

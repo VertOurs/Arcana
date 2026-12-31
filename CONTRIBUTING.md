@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest. Arcana comes close to version 1.0.0: only fixes from now on. Please open an issue before a large change. What Arcana is, and its known limits: [README.md](README.md).
+Thank you for your interest. Please open an issue before a large change. What Arcana is, and its known limits: [README.md](README.md). What may come next: [ROADMAP.md](ROADMAP.md).
 
 ## Set up
 
@@ -139,7 +139,7 @@ To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` i
 
 ## Versions
 
-Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet: the current version is 0.10.2. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
+Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. A release is a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it, and a page with the package that the CI built from that commit. Only the last release gets fixes ([SECURITY.md](SECURITY.md#supported-versions)).
 
 ## Rules
 
@@ -149,4 +149,4 @@ Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/chec
 - Tool settings stay in their own files, not in `pyproject.toml`, and the checks are never weakened.
 - No code copied from another project, unless its licence is compatible with GPL-2.0-or-later (GPL-2.0-or-later, LGPL-2.1-or-later, MIT, BSD, CC0) and the pull request says where it comes from.
 - No personal data, not even in a screenshot.
-- Every source file starts with `SPDX-License-Identifier: GPL-2.0-or-later`.
+- A new source file starts with `SPDX-License-Identifier: GPL-2.0-or-later`.
