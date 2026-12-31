@@ -63,6 +63,7 @@ Written for 0.10.2, **not confirmed yet** by VertOurs. A message is made of thes
 | A password may be asked for. You can close {installer}. | Un mot de passe peut être demandé. Vous pouvez fermer {installer}. | Then, the first one only for the tools with a padlock |
 | {tool} is installed. It now opens "{entry}". | L’outil «&nbsp;{tool}&nbsp;» est installé. Il ouvre maintenant «&nbsp;{entry}&nbsp;». | After an installation from "Choose the tools" |
 | The missing component is installed. {tool} now opens "{entry}". | Le composant est installé. {tool} ouvre maintenant «&nbsp;{entry}&nbsp;». | The same |
+| Printing is off on this computer. To switch it on: "System services", line "cups", "On boot", then "Start". | L’impression est éteinte sur cet ordinateur. Pour l’allumer&nbsp;: «&nbsp;Services du système&nbsp;», ligne «&nbsp;cups&nbsp;», «&nbsp;Au démarrage&nbsp;», puis «&nbsp;Démarrer&nbsp;». | "Printers", while the print service is off. The names of the buttons were read in the French texts of drakxservices |
 | {tool} was not opened. | L’outil «&nbsp;{tool}&nbsp;» n’a pas été ouvert. | The password window was closed |
 | {tool} closed before the end. | L’outil «&nbsp;{tool}&nbsp;» s’est fermé avant la fin. | "No" to the first question of Mageia Update, or its crash |
 | {tool} stopped with an error (status {status}). | L’outil «&nbsp;{tool}&nbsp;» s’est arrêté sur une erreur (code {status}). | Only the first words changed |
@@ -184,6 +185,7 @@ Chosen by Claude and applied, unless the line says "open". Each one is easy to t
 | **0.10.2** | |
 | When the program is there and only its page is missing, the message speaks of a component and names the entry, not the program: "Printers" on Plasma after a double-click | Keep: the user may open System Settings every day. `_missing()` in `core/control_center.py` |
 | "Install" says what comes next with dnfdragora: Ok, then the administrator password | Keep: its window has a title that says nothing, and no sentence. The line `steps` of dnfdragora in the catalog: without it, the shorter text of Emporium |
+| "Printers" opens as before, and Arcana says at the same time how to switch printing on, when it is off | Keep: the page of Plasma sends the user to a button that cannot help. A commit of its own, easy to revert ("tell how to switch printing on"); or only the two lines `advice` of the catalog |
 | "closed before the end", and no longer "was not opened", for "no" to the first question of Mageia Update | Keep: true for "no" and for a crash. `_ending()` in `core/control_center.py`, and `po/fr.po` |
 | **Open** | |
 | More time for the job `mageia` of the CI: 45 minutes instead of 30 | Yes: `docs/internal/PROPOSALS.md`, 7. A protected file: only VertOurs changes it |

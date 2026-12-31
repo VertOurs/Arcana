@@ -56,6 +56,10 @@ Kirigami.ApplicationWindow {
         message.visible = false;
         if (answer.started) {
             showReminder(answer.message);
+            if (answer.advice) {
+                // It stays: the window of the tool may be in front.
+                showMessage(answer.advice, "", false, true);
+            }
         } else {
             showMessage(answer.message, answer.can_install ? entry : "", answer.error, aloud);
         }

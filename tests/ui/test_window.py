@@ -752,12 +752,18 @@ def test_a_new_list_starts_at_its_top(locale_dir: Path, tools: Path) -> None:
 @pytest.mark.usefixtures("kirigami")
 def test_an_old_message_goes_away_when_a_tool_opens(locale_dir: Path, tools: Path) -> None:
     add_tool(tools, "drakrpm-editmedia", "exit 0")
+    add_tool(tools, "system-config-printer", "exit 0")
     steps = ("click:Install and remove software", "click:Software sources")
-    _, missing, opened = states(locale_dir, tools, "en", *steps)
+    printers = ("click:Hardware and disks", "click:Printers")
+    _, missing, opened, _, advised = states(locale_dir, tools, "en", *steps, *printers)
     assert "is not installed" in str(missing["message"])
     assert missing["notifications"] == []
     assert opened["message"] == ""
     assert opened["notifications"] == [opening("drakrpm-editmedia", True)]
+    # The advice of an entry stays beside the opening: the fake system has no print service that runs.
+    assert opening("system-config-printer") in str(advised["notifications"])
+    assert str(advised["message"]).startswith("Printing is off on this computer.")
+    assert advised["error"] is False
 
 
 @pytest.mark.usefixtures("kirigami")

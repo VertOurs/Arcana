@@ -794,6 +794,13 @@ msgstr ""
 msgid "print;printing;cups;ink;paper;printerdrake"
 msgstr ""
 
+#. The advice of the entry "printers": what to say when its tool opens. Name the buttons as drakxservices does in your language.
+#: src/arcana/data/catalog.toml
+msgid ""
+"Printing is off on this computer. To switch it on: \"System services\", line "
+"\"cups\", \"On boot\", then \"Start\"."
+msgstr ""
+
 #. The name of the entry "scanner"
 #: src/arcana/data/catalog.toml
 msgid "Scanner"

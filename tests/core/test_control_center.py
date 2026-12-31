@@ -395,6 +395,26 @@ def test_only_a_part_of_a_tool_is_missing(
     endings(center, 1 + opens)
 
 
+def test_gives_its_advice_while_it_is_of_use(
+    install: Callable[..., Path], add_file: Callable[[str], Path], settings: Path, clock: Clock
+) -> None:
+    tool = Alternative("Printer Tool", ("printer-tool",), "printers")
+    entry = Entry("printers", "system", "Printers", "x.", (tool,), advice="Go.", advice_without="/run/sock")
+    catalog = Catalog((Category("system", "System", "x"),), (entry,), (PACKAGES,))
+    center = ControlCenter(catalog, gettext.NullTranslations(), (), settings)
+    install("package-tool")
+    assert center.open("printers").advice == ""
+    center.install("printers")
+    install("printer-tool")
+    (arrival,) = looks(center, clock, 10)
+    assert arrival.message.endswith(" You can close Package Tool. Go.")
+    assert center.open("printers") == Answer(True, "Opening Printer Tool...", advice="Go.")
+    add_file("/run/sock")
+    assert center.open("printers") == Answer(True, "Opening Printer Tool...")
+    # A second activation at once does not start it again.
+    endings(center, 2)
+
+
 @pytest.mark.parametrize("newer", ["prefer", "forget"])
 def test_a_newer_choice_wins_over_what_was_to_be_installed(
     install: Callable[..., Path], shop: ControlCenter, clock: Clock, settings: Path, newer: str

@@ -29,6 +29,8 @@ ENTRY_FIELDS = (
     "keywords",
     "about_change",
     "change_is_risky",
+    "advice",
+    "advice_without",
     "alternative",
 )
 ALTERNATIVE_FIELDS = (
@@ -114,6 +116,9 @@ class Entry:
     # What to know before another tool is chosen, and whether that can do harm.
     about_change: str = ""
     change_is_risky: bool = False
+    # What to say when a tool of the entry opens while a file or a folder of the system is not there.
+    advice: str = ""
+    advice_without: str = ""
 
 
 @dataclass(frozen=True)
@@ -262,6 +267,11 @@ def _entry(table: _Table, known: Iterable[str], categories: Iterable[str]) -> En
     change_is_risky = table.flag("change_is_risky")
     if change_is_risky and not about_change:
         raise table.error("change_is_risky", 'only with the field "about_change", which says the risk')
+    advice, advice_without = table.words("advice"), table.words("advice_without")
+    if (advice != "") != advice_without.startswith("/"):
+        raise table.error(
+            "advice", 'only with the field "advice_without", a full path, which starts with "/"'
+        )
     return Entry(
         id=identifier,
         category=category,
@@ -271,6 +281,8 @@ def _entry(table: _Table, known: Iterable[str], categories: Iterable[str]) -> En
         keywords=table.words("keywords"),
         about_change=about_change,
         change_is_risky=change_is_risky,
+        advice=advice,
+        advice_without=advice_without,
     )
 
 

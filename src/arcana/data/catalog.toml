@@ -32,6 +32,9 @@
 # "about_change", on an entry: what to know before another tool is chosen. With "change_is_risky", it is
 # a warning (ADR 0009, "Another tool").
 
+# "advice", on an entry: what to say when its tool opens while the file "advice_without" is not there. Arcana
+# only says it, and changes nothing (ADR 0009, "Launch").
+
 # "icon", for a category only: a name that exists in the icon themes of every desktop, Breeze first,
 # in one colour ("-symbolic"), as KDE asks: https://develop.kde.org/hig/icons
 # An entry has a drawing of Arcana, src/arcana/ui/images/entries/<id>.svg.
@@ -708,6 +711,9 @@ category = "hardware"
 name = "Printers"
 description = "Add a printer and look at its print jobs."
 keywords = "print;printing;cups;ink;paper;printerdrake"
+# Mageia installs the print service and leaves it off. The names of the buttons are the ones of drakxservices.
+advice = 'Printing is off on this computer. To switch it on: "System services", line "cups", "On boot", then "Start".'
+advice_without = "/run/cups/cups.sock"
 
 [[entry.alternative]]
 tool = "system-config-printer"

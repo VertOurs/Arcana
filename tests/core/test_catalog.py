@@ -21,6 +21,8 @@ description = "Create and resize partitions."
 keywords = "hard drive;format"
 about_change = "Make a backup first."
 change_is_risky = true
+advice = "Plug it in."
+advice_without = "/dev/disk"
 
 [[entry.alternative]]
 tool = "Any Tool"
@@ -81,6 +83,8 @@ def test_reads_every_field(tmp_path: Path) -> None:
         "hard drive;format",
         about_change="Make a backup first.",
         change_is_risky=True,
+        advice="Plug it in.",
+        advice_without="/dev/disk",
     )
     installers = (
         Installer("Store", ("store", "--open", "id:{appstream}"), "appstream"),
@@ -105,6 +109,8 @@ def test_what_is_left_out_is_not_said(tmp_path: Path) -> None:
     for line in (
         'about_change = "Make a backup first."',
         "change_is_risky = true",
+        'advice = "Plug it in."',
+        'advice_without = "/dev/disk"',
         "asks_password = true",
         "cancel_status = 255",
         'note = "For experts"',
@@ -112,7 +118,7 @@ def test_what_is_left_out_is_not_said(tmp_path: Path) -> None:
         assert f"{line}\n" in text
         text = text.replace(f"{line}\n", "")
     (entry,) = load(tmp_path, text).entries
-    assert (entry.about_change, entry.change_is_risky) == ("", False)
+    assert (entry.about_change, entry.change_is_risky, entry.advice) == ("", False, "")
     said = [(tool.asks_password, tool.cancel_status, tool.note) for tool in entry.alternatives]
     assert said == [(False, None, "")] * 2
 
@@ -162,6 +168,9 @@ def test_the_installers_are_optional(tmp_path: Path) -> None:
             "",
             'entry "partitions", field "change_is_risky": only with the field "about_change"',
         ),
+        ('advice = "Plug it in."\n', "", 'field "advice": only with the field "advice_without"'),
+        ('advice_without = "/dev/disk"\n', "", 'field "advice": only with the field "advice_without"'),
+        ('"/dev/disk"', '"dev/disk"', "a full path, which starts with"),
         # Alternatives
         ('tool = "Desk Tool"\n', "", 'entry "partitions", alternative 2, field "tool": missing'),
         ('["desk-tool"]', '"desk-tool --option"', 'field "command": must be a list of texts, not empty'),

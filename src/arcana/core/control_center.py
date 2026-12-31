@@ -7,7 +7,7 @@ import gettext
 import os
 import shlex
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from arcana.core.awaited import Awaited
@@ -17,6 +17,7 @@ from arcana.core.privileges import can_show_root_window
 from arcana.core.search import search
 from arcana.core.selection import (
     choose,
+    exists,
     installation,
     is_incomplete,
     is_installed,
@@ -90,6 +91,8 @@ class Answer:
     can_install: bool = False
     # Something went wrong. A tool that is only missing is not an error.
     error: bool = False
+    # What the user must do before the tool that opens is of any use. Most often empty.
+    advice: str = ""
 
 
 @dataclass(frozen=True)
@@ -155,7 +158,8 @@ class ControlCenter:
         if self._awaited and self._awaited.opens and self._awaited.entry == entry:
             # Opened by the user before Arcana did it.
             self._awaited = None
-        return self._start(tool)
+        answer = self._start(tool)
+        return replace(answer, advice=self._advice(entry)) if answer.started else answer
 
     def install(self, entry_id: str) -> Answer:
         """Start what installs the missing tool of an entry. The user decides there.
@@ -225,7 +229,8 @@ class ControlCenter:
                 installer=self._name(awaited.installer)
             )
         )
-        return Answer(True, " ".join(sentences))
+        sentences.append(self._advice(awaited.entry))
+        return Answer(True, " ".join(filter(None, sentences)))
 
     def tasks(self) -> list[Task]:
         """The entries that several tools can open, in the order of the categories."""
@@ -427,6 +432,11 @@ class ControlCenter:
                 )
             )
         return " ".join(sentences)
+
+    def _advice(self, entry: Entry) -> str:
+        """The advice of the catalog, while it is of use. Arcana only looks, and sets nothing."""
+        useful = entry.advice != "" and not exists(entry.advice_without)
+        return self._translate(entry.advice) if useful else ""
 
     def _ending(self, tool: Alternative, status: int) -> Ending:
         if status == 0:

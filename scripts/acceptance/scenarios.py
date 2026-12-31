@@ -617,11 +617,13 @@ class Scenarios:
         return False
 
     def said(self, probe: Probe) -> str:
-        """What Arcana says, except that it opens a tool."""
+        """What Arcana says, except that it opens a tool, and the advice of the catalog about it."""
         state = probe.look()
+        advice = {self.translations.gettext(entry.advice) for entry in self.catalog.entries if entry.advice}
+        message = "" if state["message"] in advice else state["message"]
         opening = self.translations.gettext("Opening {tool}...").partition("{tool}")[0]
         reminders = [text for text in state["notifications"] if not text.startswith(opening)]
-        return " / ".join(filter(None, [state["message"], *reminders]))
+        return " / ".join(filter(None, [message, *reminders]))
 
     def try_tool(self, probe: Probe, entry_id: str, look: Callable[[Opened], None] | None = None) -> bool:
         """One entry of the catalog: open, recognise, take a picture, close, nothing said.

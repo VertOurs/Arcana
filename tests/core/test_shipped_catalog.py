@@ -621,7 +621,7 @@ def test_every_text_is_translated(locale_dir: Path) -> None:
     translations.add_fallback(Missing())
     texts = [category.name for category in CATALOG.categories]
     texts += [text for entry in CATALOG.entries for text in (entry.name, entry.description, entry.keywords)]
-    texts += [entry.about_change for entry in CATALOG.entries]
+    texts += [text for entry in CATALOG.entries for text in (entry.about_change, entry.advice)]
     texts += [
         text for entry in CATALOG.entries for tool in entry.alternatives for text in (tool.tool, tool.note)
     ]
@@ -684,6 +684,16 @@ def test_what_to_know_before_another_tool_is_chosen() -> None:
     assert all(len(entry.alternatives) > 1 for entry in CATALOG.entries if entry.about_change)
     notes = {tool.tool: tool.note for entry in CATALOG.entries for tool in entry.alternatives if tool.note}
     assert set(notes) == {"SystemdGenie", "BleachBit", "draklocale"}
+
+
+def test_only_the_printers_come_with_an_advice(locale_dir: Path) -> None:
+    (printers,) = [entry for entry in CATALOG.entries if entry.advice]
+    assert (printers.id, printers.advice_without) == ("printers", "/run/cups/cups.sock")
+    # It sends the user to another entry, by its name.
+    (services,) = [entry.name for entry in CATALOG.entries if entry.id == "services"]
+    for language in ("en", "fr"):
+        translate = load_translations(locale_dir, [language]).gettext
+        assert translate(services) in translate(printers.advice)
 
 
 def test_an_old_choice_for_a_removed_entry_is_harmless(install: Callable[..., Path], settings: Path) -> None:

@@ -23,7 +23,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from arcana.core.selection import suggest
+from arcana.core.selection import exists, suggest
 
 if TYPE_CHECKING:
     from scripts.acceptance import scenarios
@@ -93,7 +93,7 @@ class Fresh(scenarios.Scenarios):
             "install-software": self.search_in_rpmdrake,
             "updates": self.accept_the_sources,
             "date-time": self.show_the_time_zone,
-            "printers": self.show_printing,
+            "printers": lambda _: self.show_printing(probe),
             "logs": self.show_what_the_user_reads,
         }
         proved = [
@@ -177,10 +177,13 @@ class Fresh(scenarios.Scenarios):
         time.sleep(scenarios.SETTLE)
         self.host.shot("date-time-zone")
 
-    @staticmethod
-    def show_printing(_opened: Opened) -> None:
+    def show_printing(self, probe: Probe) -> None:
         states = [f"{unit} {output('systemctl', 'is-active', unit)}" for unit in UNITS if "cups" in unit]
         say("INFO", f"page « Imprimantes », service d'impression : {', '.join(states)}")
+        entry = self.entry("printers")
+        expected = "" if exists(entry.advice_without) else self.translations.gettext(entry.advice)
+        said = probe.look()["message"]
+        self.report.check(said == expected, f"« Imprimantes » : conseil d'Arcana « {said} »")
 
     @staticmethod
     def show_what_the_user_reads(_opened: Opened) -> None:

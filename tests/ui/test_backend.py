@@ -103,10 +103,10 @@ def wait_until(condition: Callable[[], bool]) -> None:
 
 def test_the_timer_runs_only_while_a_tool_is_open(bridge: Backend, center: FakeCenter) -> None:
     assert not is_running(bridge)
-    missing = {"started": False, "message": "missing", "can_install": True, "error": False}
+    missing = {"started": False, "message": "missing", "can_install": True, "error": False, "advice": ""}
     assert bridge.open("missing") == missing
     assert not is_running(bridge)
-    opened = {"started": True, "message": "installed", "can_install": False, "error": False}
+    opened = {"started": True, "message": "installed", "can_install": False, "error": False, "advice": ""}
     assert bridge.open("installed") == opened
     assert is_running(bridge)
     # Still running after a look at a tool that is still open.
@@ -137,7 +137,13 @@ def test_looks_at_the_installer_until_it_ends(bridge: Backend, center: FakeCente
     for signal in (bridge.toolFailed, bridge.toolNotOpened):
         signal.connect(said.append)
     bridge.toolEnded.connect(lambda: ended.append(is_running(bridge)))
-    installing = {"started": True, "message": "installing tool", "can_install": False, "error": False}
+    installing = {
+        "started": True,
+        "message": "installing tool",
+        "can_install": False,
+        "error": False,
+        "advice": "",
+    }
     assert bridge.install("tool") == installing
     assert is_running(bridge)
     # A normal end: nothing to say, but the list may have changed.

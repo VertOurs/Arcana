@@ -16,6 +16,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The search for "cups" shows "System services", where the print service is switched on, before "Printers".
 - Enter presses the buttons of a message, "Install" first of all. Only the space bar did.
 
+### Added
+
+- "Printers" says how to switch printing on, when it is off. Mageia leaves it off, and Arcana does not touch it.
+
 ### Changed
 
 - The message of a missing tool says what to do in dnfdragora: click Ok, then type the administrator password.

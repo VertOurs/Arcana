@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search, folders of the commands: VertOurs, 2026-12-30; no icon for the entries, no button on the lines, field `view`: VertOurs, 2026-12-29, in 0.9.0; window of the tools, tool opened after its installation: VertOurs, 2026-12-29, in 0.10.0; fields `asks_password`, `note`, `about_change`, `change_is_risky` and `cancel_status`: Claude, 2026-12-30, to confirm; field `steps`, message of a missing component, "closed before the end": Claude, 2026-12-31, in 0.10.2, to confirm)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search, folders of the commands: VertOurs, 2026-12-30; no icon for the entries, no button on the lines, field `view`: VertOurs, 2026-12-29, in 0.9.0; window of the tools, tool opened after its installation: VertOurs, 2026-12-29, in 0.10.0; fields `asks_password`, `note`, `about_change`, `change_is_risky` and `cancel_status`: Claude, 2026-12-30, to confirm; field `steps`, message of a missing component, "closed before the end", fields `advice` and `advice_without`: Claude, 2026-12-31, in 0.10.2, to confirm)
 
 ## Context
 
@@ -10,7 +10,7 @@ ADR 0004 decides that a TOML catalog drives Arcana, and `docs/SPEC.md` decides h
 
 ### Schema
 
-One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `steps`, `keywords`, `about_change`, `change_is_risky`, `needs`, `package`, `appstream`, `desktops`, `elsewhere`, `root_window`, `asks_password`, `cancel_status` and `note`.
+One file, `src/arcana/data/catalog.toml`. Every field is required, except `installer`, `steps`, `keywords`, `about_change`, `change_is_risky`, `advice`, `advice_without`, `needs`, `package`, `appstream`, `desktops`, `elsewhere`, `root_window`, `asks_password`, `cancel_status` and `note`.
 
 ```toml
 [[installer]]                        # optional, in order of preference: what installs a missing tool
@@ -31,6 +31,8 @@ description = "Create partitions."   # translated, one sentence
 keywords = "hard drive;diskdrake"    # optional, translated: other words that find the entry
 about_change = "Make a backup first." # optional, translated: what to know before another tool is chosen
 change_is_risky = true               # optional, only with "about_change": it is then a warning
+advice = "Switch the disk on."       # optional, translated: said when the tool opens, see "Launch"
+advice_without = "/run/disk"         # only with "advice": ... while this file or folder is not there
 
 [[entry.alternative]]
 tool = "GParted"                     # name shown in the window of the tools and the messages, translated
@@ -159,6 +161,8 @@ In `tools`, the id of the entry, then the first item of `command` of the tool. `
 - A second activation of the same entry within one second is ignored: a double click opens one tool, not two.
 
 - A tool with `root_window` is not opened in a Wayland session that refuses the windows of root (Claude, 2026-12-29; the field and its message confirmed by VertOurs on 2026-12-29). Arcana says so, and to use an X11 session. See below.
+
+- An entry may have an `advice`, said when its tool opens while the file or folder `advice_without` is not there (Claude, 2026-12-31, in 0.10.2, to confirm). Only "Printers" has one. Mageia installs the print service and leaves it off, and the page of Plasma sends the user to a button that cannot help: Arcana says where to switch it on. The sign is `/run/cups/cups.sock`, which is there only while the service listens (seen in both states in a container). The page opens all the same, the message stays until the next entry is opened, and Arcana switches nothing on.
 
 | What happens | What Arcana shows |
 |---|---|
