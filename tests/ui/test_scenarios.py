@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -29,12 +29,13 @@ if TYPE_CHECKING:
     from tests.ui.conftest import Desktop
 
 SCENARIOS = Path(__file__).resolve().parents[2] / "scripts" / "acceptance" / "scenarios.py"
+FRESH = SCENARIOS.with_name("fresh.py")
 FAKES = Path(__file__).with_name("fake_tools.py")
 CATALOG = load_catalog()
 # The tool of each entry on Plasma. BleachBit is real (fake_tools.py says what else is).
 TOOLS = {by_preference(entry, ["KDE"])[0].command[0] for entry in CATALOG.entries}
 COMMANDS = (
-    *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction"),
+    *("systemd-run", "systemctl", "kstart", "rpm", "sudo", "pkaction", "journalctl", "urpmq", "gurpmi"),
     *(
         "drakrpm",
         "drakrpm-update",
@@ -52,13 +53,11 @@ Play = Callable[..., list[str]]
 
 
 @pytest.fixture
-def play(desktop: Desktop, locale_dir: Path, tmp_path: Path, picture_name: re.Pattern[str]) -> Play:
+def play(desktop: Desktop, locale_dir: Path, tmp_path: Path, picture_name: re.Pattern[str]) -> Iterator[Play]:
     """Play a scenario, answer it as vm-acceptance.sh does, and return what it said."""
     folder = tmp_path / "fakes"
     commands = folder / "bin"
     commands.mkdir(parents=True)
-    for name in ("scenario", "answers"):
-        folder.joinpath(name).mkdir()
     for name in COMMANDS:
         command = commands / name
         command.write_text(f'#!/bin/sh\nexec {sys.executable} {FAKES} {name} "$@"\n')
@@ -74,8 +73,8 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path, picture_name: re.Pa
     keyboard = os.open(folder / "arcana", os.O_RDWR)
 
     def press(verb: str, argument: str) -> None:
-        if desktop.active() == "org.mageia.dnfdragora":
-            folder.joinpath("dnfdragora-keys").write_text(argument)
+        if desktop.active() != APPLICATION_ID and argument != "AltF4":
+            folder.joinpath("keys").write_text(argument)
             return
         for name in argument.split():
             if name == "AltF4":
@@ -87,8 +86,12 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path, picture_name: re.Pa
                 # The probe reads one step at a time.
                 desktop.wait_until("the key", lambda: not key_is_waiting(keyboard))
 
-    def play(name: str, faults: str = "", path: str = "", language: str = "en") -> list[str]:
+    def play(name: str, faults: str = "", program: Path = SCENARIOS, language: str = "en") -> list[str]:
         folder.joinpath("faults").write_text(faults)
+        # As vm-acceptance-guest.sh does before each scenario.
+        for used in ("scenario", "answers"):
+            shutil.rmtree(folder / used, ignore_errors=True)
+            folder.joinpath(used).mkdir()
         environment = desktop.environment | {
             "ARCANA_VM_LOCALES": str(locale_dir),
             "ARCANA_VM_PATIENCE": "40",
@@ -97,14 +100,14 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path, picture_name: re.Pa
             "FAKE_LOCALES": str(locale_dir),
             "FAKE_QML": str(MAIN_QML),
             "LANGUAGE": language,
-            "PATH": path or f"{commands}:{os.environ['PATH']}",
+            "PATH": f"{commands}:{os.environ['PATH']}",
             "PYTHONPATH": str(MAIN_QML.parents[3]),
         }
         log = folder / "scenario" / "errors.log"
         with log.open("w") as errors:
             scenario = subprocess.Popen(
                 [
-                    *(sys.executable, str(SCENARIOS), "run", name),
+                    *(sys.executable, str(program), "run", name),
                     str(folder / "scenario"),
                     str(folder / "answers"),
                 ],
@@ -136,10 +139,10 @@ def play(desktop: Desktop, locale_dir: Path, tmp_path: Path, picture_name: re.Pa
             file.rename(folder / "answers" / str(requests))
         assert scenario.wait() == 0, log.read_text()
         assert log.read_text() == ""
-        os.close(keyboard)
         return said
 
-    return play
+    yield play
+    os.close(keyboard)
 
 
 def key_is_waiting(pipe: int) -> bool:
@@ -203,54 +206,142 @@ def test_start_with_the_wrong_colours(play: Play, desktop: Desktop) -> None:
     assert not (desktop.folder / "home" / ".config" / "arcana" / "settings.json").exists()
 
 
-def test_tools(play: Play, desktop: Desktop, tmp_path: Path) -> None:
+def tools_of(said: list[str]) -> dict[str, list[str]]:
+    """The lines about the tools, by entry."""
+    lines = [line.split(" | ") for line in of(said, "TOOL")]
+    assert all(len(line) == 9 for line in lines)
+    return {line[0]: line[1:] for line in lines}
+
+
+@pytest.fixture
+def new_system(tmp_path: Path) -> Path:
+    """What vm-acceptance-guest.sh prepares: no Emporium, and what the installation of Arcana changed."""
+    folder = tmp_path / "fakes"
+    before = ["avahi-daemon.service not-found inactive", "port udp 127.0.0.1:323 chronyd"]
+    after = ["avahi-daemon.service enabled active", *before[1:], "port udp 0.0.0.0:5353 avahi-daemon"]
+    for name, lines in (("before", before), ("after", after)):
+        folder.joinpath(f"services-{name}.txt").write_text("\n".join(lines), encoding="utf-8")
+    return folder
+
+
+def test_fresh(play: Play, desktop: Desktop, new_system: Path) -> None:
+    """A new Mageia: every entry, opened for the first time, and the installers without Emporium."""
+    commands = new_system / "bin"
+    for name in ("emporium", "skanpage"):
+        commands.joinpath(name).unlink()
     # The page of System Settings is missing: drakproxy, whose class is not known yet.
     (page,) = desktop.root.rglob("kcm_proxy.so")
     page.unlink()
-    # Neither the tool of Plasma to free up space nor the neutral one: BleachBit, the real one.
-    commands = tmp_path / "fakes" / "bin"
-    commands.joinpath("filelight").unlink()
-    # The catalog is wrong about a tool: it has no padlock, and behaves as another one, which asks for a
-    # password.
-    commands.joinpath("ksystemlog").write_text(commands.joinpath("drakhardware").read_text())
-    said = play("tools", "drakboot drakfirewall")
-    lines = [line.split(" | ") for line in of(said, "TOOL")]
-    assert len(lines) == len(CATALOG.entries)
-    assert all(len(line) == 9 for line in lines)
-    results = {line[0]: (line[1], line[3], line[6], line[7], line[8].partition(" :")[0]) for line in lines}
-    assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "-", "OK")
-    assert results["Free up space"] == ("BleachBit", "org.bleachbit.BleachBit", "0", "-", "OK")
+    # The catalog is wrong about two tools: one asks for a password and has no padlock, the other one has
+    # a padlock and asks for nothing.
+    hardware = commands.joinpath("drakhardware").read_text()
+    commands.joinpath("ksystemlog").write_text(hardware)
+    commands.joinpath("timeshift-launcher").write_text(hardware.replace("drakhardware", "ksystemlog"))
+    said = play("fresh", "drakboot drakfirewall", FRESH)
+    lines = tools_of(said)
+    assert len(lines) == len(CATALOG.entries) - 1
+    results = {name: (line[0], line[2], line[5], line[7].partition(" :")[0]) for name, line in lines.items()}
+    assert results["Date and time"] == ("Plasma System Settings", "kdesystemsettings", "0", "OK")
+    assert results["Software sources"] == ("drakrpm-editmedia", "Drakrpm-editmedia", "0", "OK")
     # A window whose class is not known yet is shown, and is not an error.
-    assert results["Proxy"] == ("drakproxy", "fake-drakproxy", "0", "-", "à compléter")
+    assert results["Proxy"] == ("drakproxy", "fake-drakproxy", "0", "à compléter")
     # NetworkManager does not run: the network center of Mageia.
-    assert results["Network connections"] == ("draknetcenter", "Draknetcenter", "0", "-", "OK")
-    assert [line for line in of(said, "INFO") if "NetworkManager : inactive" in line]
-    # The password was typed for each tool that asked for it.
-    assert of(said, "PASSWORD") == ["type", "type", "type"]
-    assert of(said, "WINDOWS") == ["3-3"]
+    assert results["Network connections"] == ("draknetcenter", "Draknetcenter", "0", "OK")
+    facts = "\n".join(of(said, "INFO"))
+    assert "NetworkManager : inactive" in facts
     # A tool that stops with an error: its status, and the message of Arcana.
-    name, window, status, message, verdict = results["Computer startup"]
-    assert (name, window, status, verdict) == ("drakboot", "-", "3", "KO")
-    assert message.startswith("drakboot stopped with an error (status 3)")
+    assert results["Computer startup"] == ("drakboot", "-", "3", "KO")
+    assert lines["Computer startup"][6].startswith("drakboot stopped with an error (status 3)")
     # The firewall without a window: the report names the defect of Mageia.
-    (firewall,) = [line for line in lines if line[0] == "Firewall"]
-    assert firewall[8].startswith("KO : aucune fenêtre (bogue de Mageia, ")
-    assert "/usr/libexec/drakfirewall6 au lieu de /usr/libexec/drakfirewall," in firewall[8]
-    # The padlock of the window, and the password that was really asked for: polkit may keep one.
-    passwords = {line[0]: line[5] for line in lines}
-    assert passwords["Hardware"] == "cadenas, demandé"
-    assert passwords["Computer startup"] == "cadenas, pas demandé"
-    assert passwords["Date and time"] == "pas demandé"
-    # Asked for without a padlock: the report says that the catalog is wrong.
-    (logs,) = [line for line in lines if line[0] == "System logs"]
-    assert (logs[5], logs[8]) == (
-        "demandé",
-        "KO : mot de passe demandé sans cadenas, autre fenêtre que prévu",
-    )
+    assert lines["Firewall"][7].startswith("KO : aucune fenêtre (bogue de Mageia, ")
+    assert "/usr/libexec/drakfirewall6 au lieu de /usr/libexec/drakfirewall," in lines["Firewall"][7]
+    # The padlock of the window, and the password that was really asked for.
+    assert lines["Hardware"][4] == "cadenas, demandé"
+    assert lines["Date and time"][4] == "pas demandé"
+    problem = "KO : mot de passe demandé sans cadenas, autre fenêtre que prévu"
+    assert lines["System logs"][4:] == ["demandé", "0", "-", problem]
+    problem = "KO : cadenas, mais aucun mot de passe demandé, autre fenêtre que prévu"
+    assert lines["System backups"][4:] == ["cadenas, pas demandé", "0", "-", problem]
     (result,) = of(said, "RESULT")
-    assert result.startswith("3 échec(s) sur ")
-    assert "drakboot" in result
-    assert "Arcana a affiché un message" in result
+    assert result.startswith("4 échec(s) sur ")
+
+    # What the installation of Arcana switched on.
+    assert "service avahi-daemon.service : avant Arcana not-found inactive ; après enabled active" in facts
+    assert "ports ouverts en plus après : udp 0.0.0.0:5353 avahi-daemon" in facts
+    assert "journaux : 1 lignes lisibles par l'utilisateur sur 2" in facts
+    # The updates: refused, then accepted, up to the list.
+    assert (
+        "Mageia Update refusé : code de sortie [255], Arcana dit « Mageia Update was not opened. »" in facts
+    )
+    assert lines["Updates"][5:] == ["0", "-", "OK"]
+    pictures = of(said, "SHOT")
+    assert [name for name in pictures if name.startswith("updates")] == [
+        *("updates-question", "updates-refused", "updates", "updates-mirrors", "updates-list")
+    ]
+    assert not [line for line in of(said, "JUDGE") if "PAS VÉRIFIÉ" in line]
+    # The missing tool: cancelled, then accepted while rpmdrake is open.
+    assert "pas installés après « dnf install » : Scanner (skanpage)" in facts
+    assert pictures[-6:] == [
+        *("button-scanner", "dnfdragora-cancelled-question", "dnfdragora-cancelled-end"),
+        *("button-scanner", "dnfdragora-accepted-question", "dnfdragora-accepted-end"),
+    ]
+    assert "Skanpage s'est ouvert tout seul" in facts
+    assert "[('dnfdragora', 0), ('skanpage', 0)] ; skanpage-1.2.3-1.mga10" in facts.replace(
+        "[('skanpage', 0), ('dnfdragora', 0)]", "[('dnfdragora', 0), ('skanpage', 0)]"
+    )
+    assert desktop.windows() == []
+
+    # What the scenario "tools" does not open again: neither what failed, nor what was missing.
+    proved = new_system.joinpath("proved-on-a-new-system.txt").read_text(encoding="utf-8").splitlines()
+    left = {"firewall", "startup", "scanner", "system-backups", "logs"}
+    assert {line.partition(" ")[0] for line in proved} == {entry.id for entry in CATALOG.entries} - left
+    assert "install-software drakrpm" in proved
+
+
+def test_updates_without_a_network(play: Play, tmp_path: Path) -> None:
+    """The mirrors do not answer: the report says that it is not verified, and Arcana is not to blame."""
+    tmp_path.joinpath("fakes", "bin", "emporium").unlink()
+    # Only this entry of the scenario "fresh".
+    program = tmp_path / "updates.py"
+    program.write_text(
+        f"""import sys
+sys.path.insert(0, {str(FRESH.parent)!r})
+import fresh, scenarios
+class Updates(fresh.Fresh):
+    def by_name(self):
+        return {{"updates": lambda: self.try_tool(self.open_probe(), "updates", self.accept_the_sources)}}
+scenarios.play(Updates, sys.argv[1:])
+""",
+        encoding="utf-8",
+    )
+    said = play("updates", "network", program)
+    assert passed(said), said
+    assert of(said, "SHOT") == ["updates", "updates-mirrors"]
+    (judged,) = of(said, "JUDGE")
+    assert judged.startswith("PAS VÉRIFIÉ, la liste des miroirs n'est pas venue (réseau ?)")
+
+
+def test_tools(play: Play, tmp_path: Path) -> None:
+    folder = tmp_path / "fakes"
+    # Neither the tool of Plasma to free up space nor the neutral one: BleachBit, the real one.
+    folder.joinpath("bin", "filelight").unlink()
+    # All the others were seen by "fresh". One had another tool: rpmdrake, without Emporium.
+    proved = [
+        f"{entry.id} {' '.join(by_preference(entry, ['KDE'])[0].command)}"
+        for entry in CATALOG.entries
+        if entry.id != "free-space"
+    ]
+    proved[0] = "install-software drakrpm"
+    folder.joinpath("proved-on-a-new-system.txt").write_text("\n".join(proved), encoding="utf-8")
+    said = play("tools")
+    assert passed(said), said
+    lines = tools_of(said)
+    # Neither NetworkManager nor firewalld runs here: two entries have another tool than the first one.
+    names = ["Install and remove software", "Network connections", "Firewall", "Free up space"]
+    assert list(lines) == names
+    assert lines["Install and remove software"][0] == "Emporium"
+    assert lines["Free up space"][0:3:2] == ["BleachBit", "org.bleachbit.BleachBit"]
+    assert f"avec le même outil : {len(CATALOG.entries) - 4}" in "\n".join(of(said, "INFO"))
 
 
 def test_cancelled_password(play: Play) -> None:
@@ -360,55 +451,33 @@ def test_software(play: Play) -> None:
     assert passed(said), said
     assert of(said, "SHOT") == [
         *("updates-emporium", "sources-emporium-closed", "emporium-other-page", "sources-emporium-open"),
-        *("install-software", "updates", "software-sources"),
     ]
-    lines = [line.split(" | ") for line in of(said, "TOOL")]
-    assert [line[1] for line in lines] == ["rpmdrake", "Mageia Update", "drakrpm-editmedia"]
-    # Closed at its first question: the reminder of Arcana is right, and is not an error.
-    assert lines[1][6:8] == ["255", "Mageia Update was not opened."]
-    assert "KO" not in lines[1][8]
 
 
 def test_install_button(play: Play, tmp_path: Path) -> None:
-    # Only the fake commands: BleachBit is really installed here.
-    commands = tmp_path / "fakes" / "bin"
-    commands.joinpath("partitionmanager").unlink()
-    commands.joinpath("filelight").unlink()
-    commands.joinpath("busctl").symlink_to("/usr/bin/busctl")
-    said = play("install-button", path=str(commands))
+    tmp_path.joinpath("fakes", "bin", "partitionmanager").unlink()
+    said = play("install-button")
     assert passed(said), said
-    assert of(said, "SHOT") == [
-        *("button-disks", "emporium-page"),
-        *("button-free-space", "dnfdragora-cancelled-question", "dnfdragora-cancelled-end"),
-        *("button-free-space", "dnfdragora-accepted-question", "dnfdragora-accepted-end"),
-    ]
-    assert of(said, "KEYS") == ["Escape", "Tab Tab Space"]
-    assert of(said, "PASSWORD") == ["type"]
+    assert of(said, "SHOT") == ["button-disks", "emporium-page", "emporium-accepted-end"]
+    # One for Emporium, one for the tool, which Arcana opens by itself.
+    assert of(said, "PASSWORD") == ["type", "type"]
     facts = "\n".join(of(said, "INFO"))
-    # Cancelled, nothing opens. Accepted, Arcana opens the tool by itself.
-    assert "dnfdragora (cancelled) : dnfdragora fermé, code de sortie [0]," in facts
-    assert "Filelight s'est ouvert tout seul, " in facts
-    (end,) = [line for line in of(said, "INFO") if line.startswith("dnfdragora (accepted)")]
-    assert "code de sortie [0, 0], filelight-25.12.1" in end
+    assert "KDE Partition Manager s'est ouvert tout seul : " in facts
 
 
-def test_install_button_when_the_question_stays_open(play: Play, tmp_path: Path) -> None:
-    """The keys do nothing: a picture, then the rest, without waiting for a package that cannot come."""
-    commands = tmp_path / "fakes" / "bin"
-    commands.joinpath("partitionmanager").unlink()
-    commands.joinpath("filelight").unlink()
-    commands.joinpath("busctl").symlink_to("/usr/bin/busctl")
+def test_install_button_when_the_keys_do_nothing(play: Play, tmp_path: Path) -> None:
+    """A picture, then the end, without waiting for a package that cannot come."""
+    tmp_path.joinpath("fakes", "bin", "partitionmanager").unlink()
     start = time.monotonic()
-    said = play("install-button", "dnfdragora", path=str(commands))
+    said = play("install-button", "emporium-page")
     # The installation alone may take six times ARCANA_VM_PATIENCE.
     assert time.monotonic() - start < 6 * 40
-    assert of(said, "SHOT")[-2:] == ["dnfdragora-accepted-question", "dnfdragora-accepted-end"]
     assert of(said, "PASSWORD") == []
     (result,) = of(said, "RESULT")
-    assert result.startswith("5 échec(s) sur "), result
-    assert result.count("la question de dnfdragora reste ouverte") == 2
-    assert "Filelight ne s'est pas ouvert tout seul" in result
-    assert "Filelight n'est pas installé" in result
+    assert result.startswith("4 échec(s) sur "), result
+    assert "le bouton d'Emporium n'a pas demandé le mot de passe" in result
+    assert "KDE Partition Manager ne s'est pas ouvert tout seul" in result
+    assert "KDE Partition Manager n'est pas installé" in result
     assert "l'entrée d'Arcana n'est pas à jour" in result
 
 
@@ -416,6 +485,25 @@ def test_install_button_when_the_tools_are_there(play: Play) -> None:
     said = play("install-button")
     assert not passed(said)
     assert "KDE Partition Manager est encore installé" in of(said, "RESULT")[-1]
+
+
+def test_double_click(play: Play, tmp_path: Path) -> None:
+    """The RPM opened from a file manager: every question of gurpmi, then Arcana."""
+    folder = tmp_path / "fakes"
+    package = folder / "rpmbuild" / "RPMS" / "noarch" / "arcana-1.2.3-1.mga10.noarch.rpm"
+    package.parent.mkdir(parents=True)
+    package.touch()
+    # Without a source, gurpmi would find nothing: Arcana is not even removed.
+    said = play("double-click", program=FRESH)
+    assert "PAS VÉRIFIÉ : urpmi n'a aucune source" in of(said, "JUDGE")[0]
+    assert of(said, "SHOT") == []
+    folder.joinpath("sources").touch()
+    folder.joinpath("bin", "skanpage").unlink()
+    said = play("double-click", program=FRESH)
+    assert passed(said), said
+    assert of(said, "SHOT") == ["gurpmi-1", "gurpmi-2", "gurpmi-3", "arcana-after-double-click"]
+    assert of(said, "KEYS") == ["Return"] * 3
+    assert "pas installés après un double-clic sur le RPM : Scanner (skanpage)" in "\n".join(of(said, "INFO"))
 
 
 def test_same_name_as_arcana() -> None:

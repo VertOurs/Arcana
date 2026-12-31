@@ -17,14 +17,16 @@
 #      stops before a scenario, and before the password is typed, when the screen is locked,
 #   4. waits until the clone in the VM reaches origin, checks out the commit, builds the RPM
 #      with packaging/arcana.spec, installs it with sudo -n dnf and verifies it (rpm -V),
-#   5. runs each scenario of scripts/acceptance/scenarios.py: pictures, keys and password on
-#      request, and the checks of the system after each one,
+#   5. runs each scenario (fresh.py, scenarios.py and other_desktops.py of scripts/acceptance):
+#      pictures, keys and password on request, and the checks of the system after each one,
 #   6. powers the VM off, on an error and on Ctrl-C too, then writes one HTML report in French,
 #      the pictures in it, and an archive of the report and the logs, to hand over.
 # It never takes, deletes or edits a snapshot, never exports, never changes the settings of the
 # VM: "snapshot restore" of the snapshot given is all it changes, and restoring drops the
-# current state of the VM. The scenarios open tools and close them: they change nothing. The last
-# two, gnome and xfce, install another desktop and open its session in the place of Plasma.
+# current state of the VM. The scenarios open tools and close them: they change nothing, except that
+# fresh, double-click and install-button install packages, and fresh accepts the sources that Mageia
+# Update offers. The last two, gnome and xfce, install another desktop and open its session in the
+# place of Plasma.
 #
 # Usage: vm-acceptance.sh [OPTIONS] [SCENARIO...]
 #   --vm NAME             the VM (default: Mageia-arcana)
@@ -40,7 +42,8 @@
 #   --keep-running        leave the VM running at the end (and on an error)
 #   --list                list the scenarios
 #   SCENARIO...           only these, in this order (default: all, see --list); gnome and xfce
-#                         always come last: they end the session of Plasma
+#                         always come last: they end the session of Plasma. double-click needs
+#                         fresh before it, which gives urpmi its sources
 #
 # Environment (for tuning; the defaults are the ones of a real run):
 #   ARCANA_VM_VBOXMANAGE        the VBoxManage program (default: VBoxManage)
@@ -88,23 +91,26 @@ GUEST_TREE=
 OUT=$HOME/arcana-vm-acceptance
 KEEP=0
 
-# The order of a full run: the password window is closed before any password is kept by polkit,
-# the scenarios that remove a tool come late, then the screen reader, which changes how the programs
-# of the session start, and at the end those that end the session of Plasma.
-SCENARIOS=(start-light start-dark cancelled keyboard other-tool tools left-open missing-tools install-button software screen-reader gnome xfce)
+# The order of a full run: the new system first, before the run installs anything else than Arcana, and
+# the sources that it accepts serve the double-click. The scenarios that remove a tool come late, then
+# the screen reader, which changes how the programs of the session start, and at the end those that end
+# the session of Plasma.
+SCENARIOS=(fresh double-click start-light start-dark cancelled keyboard other-tool tools left-open missing-tools install-button software screen-reader gnome xfce)
 # The points of the report: title, then the scenarios that stand for it
 POINTS=(
     "1. Démarrage par le menu, chaque catégorie, en clair puis en sombre|start-light start-dark"
-    "2. Chaque outil : ouvrir, reconnaître sa fenêtre, fermer, aucun message|tools"
+    "2. Chaque outil : ouvrir, reconnaître sa fenêtre, comparer cadenas et mot de passe, fermer, aucun message|fresh tools"
     "3. Mot de passe annulé : HardDrake, puis KDE Partition Manager|cancelled"
     "4. Vrai clavier : chercher, Entrée, fermer, flèches|keyboard"
     "5. Arcana fermé pendant que HardDrake est ouvert|left-open"
-    "6. Sources de logiciels avec Emporium fermé, ouvert, puis retiré|software"
+    "6. Mises à jour et sources avec Emporium, fermé puis ouvert|software"
     "7. Outils absents|missing-tools"
-    "8. Bouton « Installer » : Emporium, puis dnfdragora annulé et accepté|install-button"
+    "8. Bouton « Installer » : dnfdragora annulé et accepté, puis Emporium ; l'outil s'ouvre tout seul|fresh install-button"
     "9. Choisir un autre outil : drakclock pour la date, puis retour au choix par défaut|other-tool"
-    "10. Lecteur d'écran : ce que dit Orca d'une recherche, d'un menu et d'un outil absent|screen-reader"
+    "10. Lecteur d'écran : ce que dit Orca d'une recherche, de la fenêtre des outils et d'un outil absent|screen-reader"
     "11. GNOME et Xfce : les catégories, l'outil pour la date, les couleurs mesurées en clair et en sombre|gnome xfce"
+    "12. Mageia neuve, sans Emporium : outils absents, services allumés, premières ouvertures, mises à jour, sources|fresh"
+    "13. Le RPM d'Arcana installé par un double-clic (gurpmi)|double-click"
 )
 
 usage() { sed -n '4,/^$/{/^$/!p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
@@ -609,6 +615,8 @@ declare -A SCANCODES=(
     [Escape]="01 81" [Tab]="0f 8f" [Return]="1c 9c"
     [Up]="e0 48 e0 c8" [Down]="e0 50 e0 d0" [Left]="e0 4b e0 cb" [Right]="e0 4d e0 cd"
     [AltF4]="38 3e be b8" [Space]="39 b9"
+    # Ctrl+F, the search of rpmdrake: F is at the same place on a French keyboard.
+    [CtrlF]="1d 21 a1 9d"
     # The two keys of a context menu: Shift+F10, and the Menu key.
     [ShiftF10]="2a 44 c4 aa" [Menu]="e0 5d e0 dd"
 )

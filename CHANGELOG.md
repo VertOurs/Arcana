@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-31
+
+No new function: Arcana was tried from a new Mageia that has nothing but its package, and its documents read again.
+
+### Added
+
+- A software center can show pictures of Arcana.
+- [SECURITY.md](SECURITY.md) says how to check the package, what Arcana writes on the disk, and which services its package brings.
+- The README says what a new system shows: the print service is off until you switch it on, and "System logs" shows an ordinary user their own session only.
+
+### Changed
+
+- The acceptance test begins as a new user does: without Emporium, with every tool opened for the first time, the updates, the button "Install", and the package opened with a double-click.
+
 ## [0.10.0] - 2026-12-30
 
 The tools: the usual ones come with Arcana, and a window chooses them.
@@ -32,7 +46,7 @@ The tools: the usual ones come with Arcana, and a window chooses them.
 ### Fixed
 
 - "Date and time" on Plasma: the tab of the time zone was empty on a new Mageia, because a package was missing (`qtlocation6`). It comes with Arcana now; without it, the clock of Mageia opens.
-- "Printers" on Plasma said that the print services were not available: they come with Arcana now.
+- "Printers" on Plasma: the page and the print service were missing on a new Mageia. Their packages come with Arcana now. Mageia leaves the service off: the page says so until you switch `cups` on in "System services".
 - Closing Mageia Update at its first question is not an error.
 - In the list, the label of a missing tool stays on one line when there is room for it.
 

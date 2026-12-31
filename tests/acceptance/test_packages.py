@@ -24,11 +24,7 @@ def packages(*arguments: str) -> list[str]:
 
 def test_every_tool_to_remove_for_the_button_install() -> None:
     """One left, and the entry would open it instead of showing the button."""
-    expected = [
-        *("baobab", "bleachbit", "filelight", "gnome-disk-utility", "gparted"),
-        *("mate-disk-usage-analyzer", "partitionmanager"),
-    ]
-    assert packages("packages", "disks", "free-space") == expected
+    assert packages("packages", "disks") == ["gnome-disk-utility", "gparted", "partitionmanager"]
 
 
 def test_the_tools_to_install_are_those_of_plasma() -> None:

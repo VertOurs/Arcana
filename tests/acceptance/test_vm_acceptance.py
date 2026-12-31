@@ -187,9 +187,10 @@ def test_each_point_of_the_report_has_its_scenarios(computer: Computer) -> None:
     points = re.findall(r'<tr><td>(\d+)\. [^<]*</td><td class="(\w+)">', run.report)
     assert points == [
         ("1", "none"),
-        ("2", "ok"),
+        # Its scenario "fresh" was not played.
+        ("2", "none"),
         ("3", "ok"),
-        *[(str(number), "none") for number in range(4, 12)],
+        *[(str(number), "none") for number in range(4, 14)],
     ]
 
 
@@ -221,11 +222,15 @@ def test_requests_that_are_not_allowed(computer: Computer) -> None:
 
 def test_the_keys_of_the_scenarios_are_known() -> None:
     """A key that the host does not know makes the scenario fail, and only a real run would tell."""
-    files = ("scenarios.py", "other_desktops.py")
+    files = ("scenarios.py", "fresh.py", "other_desktops.py")
     scenarios = "".join(SCRIPT.with_name(name).read_text(encoding="utf-8") for name in files)
-    asked = " ".join(re.findall(r'(?:host\.keys\(|ACCEPT = )"([^"]+)"', scenarios)).split()
+    asked = " ".join(re.findall(r'host\.keys\("([^"]+)"', scenarios)).split()
+    # The keys that have a name at the top of the file.
+    for constant in re.findall(r"host\.keys\(([A-Z_]+)", scenarios):
+        (keys,) = re.findall(rf'^{constant} = "([^"]+)"$', scenarios, re.MULTILINE)
+        asked += keys.split()
     known = re.findall(r'\[(\w+)\]="(?:[0-9a-f]{2} ?)+"', SCRIPT.read_text(encoding="utf-8"))
-    assert "Space" in asked
+    assert {"Space", "CtrlF"} <= set(asked)
     assert set(asked) <= set(known)
 
 
@@ -246,18 +251,16 @@ def test_a_scenario_that_fails(computer: Computer) -> None:
 
 
 def test_the_order_of_a_full_run() -> None:
-    """Emporium is removed once nothing needs it any more, and Plasma ends last.
+    """The new system comes first, before anything else is installed, and Plasma ends last.
 
     The screen reader changes how the programs of the session start: after every other one of Plasma.
     """
     listed = subprocess.run(
         [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
     ).stdout.split()
-    assert listed[-4:] == ["software", "screen-reader", "gnome", "xfce"]
-    # The button "Install" opens Emporium: before "software", which removes it.
-    assert listed.index("install-button") < listed.index("software")
-    # The password window is closed before polkit keeps a password.
-    assert listed.index("cancelled") < listed.index("tools")
+    # gurpmi needs the sources that "fresh" accepts.
+    assert listed[:2] == ["fresh", "double-click"]
+    assert listed[-3:] == ["screen-reader", "gnome", "xfce"]
 
 
 def test_a_password_that_leaks_into_a_log(computer: Computer) -> None:
@@ -516,7 +519,9 @@ def test_the_host_and_the_vm_know_the_same_scenarios() -> None:
     listed = subprocess.run(
         [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
     ).stdout.split()
-    source = SCRIPT.with_name("scenarios.py").read_text(encoding="utf-8")
+    texts = [SCRIPT.with_name(name).read_text(encoding="utf-8") for name in ("scenarios.py", "fresh.py")]
+    # The table that gives each scenario its name.
+    source = "".join(text.partition("def by_name(")[2].partition("}")[0] for text in texts)
     other = SCRIPT.with_name("other_desktops.py").read_text(encoding="utf-8")
     known = re.findall(r'^ +"([a-z-]+)": (?:lambda: )?self\.\w+(?:\(.*\))?,$', source, re.MULTILINE)
     known += re.findall(r'^    "([a-z-]+)": Session\(', other, re.MULTILINE)

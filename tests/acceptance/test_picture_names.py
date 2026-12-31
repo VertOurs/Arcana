@@ -39,7 +39,7 @@ def test_the_rule_is_the_one_of_the_host(picture_name: re.Pattern[str]) -> None:
     assert not picture_name.search("measured-BreezeLight")
 
 
-@pytest.mark.parametrize("script", ["scenarios.py", "other_desktops.py"])
+@pytest.mark.parametrize("script", ["scenarios.py", "fresh.py", "other_desktops.py"])
 def test_the_host_accepts_every_name(picture_name: re.Pattern[str], script: str) -> None:
     names = names_in((FOLDER / script).read_text(encoding="utf-8"))
     assert len(names) > 5
