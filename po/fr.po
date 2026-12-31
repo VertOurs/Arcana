@@ -1286,3 +1286,19 @@ msgid ""
 msgstr ""
 "Arcana rassemble les réglages système de Mageia dans une seule fenêtre. Il "
 "ne remplace pas les outils : il les trouve et les ouvre."
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "The settings of the system, as cards"
+msgstr "Les réglages du système, en cartes"
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "The same window in dark mode"
+msgstr "La même fenêtre en mode sombre"
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "The hardware and the disks, as a list"
+msgstr "Le matériel et les disques, en liste"
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "Another tool for the same task"
+msgstr "Un autre outil pour la même tâche"
