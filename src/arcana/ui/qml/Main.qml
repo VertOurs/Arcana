@@ -24,6 +24,8 @@ Kirigami.ApplicationWindow {
     property int revision: 0
     // What a screen reader could not say while another window was in front.
     property list<string> unsaid: []
+    // Whether the window was in front once.
+    property bool seen: false
 
     // "withKeyboard": the user pressed a key, and did not use the mouse. Without any entry, the list was
     // empty.
@@ -142,6 +144,15 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // Tell the screen reader again that the keyboard is in the search field. Qt says it once, before the
+    // window is in front: on a busy computer, the screen reader does not listen to Arcana yet.
+    function repeatFocus(): void {
+        if (searchField.activeFocus) {
+            searchField.focus = false;
+            searchField.forceActiveFocus();
+        }
+    }
+
     // Put the keyboard in the list of the entries. An empty list would show nothing of it.
     function focusEntries(): void {
         if (entryList.count > 0) {
@@ -170,6 +181,10 @@ Kirigami.ApplicationWindow {
     // The user may have installed a tool in another window.
     onActiveChanged: {
         if (active) {
+            if (!seen) {
+                seen = true;
+                repeatFocus();
+            }
             refresh();
             unsaid.forEach(text => say(text, Accessible.Assertive));
             unsaid = [];

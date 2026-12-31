@@ -36,6 +36,13 @@ label = QLabel("Autre")
 label.show()
 app.exec()
 """
+# KWin puts every new window away before the user sees it, then shows the one of Arcana.
+PUT_AWAY = "workspace.windowAdded.connect(window => { window.minimized = true; });"
+SHOW = f"""
+const window = workspace.stackingOrder.find(window => String(window.resourceClass) === "{APPLICATION_ID}");
+window.minimized = false;
+workspace.activeWindow = window;
+"""
 SERVICES = "Services du système."
 MENU_KEY = (
     "Démarrer, arrêter et vérifier les programmes qui tournent en arrière-plan. "
@@ -107,6 +114,24 @@ def arcana(desktop: Desktop, orca: Orca, start_arcana: Callable[[str], Arcana]) 
     # The page that fills the window is not a tab.
     assert "page tab" not in " ".join(said)
     return arcana
+
+
+def test_says_the_search_field_when_it_listens_late(
+    desktop: Desktop, run_arcana: Callable[..., Arcana], request: pytest.FixtureRequest
+) -> None:
+    """A busy computer: the field has the keyboard, the screen reader is ready, then the window shows."""
+    script = desktop.folder / "put-away.js"
+    script.write_text(PUT_AWAY, encoding="utf-8")
+    loaded = desktop.call("/Scripting", "org.kde.kwin.Scripting.loadScript", str(script), "put-away")
+    assert loaded
+    assert desktop.call(f"/Scripting/Script{loaded.strip('(),')}", "org.kde.kwin.Script.run") is not None
+    arcana = run_arcana(desktop, "fr")
+    assert arcana.press("look")["focus"] == "searchField"
+    assert desktop.active() == ""
+    orca: Orca = request.getfixturevalue("orca")
+    desktop.run_script(SHOW)
+    said = orca.hears("Rechercher text.")
+    assert times(said, "Rechercher") == 1
 
 
 def test_says_that_a_tool_is_missing(view: str, arcana: Arcana, orca: Orca) -> None:
