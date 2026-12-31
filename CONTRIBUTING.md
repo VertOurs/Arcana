@@ -21,7 +21,7 @@ This creates `.venv`, installs the development tools in it and turns on the git 
 bash scripts/check.sh
 ```
 
-The git hook runs it before each commit, and CI runs it again. The end of its output lists what was skipped and why. It takes two to four minutes without Kirigami, and about twelve on Mageia 10, where the tests of the window run too.
+The git hook runs it before each commit, and CI runs it again. The end of its output lists what was skipped and why. It takes one to three minutes without Kirigami, and more than twenty on Mageia 10, where the tests of the window run too.
 
 With Docker, you can also run the tests on Mageia 10, build the RPM and test it, as CI does:
 
