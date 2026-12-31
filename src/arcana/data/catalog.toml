@@ -196,12 +196,14 @@ tool = "ManaFirewall"
 command = ["manafirewall"]
 needs = ["/sys/fs/cgroup/system.slice/firewalld.service"]
 package = "manafirewall"
+asks_password = true
 
 [[entry.alternative]]
 tool = "firewall-config"
 command = ["firewall-config"]
 needs = ["/sys/fs/cgroup/system.slice/firewalld.service"]
 package = "firewall-config"
+asks_password = true
 
 [[entry.alternative]]
 tool = "drakfirewall"

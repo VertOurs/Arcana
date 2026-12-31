@@ -289,7 +289,7 @@ class ControlCenter:
             )
             return Answer(False, message.format(tool=self._name(tool), reason=error.strerror), error=True)
         if tool.asks_password:
-            # Not always: the system keeps some of them for a few minutes.
+            # Not certain: an administrator can change the rules of polkit.
             message = self._translations.gettext("Opening {tool}... A password may be asked for.")
         else:
             message = self._translations.gettext("Opening {tool}...")

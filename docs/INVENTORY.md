@@ -215,25 +215,27 @@ Facts to keep in mind:
 - The drak* tools do not use consolehelper any more. In `/usr/bin`, `drakclock`, `drakboot`, `drakfirewall`, `drakrpm`, `drakrpm-editmedia`, `drakhardware` and `drakuser` are small scripts: for an ordinary user they run `/usr/bin/pkexec /usr/libexec/<tool>` and return its exit status.
 - The old names are links: rpmdrake to drakrpm, drakrpm-edit-media to drakrpm-editmedia, harddrake2 to drakhardware, userdrake to drakuser. harddrake2 exists only in `/usr/sbin`, which may be missing from the `PATH` of an ordinary user. The catalog uses the new names, all in `/usr/bin`.
 - `drakhardware` takes its pictures from the package harddrake-ui, which requires drakxtools. So the entry names harddrake-ui as the package to install.
-- The polkit rule of `drakclock` says `yes` for the active session: no password. The other drak* tools above ask for the password of the administrator and keep it for a few minutes (`auth_admin_keep`).
+- The polkit rule of `drakclock` says `yes` for the active session: no password. The other drak* tools above ask for the password of the administrator at each opening ("Passwords" below).
 - BleachBit has a polkit rule, used only when it is started with `pkexec bleachbit`. Arcana never does it: it cleans the files of the user only, never the system (VertOurs, 2026-12-25).
 - The firewall does not open for an ordinary user on Mageia 10, whatever starts it (seen in the virtual machine and proven in a container, 2026-12-25). In drakx-net-text 2.65, `org.mageia.drakfirewall6.policy` uses again the action name `org.mageia.drakfirewall.pkexec.run` of `org.mageia.drakfirewall.policy`. polkitd keeps one of the two, the one of `/usr/libexec/drakfirewall6`; pkexec then uses the generic action for `/usr/libexec/drakfirewall` and removes `DISPLAY`: no window after the password. To check: `pkaction --verbose --action-id org.mageia.drakfirewall.pkexec.run`. Arcana does not work around it. VertOurs reported it to Mageia on 2026-12-28.
 - The page "Date and time" of Plasma needs the QML module QtLocation (`qtlocation6`) for its tab of the time zone. Without it the tab is empty, and Plasma does not ask for the package (seen in a container, 2026-12-29 and 30). Arcana recommends it, and opens drakclock when it is missing.
 - `drakrpm-update` gives the status 255 when the user refuses or closes its first question, and 0 when its list is closed or when nothing is to update (seen in containers, 2026-12-30; ADR 0009, "Launch").
+- "Printers" on Plasma says that the print services are not available as long as CUPS is off, and Mageia leaves it off (seen in a container, 2026-12-31; ADR 0012, "Consequences"). The user switches `cups` on in "System services".
+- KSystemLog shows an ordinary user the messages of their own session only, and does not say so (seen in a container, 2026-12-31). The messages of the system need one of the groups `adm`, `systemd-journal` or `wheel`, which Mageia does not give by default (the first user of the installer: to verify).
 - `gnome-control-center` refuses to run outside GNOME and Unity (message read in the program). It is the last alternative of its entries.
 
 ### Passwords
 
-Which tools ask for a password when they open: field `asks_password` of the catalog, and the padlock of the window (ADR 0012). Read on 2026-12-30 in the rules of polkit of the packages of Mageia 10 (`/usr/share/polkit-1/actions`), and compared with what the virtual machine asked for.
+Which tools ask for a password when they open: field `asks_password` of the catalog, and the padlock of the window (ADR 0012). Read on 2026-12-30 in the rules of polkit of the packages of Mageia 10 (`/usr/share/polkit-1/actions`). Compared on 2026-12-31 with what the tools of Plasma ask for in a container, with the real password window: the same, for each entry. The rules with `keep` change nothing for Arcana: polkit keeps the answer for one process, and each opening is a new one. Mageia Update, opened twice in a minute, asked twice.
 
 | When it opens | Tools |
 |---|---|
-| The password of the administrator, kept for a few minutes (`auth_admin_keep`) | drakrpm, drakrpm-editmedia, drakfirewall, drakinvictus, drakproxy, drakxservices, drakboot, drakuser, HardDrake (`drakhardware`), KDE Partition Manager |
-| The password of the administrator, each time (`auth_admin`) | GParted, Timeshift |
-| The password of the user, kept (`auth_self_keep`) | Mageia Update (`drakrpm-update`) |
+| The password of the administrator (`auth_admin_keep`) | drakrpm, drakrpm-editmedia, drakfirewall, drakinvictus, drakproxy, drakxservices, drakboot, drakuser, HardDrake (`drakhardware`), KDE Partition Manager |
+| The password of the administrator (`auth_admin`) | GParted, Timeshift |
+| The password of the administrator, asked by firewalld (`org.fedoraproject.FirewallD1.all`, `auth_admin_keep`) | ManaFirewall, firewall-config. Seen in a container on 2026-12-31, with firewalld 2.4.0 running: both ask as soon as their window opens |
+| The password of the user (`auth_self_keep`) | Mageia Update (`drakrpm-update`) |
 | None, although it runs as root (`yes` for the active session) | drakclock, draknetcenter |
 | None | draklocale, SystemdGenie, KSystemLog, BleachBit, the disk usage tools, the settings of the desktops. Some ask later, when a change is applied |
-| Not checked, so without a padlock | ManaFirewall, firewall-config |
 
 ### Desktop names
 
@@ -289,7 +291,7 @@ Read on 2026-12-25 in the file lists of the official repositories (core/release 
 
 ### Seen on the other desktops
 
-On 2026-12-29, with the packages of Mageia 10, in containers: never on a real computer nor in a VM yet (scenarios `gnome` and `xfce` of the acceptance test, planned at the end of M4).
+On 2026-12-29, with the packages of Mageia 10, in containers. GNOME and Xfce were seen since in a VM, at each full run of the acceptance test (`scripts/acceptance/README.md`, "After the seventh run" and after). None on a real computer.
 
 | Desktop | How | Arcana | Tools opened from Arcana |
 |---|---|---|---|

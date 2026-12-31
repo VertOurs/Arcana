@@ -16,6 +16,10 @@ No new function: Arcana was tried from a new Mageia that has nothing but its pac
 - [SECURITY.md](SECURITY.md) says how to check the package, what Arcana writes on the disk, and which services its package brings.
 - The README says what a new system shows: the print service is off until you switch it on, and "System logs" shows an ordinary user their own session only.
 
+### Fixed
+
+- ManaFirewall and firewall-config, the tools of "Firewall" when firewalld runs, have their padlock: they ask for a password when they open.
+
 ### Changed
 
 - The acceptance test begins as a new user does: without Emporium, with every tool opened for the first time, the updates, the button "Install", and the package opened with a double-click.

@@ -620,6 +620,7 @@ def test_which_tools_ask_for_a_password() -> None:
     assert asking == {
         *("drakrpm", "drakrpm-update", "drakrpm-editmedia", "drakfirewall", "drakinvictus", "drakproxy"),
         *("drakxservices", "drakboot", "drakuser", "drakhardware"),
+        *("manafirewall", "firewall-config"),
         *("gparted", "partitionmanager", "timeshift-launcher"),
     }
     # A window of root is not enough to tell: polkit lets an active user open these two.
