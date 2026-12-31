@@ -44,11 +44,15 @@ Nothing else: no log, no history of what you opened or searched. The tools that 
 
 ## What its package brings
 
-The package of Arcana recommends other programs of Mageia ([the list](docs/DEPENDENCIES.md#the-tools)). dnf installs them by default, and `--setopt=install_weak_deps=False` leaves them out. On Plasma, `print-manager` brings with it services of the system:
+The package of Arcana recommends other programs of Mageia ([the list](docs/DEPENDENCIES.md#the-tools)). dnf installs them by default, and `--setopt=install_weak_deps=False` leaves them out. Emporium is one of them. No repository of Mageia has it today; once a repository of your system does, dnf installs it with Arcana, or with an update of Arcana.
+
+On every desktop, dnfdragora brings `dnf5daemon-server`, the program that does the work of the button "Install". It runs as root, D-Bus starts it when dnfdragora needs it, it does not listen on the network, and each of its actions asks for the password of the administrator.
+
+On Plasma, `print-manager` brings with it other services of the system:
 
 | Service | After the installation of Arcana | What it means |
 |---|---|---|
-| Avahi (`avahi-daemon`) | Switched on by the rules of Mageia: it runs from the next start of the computer | It listens on UDP port 5353, on every network card, and tells the local network the name of the computer. It finds the printers |
+| Avahi (`avahi-daemon`) | Switched on by the rules of Mageia: it runs from the next start of the computer, or as soon as a program asks for it | It listens on UDP port 5353, on every network card. It tells the local network the name of the computer, and that SSH answers on port 22, even without an SSH server: that is a file of the package `avahi`, `/etc/avahi/services/ssh.service`. It finds the printers |
 | CUPS (`cups`, `cups-browsed`) | Installed and switched off | Nothing listens. If you switch it on to print, the settings of Mageia make it listen on TCP port 631, on every network card, and answer the computers of the local network only |
 | `ipp-usb` | Off until a printer is plugged into a USB port, then started by the system | It listens on this computer only |
 
