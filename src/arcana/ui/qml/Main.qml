@@ -449,12 +449,20 @@ Kirigami.ApplicationWindow {
             Kirigami.InlineMessage {
                 id: message
 
+                // The buttons are the ones of Kirigami: the key comes here after them.
+                function pressButton(): void {
+                    (root.activeFocusItem as T.AbstractButton)?.click();
+                }
+
                 objectName: "message"
                 Layout.fillWidth: true
                 position: Kirigami.InlineMessage.Position.Header
                 showCloseButton: true
                 // From one of its buttons: only the message goes away, and the keyboard goes back to the line.
                 Keys.onEscapePressed: visible = false
+                // The style only knows the space bar.
+                Keys.onReturnPressed: pressButton()
+                Keys.onEnterPressed: pressButton()
                 // Its buttons go away with it: the keyboard goes to the list if it was there.
                 onVisibleChanged: {
                     const elsewhere = [searchField, iconsButton, listButton, menuButton, categoryList];

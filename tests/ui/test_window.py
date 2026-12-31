@@ -793,7 +793,9 @@ def test_installs_a_missing_tool_with_the_keyboard(
     locale_dir: Path, tools: Path, view: str, installer: str, arguments: str
 ) -> None:
     said = add_installer(tools, installer, "partitionmanager")
-    steps = ("type:partition", "Return", "Space", "wait-end", "wait:Vous pouvez fermer")
+    # Each key that presses a button, without one more test.
+    key = "Space" if view == "list" else {"dnfdragora": "Return", "emporium": "Enter"}[installer]
+    steps = ("type:partition", "Return", key, "wait-end", "wait:Vous pouvez fermer")
     _, searched, missing, started, installed, opened = states(locale_dir, tools, "fr", *steps)
     assert "Pas installé" in str(lines(searched, "tools")[0]["texts"])
     # The keyboard goes to the button.
