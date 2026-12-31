@@ -28,9 +28,10 @@
 #   open-session USER SESSION    as root, by "prepare" of the scenarios gnome and xfce: ends the
 #                                session of USER, then sddm opens the session of this file
 #
-# Everything it writes goes to <tree>/build/vm-acceptance/. Root (sudo -n) is used for: dnf, rpm,
-# journalctl, the level of polkitd, the recorder of the password windows (busctl monitor of the
-# system bus), the tools that a scenario could not close, and the change of session.
+# Everything it writes goes to <tree>/build/vm-acceptance/. Root (sudo -n) is used for: dnf,
+# journalctl, ss (which program has each open port), mv (hides the command of Emporium, then puts it
+# back), the level of polkitd, the recorder of the password windows (busctl monitor of the system
+# bus), the tools that a scenario could not close, and the change of session.
 
 set -euo pipefail
 

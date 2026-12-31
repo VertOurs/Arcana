@@ -25,6 +25,12 @@ SUDO = """() {
         mv) "$@" ;;
     esac
 }"""
+# "rpm -qa": the packages of the build are there once dnf has installed them.
+RPM = """() { if [ "$1" = -qa ]; then echo bash; grep -o -m 1 rpm-build "$DNF" || true; echo zlib; fi; }"""
+RPMBUILD = """() {
+    mkdir -p "${3#_topdir }/RPMS/noarch"
+    touch "${3#_topdir }/RPMS/noarch/arcana-1.2.3-1.noarch.rpm"
+}"""
 
 
 class Guest:
@@ -41,7 +47,8 @@ class Guest:
         self.script = folder / "scripts" / "acceptance" / GUEST.name
         self.script.parent.mkdir(parents=True)
         self.script.write_text(script.replace("/usr/bin/emporium", str(self.emporium)), encoding="utf-8")
-        functions = {"systemctl": SYSTEMCTL, "sudo": SUDO, "rpm": "() { :; }"}
+        functions = {"systemctl": SYSTEMCTL, "sudo": SUDO, "rpm": RPM, "rpmbuild": RPMBUILD}
+        functions |= {"git": "() { :; }", "rpmspec": "() { echo python3-devel; }"}
         self.environment = os.environ | {f"BASH_FUNC_{name}%%": text for name, text in functions.items()}
         self.environment["DNF"] = str(self.dnf)
 
@@ -95,6 +102,27 @@ def test_arcana_comes_back_with_its_tools(guest: Guest) -> None:
     ]
     guest.call(code)
     assert len(guest.dnf.read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_the_packages_of_the_build_leave_before_arcana_comes(guest: Guest) -> None:
+    """One left there could hide a package that Arcana forgets to ask for."""
+    version = guest.script.parents[2] / "src" / "arcana" / "__init__.py"
+    version.parent.mkdir(parents=True)
+    version.write_text('__version__ = "1.2.3"\n', encoding="utf-8")
+    guest.call("french_is_there() { :; }; cmd_install")
+    package = guest.run_folder / "rpmbuild" / "RPMS" / "noarch" / "arcana-1.2.3-1.noarch.rpm"
+    assert guest.dnf.read_text(encoding="utf-8").splitlines() == [
+        "dnf -y --setopt=install_weak_deps=False install rpm-build rpm-mageia-setup-build",
+        "dnf -y --setopt=install_weak_deps=False install python3-devel",
+        "dnf -y --setopt=clean_requirements_on_remove=False remove rpm-build",
+        "dnf -y remove arcana",
+        f"dnf -y install {package}",
+    ]
+    # Read by the scenario "fresh".
+    services = [
+        (guest.run_folder / f"services-{when}.txt").read_text("utf-8") for when in ("before", "after")
+    ]
+    assert services == [guest.call("services_now")] * 2
 
 
 def test_the_services_and_the_ports(guest: Guest) -> None:
