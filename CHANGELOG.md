@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-31
+
+Only fixes: what three reviews of 0.10.1 found.
+
 ### Fixed
 
 - On a busy computer, a screen reader said "Arcana" when the window opened, but not that the keyboard was in the search field. It says it each time now.

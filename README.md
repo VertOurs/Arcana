@@ -23,7 +23,7 @@ Arcana gathers the system settings of Mageia 10 in one window: software, network
 
 > **Arcana is unofficial.** It is not made, supported or endorsed by the Mageia project. Please report its problems [here](https://github.com/VertOurs/Arcana/issues), not to Mageia.
 
-**Status: before version 1 (0.10.1).** What is left before 1.0.0: one more test in a virtual machine and on a real computer, and a review. Nothing is released yet: the package comes from the CI, as explained below.
+**Status: before version 1 (0.10.2).** What is left before 1.0.0: one more test in a virtual machine and on a real computer, and a review. Nothing is released yet: the package comes from the CI, as explained below.
 
 ## What it does
 
@@ -86,7 +86,7 @@ The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
 - **The firewall of Mageia 10 does not open**, from Arcana or from anywhere else, for an ordinary user. It is a defect of Mageia, already reported to Mageia. Arcana does not work around it.
 - **With a screen reader, SystemdGenie ends with an error.** It is the second tool of "System services": you have it only if you choose it. It crashes each time its window is closed, whoever starts it, and Arcana says so. It is a defect of Qt or of SystemdGenie, seen in a container.
 - **Wayland sessions of Xfce and LXQt**: the tools of Mageia that run as root (the firewall, the startup, the hardware, the users and others) cannot open a window there. Arcana says so, and to use an X11 session. Seen in a container.
-- **"Printers" on Plasma first says that the print services are not available.** Mageia installs the print service (CUPS) switched off. To print, switch `cups` on in "System services".
+- **"Printers" on Plasma first says that the print services are not available.** Mageia installs the print service (CUPS) switched off. To print, switch `cups` on in "System services": Arcana says it when it opens "Printers".
 - **"System logs" shows an ordinary user the messages of their own session**, without saying so, on Plasma (KSystemLog). The messages of the system are for the members of the group `systemd-journal`.
 - **Emporium is not published yet.** Arcana works without it: "Install and remove software", "Updates" and "Software sources" then open the tools of Mageia, and the button "Install" opens dnfdragora.
 - **Mageia has two lists of software sources.** "Software sources" sets the one of rpmdrake and Mageia Update. dnfdragora, which the button "Install" opens, has its own: its menu "Repository Management" switches them on and off.

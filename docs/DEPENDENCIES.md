@@ -67,7 +67,7 @@ How it behaves, tried with dnf 5 in Mageia 10 containers on 2026-12-30:
 
 ### What dnf adds, and what it leaves
 
-Measured on 2026-12-31 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the RPM 0.10.1 and the command of the README (`dnf install ./arcana-*.noarch.rpm`). Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. The figures are the ones that dnf prints before it asks for an agreement.
+Measured on 2026-12-31 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the RPM 0.10.1 and the command of the README (`dnf install ./arcana-*.noarch.rpm`), then again with 0.10.2: the same figures. Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. The figures are the ones that dnf prints before it asks for an agreement.
 
 | System before | Its packages | Added by default, with the recommended packages | Added without them (`--setopt=install_weak_deps=False`) |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Measured on 2026-12-31 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 contai
 | GNOME alone (`task-gnome-minimal`) | 958 | 167 packages, 115 MiB, 374 MiB | 135 packages, 64 MiB, 278 MiB |
 | Xfce alone (`task-xfce-minimal`) | 712 | 189 packages, 123 MiB, 398 MiB | 138 packages, 61 MiB, 257 MiB |
 
-Outside Plasma, most of it is Qt 6, PySide6, Kirigami and the Breeze icons, which qqc2-desktop-style requires (27 MiB). Arcana itself counts for one package and 386 KiB.
+Outside Plasma, most of it is Qt 6, PySide6, Kirigami and the Breeze icons, which qqc2-desktop-style requires (27 MiB). Arcana itself counts for one package and 404 KiB.
 
 What stays missing then, on these three small systems, is what the whole Mageia has (rpmdrake, the drak* tools, and on Xfce the power manager and the tool for the printers), and the scanner, left to the button "Install".
 

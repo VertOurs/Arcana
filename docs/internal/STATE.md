@@ -4,15 +4,18 @@ Updated: 2026-12-31
 
 ## Now
 
-`main` is at version 0.8.1 (2026-12-30). Three versions wait for the merge, each one made from the branch of the one before:
+`main` is at version 0.8.1 (2026-12-30). Four versions wait for the merge, each one made from the branch of the one before:
 
 | Version | Pull request | Branch | Proof |
 |---|---|---|---|
 | 0.9.0, the new window | 13 | `feature/new-window` | A full run of the acceptance test on 2026-12-30, thirteen scenarios of thirteen |
 | 0.10.0, the tools | 14 | `milestone/0.10.0-tools` | The CI. No run on a VM |
 | 0.10.1, a new Mageia and the documents | 15 | `milestone/0.10.1-acceptance` | The CI, and a whole Plasma session in a container with the real tools. No run on a VM |
+| 0.10.2, fixes | 16 | `milestone/0.10.2-fixes` | The CI, and the scenarios that changed in a container with the real tools. No run on a VM |
 
-VertOurs merges, and nobody else. The order: 13, 14, then this one.
+VertOurs merges, and nobody else. The order: 13, 14, 15, then this one.
+
+What 0.10.2 corrects: what three reviews of 0.10.1 found, on the code and the security, on the window, and on the documents (`CHANGELOG.md`). None of them found a defect that blocks version 1. What was left for later is in "Notes for later".
 
 What 0.10.1 answers, all of it seen in containers with the packages of Mageia 10 (`scripts/acceptance/README.md`, "The scenarios `fresh` and `double-click`"):
 
@@ -23,7 +26,7 @@ What 0.10.1 answers, all of it seen in containers with the packages of Mageia 10
 - "System logs" is not empty for an ordinary user, but only has the messages of their session.
 - Two defects of Arcana found and corrected: the two tools of firewalld ask for a password, and had no padlock; the search did not find some words in the plural ("servers", "miroirs").
 
-The freeze ("only fixes") goes on after 0.10.1. Next: `ROADMAP.md`, "From the release candidate to 1.0.0".
+The freeze ("only fixes") goes on after 0.10.2. Next: `ROADMAP.md`, "From the release candidate to 1.0.0".
 
 The CI of GitHub gave no machine on 2026-12-30 from 18:42 to 23:35 (Paris). If that comes back, the proof is `scripts/checks/mageia.sh` with Docker on the last commit pushed.
 
@@ -33,10 +36,11 @@ On 2026-12-25, the project moved from the repository `ccm` to `VertOurs/Arcana`.
 
 For VertOurs. Only what no automatic test and no container shows.
 
-- [ ] A full run of the acceptance test in the VM, on the last branch: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.1-acceptance`. Then the points "à juger" of its report.
+- [ ] A full run of the acceptance test in the VM, on the last branch: `bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.2-fixes`. Then the points "à juger" of its report.
 - [ ] On a real computer, with your eyes: the window "Choose the tools", the padlocks, a right click on "Disks and partitions"; the ring that turns once under the mouse, and nothing that turns when the animations are off; the chosen line and its border, in light and in dark.
 - [ ] Without Emporium, ten minutes as a new user: "Install and remove software", "Updates", the button "Install" of the scanner.
-- [ ] Print a page: switch `cups` on in "System services", then "Printers".
+- [ ] Print a page: "Printers" must say how to switch `cups` on in "System services". Do it, open "Printers" again: the message is gone.
+- [ ] With the scanner missing, the button "Install": the message says to click Ok, then to type the password. Is it what dnfdragora shows?
 - [ ] One harmless change in a tool, for example the time zone: the acceptance test opens and closes, it applies nothing.
 - [ ] The search, with your own words: a sentence that does not find its entry is a keyword to add.
 - [ ] `arcana --version`, `arcana --help` and Ctrl-C in Konsole. "Report a problem..." and the address in "About Arcana": the browser opens the page.
@@ -142,16 +146,16 @@ The first two are the words of VertOurs. The new keywords of the search are only
 
 ## The definition of done of version 1, line by line
 
-The lines are those of `docs/SPEC.md`. "Container": Mageia 10, on 2026-12-31, version 0.10.1.
+The lines are those of `docs/SPEC.md`. "Container": Mageia 10, on 2026-12-31, version 0.10.1, and 0.10.2 for the package.
 
 | Line of the definition | Proof | Missing |
 |---|---|---|
-| The RPM installs on a fresh Mageia 10 | Container: `scripts/rpm-lifecycle.sh`, every step: beside Plasma, GNOME and Xfce alone, updated from 0.8.1, removed. The CI installs it on the bare image at each commit. VM: the ninth run (0.9.0) | The VM with 0.10.1 |
-| and the control center opens on Plasma, GNOME and Xfce | VM: the ninth run (0.9.0), the three desktops, in light and in dark, with the colours measured. The CI: the window, real keys, light and dark, on the three | The VM with 0.10.1 |
+| The RPM installs on a fresh Mageia 10 | Container: `scripts/rpm-lifecycle.sh`, every step: beside Plasma, GNOME and Xfce alone, updated from 0.8.1, removed. The CI installs it on the bare image at each commit. VM: the ninth run (0.9.0) | The VM with 0.10.2 |
+| and the control center opens on Plasma, GNOME and Xfce | VM: the ninth run (0.9.0), the three desktops, in light and in dark, with the colours measured. The CI: the window, real keys, light and dark, on the three | The VM with 0.10.2 |
 | Every catalog entry that is installed launches correctly | Container: the 28 entries on a new Mageia with Plasma, 27 good. VM: the ninth run, the same. The firewall is the known defect of Mageia. The tools of the other desktops: one by one in containers (`docs/INVENTORY.md`) | Nothing |
 | (manual checklist run by VertOurs) | | **Missing**: "Review" above |
 | English and French are complete | `scripts/checks/check_translations.py`, at each commit. The French file is in the package: `mageia-install.sh` | The new texts, to confirm |
-| `scripts/check.sh` is green locally and in CI | The pull request of 0.10.1 | Nothing |
+| `scripts/check.sh` is green locally and in CI | The pull request of 0.10.2 | Nothing |
 | README with a screenshot | Six pictures, taken again on 2026-12-31 in containers with fake commands: no account, no computer name, no logo | Nothing |
 | CHANGELOG with a version number | A section for each version since 0.8.0, compared with the code by `scripts/checks/check_versions.py` | 1.0.0 comes in its own pull request |
 | VertOurs creates the tag and the release | The text of the release and the order of the steps: `docs/internal/PUBLICATION.md` | **Missing** on purpose |
@@ -212,7 +216,19 @@ Decided, and still to do:
 - Tests of the window: PySide6 6.10 can give back an item of Kirigami as an enumeration named "Icon" when the probe looks at the window several times. `tests/ui/window_probe.py` keeps every item it has seen (`SEEN`), which avoids it.
 - Antivirus idea (after version 1): the Flathub page of ClamUI says that it is built with Tauri, so its interface is a web view (read on 2026-12-24). To weigh against "native windows only" when the tool is chosen.
 
-- The reminder after Mageia Update reads "Mise à jour de Mageia n’a pas été ouvert": the name of a tool is read as a title, masculine, as decided for the other ones. A sentence of its own would read better.
+- After version 1, seen by the reviews of 0.10.1 (2026-12-31):
+  - The message "You can close dnfdragora" stays when the user opens another category.
+  - The bubble of the button "View as icons" covers the button "Install" as long as the mouse stays there.
+  - "son" and "fond d'écran" find other entries by one of their words, so the sentence about the settings of the desktop never shows.
+  - A right click on an entry that has a single tool does nothing, without a word.
+  - Two installations one after the other: only the second tool opens by itself.
+  - A mistake typed by hand in `settings.json` makes Arcana forget the choices, and the next choice writes the file again without them.
+  - The thirty minutes that Arcana waits for an installation do not count the time when the computer sleeps.
+  - The message inside "Choose the tools" keeps a button "Close" that Enter does not press. Escape closes the window.
+  - Without a graphics driver, small icons of the main window are drawn over "Choose the tools": Qt does not colour them in that mode.
+  - `CONTRIBUTING.md` does not say which colours and which part of the disc a drawing uses, nor how to see the window outside Mageia 10.
+  - The acceptance test asks for somebody who knows it: no short guide to change a scenario.
+  - LXQt has its own tools for the clock and the users (`lxqt-admin-time`, `lxqt-admin-user`), and Cinnamon for the users (`cinnamon-settings-users`). Arcana opens those of Mageia there. A choice of VertOurs.
 
 ## Proposals for protected or locked files
 

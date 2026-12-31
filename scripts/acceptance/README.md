@@ -92,7 +92,7 @@ Without the name of a scenario, the fifteen scenarios are played, in this order:
 - What only a person can see on a picture is "à juger" in the report, and is not counted among the checks.
 - A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played. After a change of session, a VM that gives no answer any more stops the run too: the report gives the last error of VBoxManage, and says which scenarios were not played for that reason.
 
-Time: about thirty minutes are expected for the fifteen scenarios of 0.10.1 (not measured on a VM yet; the thirteen of Plasma took twenty-one minutes in a container, on 2026-12-31). The sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The ninth run, with the two views of 0.9.0, took twenty-three minutes. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
+Time: about thirty minutes are expected for the fifteen scenarios since 0.10.1 (not measured on a VM yet; the thirteen of Plasma took twenty-one minutes in a container, on 2026-12-31). The sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The ninth run, with the two views of 0.9.0, took twenty-three minutes. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
 
 ## After the first run
 
@@ -247,6 +247,8 @@ Changed for 0.10.1, not run on a VM yet:
 - The tools that come with the RPM have their line in `windows.toml`: their windows were seen in the container.
 - What `software` and `install-button` did without Emporium is in `fresh` now, on a system that never had it. Nothing removes Emporium any more.
 - The firewall takes thirty seconds instead of three minutes: its defect is known, and nothing comes after that.
+
+Changed for 0.10.2, not run on a VM yet: the messages that the scenarios read have the new sentences (a missing component, what to do in dnfdragora, "closed before the end"), and `fresh` checks that "Printers" says how to switch printing on.
 
 ## The scenarios `fresh` and `double-click`
 
