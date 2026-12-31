@@ -75,7 +75,7 @@ dnf removes with it what came with it, the tools too, except those that you aske
 
 | Desktop | What was tried |
 |---|---|
-| Plasma | In a Mageia 10 virtual machine, version 0.9.0: started from the menu in light and in dark, in cards and in a list, with the colours measured, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 27 of the 28 entries opened and closed. The last one is the firewall (a defect of Mageia, below). The tools of 0.10.0: in containers, not run on a VM yet |
+| Plasma | In a Mageia 10 virtual machine, version 0.9.0: started from the menu in light and in dark, in cards and in a list, with the colours measured, the password window, the keyboard, the screen reader, the choice of another tool, and 27 of the 28 entries opened and closed. In a whole Plasma session in a container, version 0.10.1, with the real tools: the same, and a new Mageia that has nothing but the package of Arcana, with each entry opened for the first time, the updates, the button "Install" and the package opened with a double-click. In both, the entry that does not open is the firewall (a defect of Mageia, below) |
 | GNOME, Xfce | In the same virtual machine, version 0.9.0, in a session of each: the window, each category, "Date and time", light and dark, in an account that has opened Plasma too. At each run of the CI, in a real GNOME Shell and a real Xfce without a screen: the window, the keyboard, light and dark, in an account that has opened Plasma too |
 | MATE, LXQt, Cinnamon | In containers only: Arcana was opened once on each, and their tools one by one, outside their own session |
 

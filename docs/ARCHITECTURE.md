@@ -83,6 +83,7 @@ The window gives the text to `core/control_center.py`, which gives `core/search.
 | `scripts/acceptance/` | Acceptance test in a Mageia 10 virtual machine, with a report (its `README.md`) |
 | `scripts/dev-setup.sh` | Development environment |
 | `scripts/rpm-lifecycle.sh` | With Docker: the update of the RPM from an older version, its removal, and what dnf adds beside one desktop (`docs/DEPENDENCIES.md`) |
+| `docs/screenshots/` | The pictures of the README and of the software centers (AppStream file), taken in containers with fake commands |
 | `scripts/translations.py` | Update, compile and merge the translations |
 | `tests/` | Same layout as `src/arcana/`, plus `tests/checks/` for the helpers and `tests/acceptance/` for the acceptance test, with a fake VBoxManage |
 | `LICENSES/` | Licence of the code taken from another project (BSD-3-Clause, Emporium: `scripts/acceptance/`) |

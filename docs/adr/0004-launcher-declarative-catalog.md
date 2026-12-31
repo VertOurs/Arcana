@@ -9,7 +9,7 @@ VertOurs wants to start with the simplest useful thing: a launcher. No tool is r
 ## Decision
 
 - The catalog is a TOML file shipped with the application (read with `tomllib` from the Python standard library, no extra dependency).
-- Each entry has: a stable id, a category, an English name and description (translatable), an icon name from the system icon theme, a command as an argument list (never a shell string), the Mageia package that provides it, and optional per-desktop alternatives.
+- Each entry has: a stable id, a category, an English name and description (translatable), an icon name from the system icon theme (an own drawing instead since ADR 0011), a command as an argument list (never a shell string), the Mageia package that provides it, and optional per-desktop alternatives.
 - The core (pure Python, no Qt) loads and validates the catalog with clear error messages, detects which tools are installed, picks the alternative for the current desktop (`XDG_CURRENT_DESKTOP`), groups by category and searches. Branch coverage of the core: 100 %.
 - The UI (QML) only displays what the core provides and asks it to launch an entry.
 - Launching starts a detached process without a shell. The control center never runs as root and refuses to start as root; tools that need privileges ask for them themselves.

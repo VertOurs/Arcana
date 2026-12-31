@@ -1,6 +1,6 @@
 # Publication checklist (internal, remove before publication)
 
-For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner. Updated the same day, after the merge of the stack, with the sixth run of the acceptance test and the decisions of the owner on points 2 and 5; and on 2026-12-30: the seventh run in point 4 (version 0.8.1), then the eighth run, the drawings and the new steps (version 0.9.0).
+For VertOurs, to tick. Written by Claude on 2026-12-29, at the end of milestone M4 (version 0.8.0). Every fact below was looked at that day, on the branch `milestone/m4-release-candidate`. Nothing here was removed or changed by Claude: each line is a decision of the owner. Updated the same day, after the merge of the stack, with the sixth run of the acceptance test and the decisions of the owner on points 2 and 5; and on 2026-12-30: the seventh run in point 4 (version 0.8.1), then the eighth run, the drawings and the new steps (version 0.9.0); and on 2026-12-31: the pictures, the text of the release and the steps (version 0.10.1).
 
 One fact first: **the repository is already public** (GitHub answers `visibility: public`, 2026-12-29). So the internal files below can be read by anyone today, and "publication" means the release 1.0.0, not the visibility.
 
@@ -10,7 +10,7 @@ One fact first: **the repository is already public** (GitHub answers `visibility
 - [ ] **History.** In every version of every file, and in every commit message: no address other than noreply ones and examples of tests (`jane@example.org`), no home folder other than `/home/tester` (containers) and `/home/vertours` (the fake VM of the tests).
 - [ ] **Commit messages.** The commits of the branches end with a link to the Claude session that wrote them and the name of the assistant (`Claude-Session:`, `Co-Authored-By:`); 34 such lines are in the messages of `main`. The link opens for nobody else. To keep or not in the squashed commits of the next merges: the owner writes the message of each merge.
 - [ ] **Files.** No name of a person, no address, no name of a real computer. "VertOurs" and the user `vertours` of the VM are the pseudonym. The only other project of the owner that the public files name is Emporium; `CLAUDE.md` and `.claude/hooks/` also name the private repository of the state (point 2).
-- [ ] **Pictures.** `docs/screenshots/`: four pictures, taken again for 0.9.0, in containers with fake commands. No account, no computer name, no wallpaper, no logo of Mageia. No text in their metadata.
+- [ ] **Pictures.** `docs/screenshots/`: six pictures, taken again for 0.10.1, in containers with fake commands. No account, no computer name, no wallpaper, no logo of Mageia. No text in their metadata.
 - [ ] **The reports of the acceptance test** are not in the repository. Before sharing one: its first lines ask to check that no picture shows an account.
 
 ## 2. Internal files: keep or remove
@@ -49,7 +49,7 @@ Public files that point to an internal one, to change in the same pull request i
 
 ## 4. The text of the release 1.0.0
 
-For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. Its lines of Plasma, GNOME and Xfce are the ones of the ninth run (2026-12-30, version 0.9.0), the same as in `README.md`: to write again after the run of the last version. The name of the file follows the version.
+For the page of the releases of GitHub. To adjust after the acceptance test and the audit: the table of the desktops, above all. It says what ran on 2026-12-31, and nothing more, the same as in `README.md`: to write again after the run of the last version on the virtual machine. The name of the file follows the version.
 
 ```markdown
 Arcana is an unofficial control center for Mageia 10: one native window that finds and opens the settings of the system. It is not made, supported or endorsed by the Mageia project: please report its problems here, not to Mageia.
@@ -70,11 +70,13 @@ Download `arcana-1.0.0-1.mga10.noarch.rpm` below. Then, as root, in the folder o
 
     dnf install ./arcana-1.0.0-1.mga10.noarch.rpm
 
-dnf warns that it skipped the OpenPGP checks: the package is not signed, and does not come from the repositories of Mageia. Its SHA-256 sum is `<sum of the file>`.
+dnf warns that it skipped the OpenPGP checks: the package is not signed, and does not come from the repositories of Mageia. Two other ways to check the file: its SHA-256 sum is `<sum of the file>` (`sha256sum`), and `gh attestation verify arcana-1.0.0-1.mga10.noarch.rpm --repo VertOurs/Arcana` says that the CI of this repository built it, and from which commit.
 
 Start "Arcana" from the menu, or `arcana` in a terminal, as an ordinary user. Arcana refuses to run as root: the tools it opens ask for the administrator password themselves.
 
-With it come Qt 6 for Python, Kirigami, dnfdragora and breeze-common, and the usual tools that a new Mageia does not have, for your desktop: 88 MB of them on Plasma, 12 on GNOME, 41 to 45 elsewhere. To leave out what Arcana can do without: `--setopt=install_weak_deps=False`. A double-click on the file works too, but leaves out the tools of your desktop: the button "Install" of Arcana brings them.
+With it come Qt 6 for Python, Kirigami, dnfdragora and breeze-common, and the usual tools that a new Mageia does not have, for your desktop. On a new Mageia with Plasma: about 70 packages, 37 MiB to download, 138 MiB on the disk. On a small system without Qt, GNOME or Xfce alone: up to 190 packages and 400 MiB. To leave out what Arcana can do without: `--setopt=install_weak_deps=False`. A double-click on the file works too, but leaves out most of the tools of your desktop: the button "Install" of Arcana brings them.
+
+On Plasma, a service that announces the computer on the local network, Avahi, comes with the tool for the printers: `SECURITY.md`.
 
 To remove it: `dnf remove arcana`, as root. The tools that came with it go too, dnf shows the list first; `dnf mark user <package>` keeps one. Your choices stay in `~/.config/arcana`.
 
@@ -82,8 +84,8 @@ To remove it: `dnf remove arcana`, as root. The tools that came with it go too, 
 
 | Desktop | How |
 |---|---|
-| Plasma | In a Mageia 10 virtual machine: started from the menu in light and in dark, the password window, the keyboard, the screen reader, the button "Install", the choice of another tool, and 27 of the 28 entries opened and closed. The last one is the firewall (a defect of Mageia, below) |
-| GNOME, Xfce | In the same virtual machine, in a session of each: the window, each category, "Date and time", light and dark |
+| Plasma | In a Mageia 10 virtual machine (version 0.9.0): started from the menu in light and in dark, the password window, the keyboard, the screen reader, the choice of another tool, and 27 of the 28 entries opened and closed. In a container with a whole Plasma session (version 0.10.1): the same, from a new Mageia that has nothing but this package, with the updates and the button "Install". The entry that does not open is the firewall (a defect of Mageia, below) |
+| GNOME, Xfce | In the same virtual machine (version 0.9.0), in a session of each: the window, each category, "Date and time", light and dark. In the tests of each version, without a screen: the same window, the keyboard, light and dark |
 | MATE, LXQt, Cinnamon | In containers only: Arcana opened once on each, their tools one by one |
 
 ## Known limits
@@ -91,6 +93,8 @@ To remove it: `dnf remove arcana`, as root. The tools that came with it go too, 
 - The firewall of Mageia 10 does not open, from Arcana or from anywhere else, for an ordinary user: a defect of Mageia, already reported to Mageia.
 - With a screen reader, SystemdGenie, the second tool of "System services", crashes when its window is closed, and Arcana says so: a defect of Qt or of SystemdGenie.
 - In the Wayland sessions of Xfce and LXQt, the tools of Mageia that run as root cannot open a window. Arcana says so, and to use an X11 session.
+- "Printers" on Plasma first says that the print services are not available: Mageia leaves them off. Switch `cups` on in "System services".
+- "System logs" on Plasma shows an ordinary user the messages of their own session only.
 - Emporium is not published yet. Arcana works without it: the entries of the software open the tools of Mageia, and the button "Install" opens dnfdragora.
 - "Software sources" then sets the sources of rpmdrake and Mageia Update. dnfdragora has its own list, in its menu "Repository Management".
 - English and French only.
@@ -104,7 +108,7 @@ Licence: GPL-2.0-or-later. The changes: `CHANGELOG.md`.
 1. [x] **The acceptance test in the virtual machine**, on the branch of M4 (`scripts/acceptance/README.md`, "After the sixth run"): done on 2026-12-29 for the scenarios of Plasma. `gnome` and `xfce` were not played: step 3.
 2. [x] **Merge the stack**: the pull requests of M3c, M3d and M4. Done on 2026-12-29.
 3. [x] **`gnome` and `xfce` in the virtual machine**: the seventh run (2026-12-29, 0.8.0), then the eighth and the ninth (2026-12-30, 0.8.1 and 0.9.0), full runs, thirteen scenarios of thirteen.
-4. [ ] **Freeze**: opened by the owner on 2026-12-29 for 0.9.0 (the window) and 0.10.0 (the tools), each with a full run of the acceptance test before its merge. After them, only fixes.
+4. [x] **Freeze**: opened by the owner on 2026-12-29 for 0.9.0 (the window) and 0.10.0 (the tools), each to be played on the virtual machine before its merge. Since 0.10.1, only fixes.
 5. [ ] **The acceptance of the owner** ("Review" in `docs/internal/STATE.md`) **and the audit.**
 6. [ ] **The fixes**, each in its pull request.
 7. [ ] **The pull request of 1.0.0**: the version in `src/arcana/__init__.py` and `packaging/arcana.spec`; a section `[1.0.0]` with its date in `CHANGELOG.md`; in `README.md`, the status, the table of the desktops and the address of the download (the page of the releases); "Supported versions" in `SECURITY.md` and "Versions" in `CONTRIBUTING.md`; the internal files of point 2 (`docs/internal/` goes, and the section "Central state" of `CLAUDE.md`, a protected file: `docs/internal/PROPOSALS.md`, 5). `scripts/checks/check_versions.py` tells when one of them disagrees.

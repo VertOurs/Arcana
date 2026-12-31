@@ -144,7 +144,7 @@ In `tools`, the id of the entry, then the first item of `command` of the tool. `
 - "Install" on a missing tool starts the same installer as the message of an entry. Once installed, the tool is chosen and does not open: the user is choosing.
 - It is read line by line by a screen reader, unlike the other small windows, which are one text.
 
-### Launch### Launch
+### Launch
 
 - The tool starts without a shell, in a session of its own (`start_new_session`), without any link to the input and output of Arcana. It goes on when Arcana closes.
 - While Arcana is open, it looks once per second whether the tools it started have ended. It never waits for them.

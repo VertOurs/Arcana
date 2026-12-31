@@ -2,7 +2,7 @@
 
 Name: Arcana, as the English word (VertOurs, 2026-12-15). Former name: CCA, for "Centre de Contrôle Alternatif". The name avoids the word "Mageia" because the project is unofficial. Python package, command and RPM: `arcana`. The repository is `VertOurs/Arcana` (`ccm` until December 2026).
 
-Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software; French and EU trademark registers: to verify.
+Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software. The name stays (VertOurs, 2026-12-30).
 
 ## Goal
 
@@ -92,7 +92,11 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 ## Open questions
 
-- Do the drak* tools launch correctly from Arcana on Wayland? Those that opened in the acceptance test on Plasma do: drakrpm, drakrpm-editmedia, drakboot and drakhardware (2026-12-25), draknetcenter and drakinvictus (2026-12-26), drakclock (2026-12-29). Whether the session of that virtual machine was Wayland or X11 is written in the report of each run (line "session", `Type=`), not in this repository: to verify. drakfirewall does not open, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). drakuser, drakproxy and draklocale were not run on a VM yet: on Plasma, their entries open the settings of Plasma. The run of 2026-12-26 opened 27 entries of 28, with the tools of Plasma only (`scripts/acceptance/README.md`, "After the second run"). Not in every Wayland session: with the compositor labwc (Xfce and LXQt on Wayland, both optional), the tools that run as root cannot open a window, and Arcana says so (ADR 0009, "Launch"; seen in a container, 2026-12-29).
+- drakuser, drakproxy and draklocale were not opened from Arcana in the session of a desktop that needs them (Xfce, MATE, LXQt): one by one in containers only (`docs/INVENTORY.md`).
+
+Answered by the acceptance test (`scripts/acceptance/README.md`):
+
+- Do the drak* tools launch correctly from Arcana on Wayland? Yes on Plasma, in the virtual machine: drakrpm, drakrpm-editmedia, drakboot, drakhardware, draknetcenter, drakinvictus and drakclock; and in a container, drakxservices and drakrpm-update (2026-12-31). Not drakfirewall, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Not in every Wayland session: with the compositor labwc (Xfce and LXQt on Wayland, both optional), the tools that run as root cannot open a window, and Arcana says so (ADR 0009, "Launch"; seen in a container, 2026-12-29).
 
 Answered by VertOurs on 2026-12-28:
 

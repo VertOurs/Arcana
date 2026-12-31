@@ -1,12 +1,11 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-30)
+**Resume** (updated 2026-12-31)
 
-- Current work: version 0.10.0, the tools: the usual ones come with the package, a window chooses them, an installed tool opens by itself, a padlock (ADR 0012). Branch `milestone/0.10.0-tools`, one pull request to `main`, made from the branch of 0.9.0. Stop point.
-- Version 0.9.0, the new window (branch `feature/new-window`), passed a full run of the acceptance test on 2026-12-30: thirteen scenarios of thirteen. Its pull request waits for the merge.
-- After 0.10.0, only fixes.
-- Next action (VertOurs): merge the pull request of 0.9.0, then play the acceptance test on this branch, a full run (`bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.0-tools`), and answer "Decisions waiting for VertOurs" (`docs/internal/STATE.md`).
+- Three versions wait for the merge, each one made from the branch of the one before: 0.9.0 (branch `feature/new-window`, pull request 13), 0.10.0 (branch `milestone/0.10.0-tools`, pull request 14), 0.10.1 (branch `milestone/0.10.1-acceptance`): Arcana tried from a new Mageia, the screenshots, and the documents read again. Only 0.9.0 ran on the virtual machine.
+- Only fixes from here to 1.0.0.
+- Next action (VertOurs): play a full run of the acceptance test on the last branch (`bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.1-acceptance`), and answer "Decisions waiting for VertOurs" (`docs/internal/STATE.md`). Then merge the three, in this order.
 - Blockers: none.
 <!-- RESUME:END -->
 
@@ -82,11 +81,11 @@ In this order. Each step belongs to VertOurs, except the fixes.
 1. Done on 2026-12-29: the acceptance test in the virtual machine, one full run on the branch of M4 (`scripts/acceptance/README.md`, "After the sixth run"). The scenarios of Plasma were played. `gnome` and `xfce` were not: the virtual machine gave no answer after the change of session, a defect of the acceptance test.
 2. Done on 2026-12-29: the merge of the stack, the pull requests of M3c, M3d and M4.
 3. Done on 2026-12-29: `gnome` and `xfce` in the virtual machine, good except the dark mode (`scripts/acceptance/README.md`, "After the seventh run").
-4. The freeze: only fixes from here. Opened by VertOurs on 2026-12-29 for two versions, 0.9.0 and 0.10.0 (steps 7 and 8). It begins again after them.
+4. The freeze: only fixes from here. Opened by VertOurs on 2026-12-29 for two versions, 0.9.0 and 0.10.0 (steps 7 and 8). It began again after them.
 5. Done on 2026-12-29: the audit. The acceptance of VertOurs stays to do.
 6. Done on 2026-12-30: the fixes, version 0.8.1, and one full run of the acceptance test on them, thirteen scenarios of thirteen (`scripts/acceptance/README.md`, "After the eighth run").
 7. Version 0.9.0, the new window (branch `feature/new-window`, ADR 0011). One full run of the acceptance test, done on 2026-12-30, thirteen scenarios of thirteen (`scripts/acceptance/README.md`, "After the ninth run"). The merge stays to do.
-8. Version 0.10.0, the tools (branch `milestone/0.10.0-tools`, ADR 0012): a window to choose them, the usual ones brought by the package, an entry for the updates. Then the acceptance test, also from a new Mageia that has nothing but the RPM of Arcana, and the screenshots taken again.
+8. Version 0.10.0, the tools (branch `milestone/0.10.0-tools`, ADR 0012): a window to choose them, the usual ones brought by the package, an entry for the updates. Then version 0.10.1 (branch `milestone/0.10.1-acceptance`): the acceptance test also from a new Mageia that has nothing but the RPM of Arcana, played in a container, the screenshots and the documents. A full run on the virtual machine and the merges stay to do.
 9. The freeze again, and the acceptance of VertOurs.
 10. Version 1.0.0, in a pull request of its own; a session runs `scripts/rpm-lifecycle.sh` before the tag; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
 

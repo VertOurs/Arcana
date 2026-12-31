@@ -92,7 +92,7 @@ Without the name of a scenario, the fifteen scenarios are played, in this order:
 - What only a person can see on a picture is "à juger" in the report, and is not counted among the checks.
 - A scenario that fails is KO in the report, and the next one is played. Only what makes the rest useless stops the run: the screen of the VM is locked, the VM does not answer, Ctrl-C. The VM is then powered off, and the report is written with what was played. After a change of session, a VM that gives no answer any more stops the run too: the report gives the last error of VBoxManage, and says which scenarios were not played for that reason.
 
-Time: about thirty minutes are expected for the fifteen scenarios of 0.10.1 (not measured on a VM yet). The sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The ninth run, with the two views of 0.9.0, took twenty-three minutes. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
+Time: about thirty minutes are expected for the fifteen scenarios of 0.10.1 (not measured on a VM yet; the thirteen of Plasma took twenty-one minutes in a container, on 2026-12-31). The sixth run took twenty-one minutes, with the eleven scenarios of Plasma played and `gnome` and `xfce` not played. The installation of `task-gnome-minimal`, in less than one minute, and the 300 s that the tool waited for an answer of the VM are in these twenty-one minutes. `gnome` and `xfce` alone took five minutes (seventh run). The eighth run, with the thirteen scenarios played and the colours measured, took twenty-one minutes. The ninth run, with the two views of 0.9.0, took twenty-three minutes. With a slow network it is longer: the installation of a desktop may take thirty minutes, and a scenario one hour, before the test gives up on it and goes on (`ARCANA_VM_SCENARIO_TIMEOUT`).
 
 ## After the first run
 
@@ -267,6 +267,12 @@ What was tried, on 2026-12-31, in a container: a new Mageia 10 with Plasma, up t
 - `fresh`: 55 checks, 54 good, in eight minutes. The firewall is the last one (the known defect of Mageia). Only the scanner was missing. "No" to Mageia Update gave 255 and the reminder; "Yes" went to the list of the updates. Timeshift opened its assistant and closed without a crash. Skanpage, installed with dnfdragora while rpmdrake was open, opened by itself in front of both.
 - `double-click`: good, in 46 seconds. Missing after it: the tools for the disks, the printers, the disk space and the logs. "Date and time" then opens drakclock, because `qtlocation6` is missing too.
 - The services and the ports: `SECURITY.md`, "What its package brings".
+
+The thirteen scenarios of Plasma were then played in one run, in the same container (twenty-one minutes; `gnome` and `xfce` ask for another desktop). Their pictures were read. What was not good:
+
+- The firewall, in `fresh` and in `tools`: the known defect.
+- Emporium ended with a crash (-11) once in `tools` and once in `software`. It does it without Arcana too, when it is closed in its first seconds: `docs/INVENTORY.md`, "Facts to keep in mind". This KO may come in the VM.
+- `screen-reader`: Orca did not say "Search" at the second opening, on a computer that ran many other tests at that moment. Played again alone, the scenario was good.
 
 ## The scenario `other-tool`
 

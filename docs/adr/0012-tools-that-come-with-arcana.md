@@ -39,9 +39,9 @@ One window has every entry that several tools can open, instead of a menu on eac
 
 ### The padlock
 
-A padlock shows on what asks for a password when it opens: on the card or the row of an entry, and beside each tool in the window of the tools. A screen reader says "Asks for a password". The notification of the opening says "A password may be asked for": polkit keeps some passwords for a few minutes.
+A padlock shows on what asks for a password when it opens: on the card or the row of an entry, and beside each tool in the window of the tools. A screen reader says "Asks for a password". The notification of the opening says "A password may be asked for": a system may have rules of its own. With the ones of Mageia, it is asked for at each opening, also when the rule says that the answer is kept for a few minutes (`auth_admin_keep`): polkit keeps it for one process, and each opening is a new one (seen in a container on 2026-12-31).
 
-It comes from the field `asks_password` of the catalog, written from the rules of polkit in the packages (`docs/INVENTORY.md`, "Passwords"). It cannot come from `root_window`: drakclock and draknetcenter run as root without a password, and GParted, which asks for one, is not a tool of Mageia. Arcana does not read the rules itself: a distribution or an administrator can change them, and the padlock would then be wrong for a time, which harms nobody. The acceptance test compares it with the passwords really asked for.
+It comes from the field `asks_password` of the catalog, written from the rules of polkit in the packages (`docs/INVENTORY.md`, "Passwords"). It cannot come from `root_window`: drakclock and draknetcenter run as root without a password, and GParted, which asks for one, is not a tool of Mageia. Arcana does not read the rules itself: a distribution or an administrator can change them, and the padlock would then be wrong for a time, which harms nobody. The acceptance test compares it with the passwords really asked for, in both directions.
 
 ## Alternatives
 
@@ -56,6 +56,9 @@ It comes from the field `asks_password` of the catalog, written from the rules o
 
 - `dnf remove arcana` also removes the tools that came with it and that nobody asked for since. dnf shows the list before the user accepts. `dnf mark user <package>` keeps one: tried on 2026-12-30 in a Mageia 10 container, with a test package that had the same recommended packages: Filelight, marked, stayed, and KSystemLog, not marked, left with it.
 - A double-click on the RPM opens gurpmi on the desktops of Mageia. It ignores the conditions, without a word: the tools of one desktop do not come, and the button "Install" brings them. The conditions stay all the same: without them, each desktop would get the tools of the others.
-- On Plasma, print-manager brings CUPS and Avahi. The presets of Mageia then switch on `avahi-daemon`, `cups.socket` and `cups.path` (read in the presets, not seen on a system that was started). For the security review.
-- Timeshift 25.12.2, the version of Mageia 10, may crash at its first start. Its authors corrected it in 26.11.0.
+- On Plasma, print-manager brings Avahi and CUPS. Seen on 2026-12-30 and 31 in a container with systemd, started again after the installation:
+  - Avahi is switched on (`avahi-daemon.service` and its socket). It starts with the computer, listens on UDP port 5353, and tells the local network the name of the computer.
+  - CUPS is installed but stays off: its package asks for the preset of `cups.service`, and no rule of Mageia switches that one on. The page "Printers" of Plasma then says that the print services are not available, until the user switches `cups` on in "System services". CUPS then listens on TCP port 631, on every network card (`Listen *:631` in the file of Mageia).
+  - Arcana switches nothing on by itself: a service that listens on the network is a choice of the user, and a launcher sets nothing. To confirm by VertOurs (`docs/internal/STATE.md`).
+- Timeshift 25.12.2, the version of Mageia 10, may crash at its first start: its authors corrected it in 26.11.0. It did not in a container (2026-12-31): its assistant opened and closed.
 - A new default tool needs its line in the spec file: `CONTRIBUTING.md`, "Add or replace a tool".

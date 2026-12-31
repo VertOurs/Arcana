@@ -8,10 +8,52 @@ This is a small project run by volunteers: expect an answer within a few days, n
 
 ## Supported versions
 
-Nothing is released yet. Only the current state of `main` gets fixes.
+| Version | Fixes |
+|---|---|
+| The current state of `main` | Yes |
+| Every other branch, and the packages of the pull requests | No |
+
+Nothing is released yet. Arcana is made for Mageia 10 only.
+
+## Check the package
+
+The package is not signed with OpenPGP: dnf says that it skipped this check. Two other checks tell whether a file is the right one.
+
+- **Its proof of origin.** The CI signs each package that it builds on `main`: which repository, which commit, which workflow. With the program `gh` of GitHub, signed in to any account:
+
+  ```bash
+  gh attestation verify arcana-*.noarch.rpm --repo VertOurs/Arcana
+  ```
+
+  Tried on 2026-12-31 with the package of `main`. A file that was changed, or built elsewhere, is refused. The package of a pull request has no proof.
+- **Its sum.** The page of a release will give the SHA-256 sum of its files, to compare with the answer of `sha256sum arcana-*.noarch.rpm`. There is no release yet.
 
 ## What Arcana does with privileges
 
 - Arcana never runs as root, and refuses to start as root.
-- It asks for no password. The tools it opens ask for the administrator password themselves.
+- It asks for no password. The tools it opens ask for it themselves, through polkit or by themselves.
+- It only starts the programs named in its catalog, without a shell, with the arguments that are written there. It looks for them in the `PATH`, and never takes a program from the home of the user.
 - It opens no network connection. Two lines of its menu open a page of GitHub in your browser, when you choose them.
+
+## What Arcana writes
+
+- `~/.config/arcana/settings.json` (or `$XDG_CONFIG_HOME/arcana`): the tools and the view that you chose. Nothing before the first choice.
+- `~/.cache/arcana` (or `$XDG_CACHE_HOME/arcana`): a compiled copy of its own window, written by Qt.
+
+Nothing else: no log, no history of what you opened or searched. The tools that it opens have their own files.
+
+## What its package brings
+
+The package of Arcana recommends other programs of Mageia ([the list](docs/DEPENDENCIES.md#the-tools)). dnf installs them by default, and `--setopt=install_weak_deps=False` leaves them out. On Plasma, `print-manager` brings with it services of the system:
+
+| Service | After the installation of Arcana | What it means |
+|---|---|---|
+| Avahi (`avahi-daemon`) | Switched on by the rules of Mageia: it runs from the next start of the computer | It listens on UDP port 5353, on every network card, and tells the local network the name of the computer. It finds the printers |
+| CUPS (`cups`, `cups-browsed`) | Installed and switched off | Nothing listens. If you switch it on to print, the settings of Mageia make it listen on TCP port 631, on every network card, and answer the computers of the local network only |
+| `ipp-usb` | Off until a printer is plugged into a USB port, then started by the system | It listens on this computer only |
+
+Seen on 2026-12-30 and 31 in containers with systemd and the packages of Mageia 10: the two units of Avahi are the only ones that the installation switches on (`ipp-usb` was read in its files, without a printer). A system may have them already. To switch Avahi off, as root:
+
+```bash
+systemctl disable --now avahi-daemon.service avahi-daemon.socket
+```

@@ -222,6 +222,7 @@ Facts to keep in mind:
 - `drakrpm-update` gives the status 255 when the user refuses or closes its first question, and 0 when its list is closed or when nothing is to update (seen in containers, 2026-12-30; ADR 0009, "Launch").
 - "Printers" on Plasma says that the print services are not available as long as CUPS is off, and Mageia leaves it off (seen in a container, 2026-12-31; ADR 0012, "Consequences"). The user switches `cups` on in "System services".
 - KSystemLog shows an ordinary user the messages of their own session only, and does not say so (seen in a container, 2026-12-31). The messages of the system need one of the groups `adm`, `systemd-journal` or `wheel`, which Mageia does not give by default (the first user of the installer: to verify).
+- Emporium 1.0.0 often crashes (signal 11) when its window is closed in its first seconds, whoever starts it: 5 times of 7 in a container without Arcana, on 2026-12-31. Arcana then says that it ended with an error, which is true. To correct in Emporium.
 - `gnome-control-center` refuses to run outside GNOME and Unity (message read in the program). It is the last alternative of its entries.
 
 ### Passwords
@@ -280,7 +281,7 @@ Read on 2026-12-25 in the file lists of the official repositories (core/release 
 | Network folders | `dolphin remote:/`; `nautilus network:///`; `thunar network:///`; `caja network:///`; `pcmanfm-qt network:///`; `nemo network:///` | the package of each file manager | x (5) |
 | System logs | `ksystemlog` on Plasma | ksystemlog 25.12.1 | x |
 | | `gnome-logs` elsewhere | gnome-logs 49.0 | x |
-| Firewall | `manafirewall`, otherwise `firewall-config`, while firewalld runs | manafirewall 0.99.2; firewall-config 2.4.0 | not opened |
+| Firewall | `manafirewall`, otherwise `firewall-config`, while firewalld runs | manafirewall 0.99.2; firewall-config 2.4.0 | the window and its password came (2026-12-31), not closed as a user does |
 | Network connections, Date and time | `cinnamon-settings network`, `cinnamon-settings calendar` on Cinnamon | cinnamon 6.6.7 | x |
 
 1. The settings of MATE need X11: they crashed on Wayland. On X11, the keyboard, the mouse and the power settings opened and closed with status 0; the screen settings did not open, because they want the real session.
