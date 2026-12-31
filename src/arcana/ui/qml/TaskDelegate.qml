@@ -8,8 +8,9 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 // One entry in the window "Choose the tools": a line with the tool that opens it now. A click on it shows
-// all its tools.
-Surface {
+// all its tools. It looks like a Surface, but is a simple Rectangle: without a graphics driver, Qt draws the
+// ShadowedRectangle of Kirigami outside the list too, over the title and the buttons of the window.
+Rectangle {
     id: delegate
 
     // An object of Backend.tasks().
@@ -17,12 +18,18 @@ Surface {
     required property bool open
     // The line itself, for the keyboard.
     readonly property Item head: line
+    readonly property color frameColor: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
 
     signal toggled
     signal chosen(command: string)
     signal installAsked(command: string)
 
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.Button
     implicitHeight: column.implicitHeight + Kirigami.Units.smallSpacing * 2
+    color: Kirigami.Theme.backgroundColor
+    radius: Kirigami.Units.cornerRadius * 2
+    border.width: 1
     border.color: open ? Kirigami.Theme.highlightColor : frameColor
 
     ColumnLayout {

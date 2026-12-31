@@ -608,6 +608,8 @@ def test_every_text_outside_the_lists_can_be_read(
         ),
         # The window of the tools: its lines, then the one that has a warning.
         *("F10", "Return", "measure", "Escape", "click:System", "right-click:System services", "measure"),
+        # The lines above and below the open one are out of the list: they hide nothing.
+        *("Escape", "smallest", "F10", "Return", *["Down"] * 4, "Return", "measure"),
     ]
     variables = with_theme(plasma, tmp_path / "home", theme)
     # A choice, for the button that forgets it.
@@ -615,11 +617,12 @@ def test_every_text_outside_the_lists_can_be_read(
     settings.parent.mkdir()
     settings.write_text('{"tools": {"disks": "gparted"}}', encoding="utf-8")
     found = states(locale_dir, tools, "en", *steps, variables=variables)
-    band, missing, error, nothing, menu, keys, about, tasks, choices = (
+    band, missing, error, nothing, menu, keys, about, tasks, choices, small = (
         dict(texts_drawn(state)) for step, state in zip(steps, found[1:], strict=True) if step == "measure"
     )
-    seen = band | missing | error | nothing | menu | keys | about | tasks | choices
-    assert [(text, *drawn) for text, drawn in seen.items() if contrast(*drawn) < READABLE] == []
+    seen = [band, missing, error, nothing, menu, keys, about, tasks, choices, small]
+    read = [(text, *drawn) for part in seen for text, drawn in part.items()]
+    assert [(text, *drawn) for text, *drawn in read if contrast(*drawn) < READABLE] == []
     # Each part was there.
     assert {"Search", "Software", "Arcana", "Alternative control center for Mageia"} <= set(band)
     assert {MISSING.format("rpmdrake"), "Install"} <= set(missing)
@@ -632,6 +635,7 @@ def test_every_text_outside_the_lists_can_be_read(
     # The labels, a note and the button of a missing tool. The warning has two parts.
     assert {"Default", "Not installed", "Tool of Mageia", "Install"} <= set(choices)
     assert any("Stopping one at random" in text for text in choices)
+    assert {"Choose the tools", "Close"} <= set(small)
 
 
 @pytest.mark.parametrize(("scale", "size"), [("1", 10), ("2", 10), ("1", 18), ("2", 18)])

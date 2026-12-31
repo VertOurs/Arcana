@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The search for "cups" shows "System services", where the print service is switched on, before "Printers".
 - A double-click on the package no longer asks to choose between two interfaces of dnfdragora, GTK or Qt.
 - Enter presses the buttons of a message, "Install" first of all. Only the space bar did.
+- Without a graphics driver, the lines of "Choose the tools" that are out of its list no longer hide its title and its buttons.
 
 ### Added
 

@@ -141,8 +141,10 @@ def drawn(label: QQuickItem, picture: QImage) -> list[str]:
         return []
     # A text covers less than half of its rectangle: the colour behind it is the most common one.
     pixels = picture.copy(area).convertToFormat(QImage.Format.Format_RGB32)
-    behind = QColor(Counter(memoryview(pixels.constBits()).cast("I")).most_common(1)[0][0])
-    color = QColor(label.property("color"))
+    colors = Counter(memoryview(pixels.constBits()).cast("I")).most_common()
+    behind = QColor(colors[0][0])
+    # Only one colour: something is drawn over the text.
+    color = QColor(label.property("color")) if len(colors) > 1 else behind
     opacity = color.alphaF()
     item: QQuickItem | None = label
     while item:
