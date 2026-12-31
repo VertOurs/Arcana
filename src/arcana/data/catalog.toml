@@ -7,7 +7,8 @@
 # the module of the page ("lib*": lib64 or lib). For the network, the folder that systemd keeps for
 # NetworkManager, or firewalld, while it runs (ADR 0009, "Installed or not").
 #
-# In each entry, the neutral tools come first and the ones tied to a desktop ("desktops") last.
+# In each entry, the ones tied to a desktop ("desktops") come last: Arcana opens them first on that
+# desktop all the same. Elsewhere, it opens the first one that is installed.
 # After a change of a name, a description or keywords: python3 scripts/translations.py update
 
 # "appstream": the name of the tool for Emporium. Only for a tool that is not on Flathub: Emporium
@@ -123,7 +124,7 @@ id = "software-sources"
 category = "software"
 name = "Software sources"
 description = "Choose where software and updates come from."
-keywords = "repository;media;mirror;package;rpmdrake;drakrpm-edit-media;repositories;mirrors"
+keywords = "repository;media;mirror;package;rpmdrake;drakrpm-edit-media;repositories;mirrors;packages"
 
 # Opens the page "Sources" of Emporium, which edits the sources itself.
 [[entry.alternative]]
@@ -188,7 +189,7 @@ id = "firewall"
 category = "network"
 name = "Firewall"
 description = "Choose which services of this computer the network can reach."
-keywords = "security;block;allow;port;shorewall;firewalld;drakfirewall"
+keywords = "security;block;allow;port;shorewall;firewalld;drakfirewall;ports"
 
 # The two first ones are for firewalld, only while it runs. Mageia ships Shorewall.
 [[entry.alternative]]
@@ -304,7 +305,7 @@ id = "display"
 category = "screen"
 name = "Screen"
 description = "Set the resolution and arrange several screens."
-keywords = "monitor;display;resolution;projector;refresh rate;scale;xfdrake;second screen;dual screen;hdmi;screen size"
+keywords = "monitor;display;resolution;projector;refresh rate;scale;xfdrake;second screen;dual screen;hdmi;screen size;monitors"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -462,7 +463,7 @@ id = "desktop-effects"
 category = "screen"
 name = "Desktop effects"
 description = "Choose how the windows move, appear and disappear."
-keywords = "animation;transparency;shadow;compositing;3d;drak3d"
+keywords = "animation;transparency;shadow;compositing;3d;drak3d;animations"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -533,7 +534,7 @@ id = "services"
 category = "system"
 name = "System services"
 description = "Start, stop and check the programs that run in the background."
-keywords = "daemon;systemd;server;drakxservices"
+keywords = "daemon;systemd;server;drakxservices;servers"
 about_change = "SystemdGenie shows every service, even those that the system needs to start. Stopping one at random can block the computer."
 change_is_risky = true
 
@@ -569,7 +570,7 @@ id = "users"
 category = "system"
 name = "Users"
 description = "Add and remove accounts, and change passwords."
-keywords = "account;password;group;family;userdrake;drakuser;user;new account;forgotten password;administrator"
+keywords = "account;password;group;family;userdrake;drakuser;user;new account;forgotten password;administrator;groups"
 
 [[entry.alternative]]
 tool = "drakuser"
@@ -795,7 +796,7 @@ id = "system-backups"
 category = "maintenance"
 name = "System backups"
 description = "Save the state of the system and go back to it after a problem."
-keywords = "backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save"
+keywords = "backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save;snapshots"
 
 [[entry.alternative]]
 tool = "Timeshift"
@@ -842,7 +843,7 @@ id = "logs"
 category = "maintenance"
 name = "System logs"
 description = "Read what the system noted, to understand a problem."
-keywords = "journal;log;error;crash;syslog;logdrake;logs"
+keywords = "journal;log;error;crash;syslog;logdrake;logs;errors;crashes"
 about_change = "Changing the tool is safe: they all read the same logs."
 
 [[entry.alternative]]

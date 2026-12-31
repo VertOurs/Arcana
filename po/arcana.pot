@@ -403,7 +403,7 @@ msgstr ""
 #: src/arcana/data/catalog.toml
 msgid ""
 "repository;media;mirror;package;rpmdrake;drakrpm-edit-media;repositories;"
-"mirrors"
+"mirrors;packages"
 msgstr ""
 
 #. The name of the entry "network-connections"
@@ -437,7 +437,7 @@ msgstr ""
 #. The keywords of the entry "firewall": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "security;block;allow;port;shorewall;firewalld;drakfirewall"
+msgid "security;block;allow;port;shorewall;firewalld;drakfirewall;ports"
 msgstr ""
 
 #. The name of the entry "backup-firewall"
@@ -506,7 +506,7 @@ msgstr ""
 #: src/arcana/data/catalog.toml
 msgid ""
 "monitor;display;resolution;projector;refresh rate;scale;xfdrake;second "
-"screen;dual screen;hdmi;screen size"
+"screen;dual screen;hdmi;screen size;monitors"
 msgstr ""
 
 #. The name of the entry "night-light"
@@ -571,7 +571,7 @@ msgstr ""
 #. The keywords of the entry "desktop-effects": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "animation;transparency;shadow;compositing;3d;drak3d"
+msgid "animation;transparency;shadow;compositing;3d;drak3d;animations"
 msgstr ""
 
 #. The name of the entry "date-time"
@@ -608,7 +608,7 @@ msgstr ""
 #. The keywords of the entry "services": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "daemon;systemd;server;drakxservices"
+msgid "daemon;systemd;server;drakxservices;servers"
 msgstr ""
 
 #. The about_change of the entry "services": what to know before another tool is chosen.
@@ -649,7 +649,7 @@ msgstr ""
 #: src/arcana/data/catalog.toml
 msgid ""
 "account;password;group;family;userdrake;drakuser;user;new account;forgotten "
-"password;administrator"
+"password;administrator;groups"
 msgstr ""
 
 #. The name of the entry "language"
@@ -809,7 +809,8 @@ msgstr ""
 #. The keywords of the entry "system-backups": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save"
+msgid ""
+"backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save;snapshots"
 msgstr ""
 
 #. The name of the entry "free-space"
@@ -850,7 +851,7 @@ msgstr ""
 #. The keywords of the entry "logs": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "journal;log;error;crash;syslog;logdrake;logs"
+msgid "journal;log;error;crash;syslog;logdrake;logs;errors;crashes"
 msgstr ""
 
 #. The about_change of the entry "logs": what to know before another tool is chosen.

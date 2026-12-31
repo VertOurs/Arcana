@@ -19,6 +19,7 @@ No new function: Arcana was tried from a new Mageia that has nothing but its pac
 ### Fixed
 
 - ManaFirewall and firewall-config, the tools of "Firewall" when firewalld runs, have their padlock: they ask for a password when they open.
+- The search finds more words in the plural: "servers", "errors", "miroirs", "programmes".
 
 ### Changed
 
