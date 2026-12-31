@@ -12,7 +12,7 @@ What Arcana is and what is out of scope: `docs/SPEC.md`. Why it is made this way
 
 ## Waiting for VertOurs
 
-Proposals for the protected or locked files: none.
+Proposals for the protected or locked files: in `scripts/checks/check_versions.py`, the first lines say that the changelog and the AppStream file may have no version yet, "nothing released". Not true any more. Only a comment: nothing depends on it.
 
 To confirm: what follows was chosen by Claude and applied. Each choice is easy to take back, and is explained in the document named beside it.
 

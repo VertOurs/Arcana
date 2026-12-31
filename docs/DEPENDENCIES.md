@@ -67,7 +67,7 @@ How it behaves, tried with dnf 5 in Mageia 10 containers on 2026-12-30:
 
 ### What dnf adds, and what it leaves
 
-Measured on 2026-12-31 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the RPM 0.10.1 and the command of the README (`dnf install ./arcana-*.noarch.rpm`), then again with 0.10.2: the same figures. Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. The figures are the ones that dnf prints before it asks for an agreement.
+Measured on 2026-12-31 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the command of the README (`dnf install ./arcana-*.noarch.rpm`) and the RPM 0.10.1, then 0.10.2 and 1.0.0: the same figures. Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. The figures are the ones that dnf prints before it asks for an agreement.
 
 | System before | Its packages | Added by default, with the recommended packages | Added without them (`--setopt=install_weak_deps=False`) |
 |---|---|---|---|
@@ -82,7 +82,7 @@ What stays missing then, on these three small systems, is what the whole Mageia 
 
 The same script proves, at each run:
 
-- the update: with Arcana 0.8.1 installed (built from `main`, or from the commit that `OLD_REF` gives) and another tool preferred for an entry, `dnf install` of the new RPM replaces the old package, `rpm -V` finds no difference, the new version reads the choice, and the window opens;
+- the update: with an older Arcana installed (built from `main`, or from the commit that `OLD_REF` gives; 0.8.1 on 2026-12-31) and another tool preferred for an entry, `dnf install` of the new RPM replaces the old package, `rpm -V` finds no difference, the new version reads the choice, and the window opens;
 - the removal: after `dnf remove arcana`, none of the files and folders of the package is left, and dnf removes with it the packages that only Arcana needed. Two folders of the user stay: `~/.config/arcana`, with the choices, and `~/.cache/arcana`, where Qt keeps a compiled copy of the window.
 
 After each of these installations, `rpm -V arcana` prints nothing. What rpmlint says of the package: `docs/ARCHITECTURE.md`, "Package".
