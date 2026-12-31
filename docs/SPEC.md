@@ -80,7 +80,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 - An "Administrator" checkbox (wheel group) in user management.
 - A Conky configuration tool.
 - A Secure Boot tool that automates sbctl.
-- The ideas listed in `ROADMAP.md`, section "After version 1 (ideas, not scheduled)".
+- The ideas listed in `ROADMAP.md`, section "After version 1".
 
 ## Definition of done for version 1
 
