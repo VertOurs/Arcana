@@ -37,7 +37,7 @@ LOCKED_LIST = ".claude/locked-paths.txt"
 MAIN_REF = "origin/main"
 MAIN_NAMES = {"main", "master"}
 # The only other repository whose main branch the agent may commit and push to:
-# the private state repository (see "Central state" in CLAUDE.md).
+# the private state repository of VertOurs.
 STATE_REPO_URL = re.compile(r"github\.com[:/]VertOurs/etats-projets(\.git)?/?$", re.IGNORECASE)
 # The only write allowed through gh api: creating a pull request on this
 # repository (gh pr create does not work in Claude Code cloud sessions).
@@ -76,7 +76,7 @@ TOOL_CONFIG = re.compile(r"^\s*\[tool\.(ruff|mypy|pytest|coverage|pyright)\b", r
 BYPASS_MARKERS = re.compile(r"pragma:\s*no\s*cover|#\s*type:\s*ignore(?!\[)|#\s*noqa(?!:)", re.IGNORECASE)
 HOOKS_PATH_RAW = re.compile(r"hookspath\s*[=\s]\s*(?!\.githooks\b)[^\s;&|]", re.IGNORECASE)
 
-PROPOSE = "If this change is really needed, describe it in docs/internal/PROPOSALS.md and let VertOurs apply it."
+PROPOSE = "If this change is really needed, describe it in ROADMAP.md (Waiting for VertOurs) and let VertOurs apply it."
 
 
 class Blocked(Exception):
