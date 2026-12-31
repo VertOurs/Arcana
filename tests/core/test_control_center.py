@@ -284,6 +284,18 @@ def test_says_nothing_of_an_installer_that_installed_nothing(
     assert looks(shop, clock, 10) == []
 
 
+def test_opening_another_entry_keeps_the_wait(
+    install: Callable[..., Path], shop: ControlCenter, clock: Clock
+) -> None:
+    install("disk-tool")
+    shop.install("clock")
+    assert shop.open("disks").started
+    install("clock-tool")
+    assert [answer.started for answer in looks(shop, clock, LOOKS)] == [True]
+    assert PATIENCE <= 60 * 60
+    endings(shop, 3)
+
+
 def test_opens_the_last_tool_that_was_asked_for(
     install: Callable[..., Path], shop: ControlCenter, clock: Clock
 ) -> None:

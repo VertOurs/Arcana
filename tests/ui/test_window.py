@@ -817,6 +817,15 @@ def test_installs_a_missing_tool_with_the_keyboard(
 
 
 @pytest.mark.usefixtures("kirigami")
+def test_installs_the_entry_of_the_message(locale_dir: Path, tools: Path) -> None:
+    said = add_installer(tools, "dnfdragora", "partitionmanager")
+    # Not the first entry of the list.
+    steps = ("click:Matériel et disques", "click:Disques et partitions", "click:Installer", "wait-end")
+    states(locale_dir, tools, "fr", *steps, "wait:Vous pouvez fermer")
+    assert said.read_text(encoding="utf-8") == "--install partitionmanager\n"
+
+
+@pytest.mark.usefixtures("kirigami")
 @pytest.mark.parametrize("key", ["Return", "Enter", "Space"])
 def test_escape_leaves_the_button_of_the_message(locale_dir: Path, tools: Path, view: str, key: str) -> None:
     add_installer(tools, "dnfdragora")
@@ -1017,11 +1026,11 @@ def test_prefers_another_tool_with_the_mouse(
     add_tool(tools, "drakhardware", "exit 0")
     steps = (
         *("click:Hardware and disks", "right-click:Hardware", f"right-click:{DISKS}"),
-        *("click:GNOME Disks", "click:GParted", "click:Close"),
+        *("click:GParted", "click:GNOME Disks", "click:Close"),
         *(f"click:{DISKS}", "wait-end", f"right-click:{DISKS}"),
     )
     found = states(locale_dir, tools, "en", *steps)[2:]
-    without, opened, missing, chosen, closed, started, _, again = found
+    without, opened, chosen, missing, closed, started, _, again = found
     # An entry with only one tool has nothing to choose, and the right button does not open it.
     assert (without["dialog"], without["notifications"]) == ({}, [])
     # The window opens on the entry, which stays in colour behind it.
@@ -1029,7 +1038,7 @@ def test_prefers_another_tool_with_the_mouse(
     assert choices(opened) == [f"(x) {KDE_DISKS}", GPARTED, GNOME_DISKS]
     assert_selected(opened, "tools", 1)
     # A tool that is not installed cannot be chosen.
-    assert choices(missing) == choices(opened)
+    assert choices(missing) == choices(chosen)
     # Choosing does something at once, and opens nothing.
     assert choices(chosen) == [KDE_DISKS, f"(x) {GPARTED}", GNOME_DISKS]
     assert [DISKS, f"{GPARTED}. Expanded"] in zone(chosen, "dialog")["tasks"]

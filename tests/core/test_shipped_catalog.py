@@ -15,7 +15,7 @@ from arcana.core.catalog import Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
 from arcana.core.search import simplify
-from arcana.core.selection import choose, installation, offered, suggest
+from arcana.core.selection import choose, current_desktops, installation, offered, suggest
 
 CATALOG = load_catalog()
 # Read as files: the core knows nothing of the interface.
@@ -199,6 +199,25 @@ def test_what_each_entry_opens(
     chosen = choose(entry, [desktop])
     assert chosen
     assert " ".join(chosen.command) == expected
+
+
+def test_gnome_classic_is_gnome(
+    install: Callable[..., Path], add_file: Callable[[str], Path], settings: Path
+) -> None:
+    """Its session gives two names, "GNOME-Classic:GNOME": the same entries and the same tools."""
+    for tool in {tool for entry in CATALOG.entries for tool in entry.alternatives}:
+        install(tool.command[0])
+        for path in tool.needs:
+            add_file(path)
+    classic = current_desktops({"XDG_CURRENT_DESKTOP": "GNOME-Classic:GNOME"})
+    shown, expected = (
+        [item.id for item in ControlCenter(CATALOG, NullTranslations(), desktops, settings).search("")]
+        for desktops in (classic, ("GNOME",))
+    )
+    assert shown == expected
+    assert [choose(entry, classic) for entry in CATALOG.entries] == [
+        choose(entry, ["GNOME"]) for entry in CATALOG.entries
+    ]
 
 
 @pytest.mark.parametrize("desktops", [[], *([name] for name in sorted(DESKTOPS))], ids=str)
