@@ -25,7 +25,7 @@ SESSIONS = {
 }
 DESKTOPS = sorted(SESSIONS.values())
 # Recommended for Arcana itself, not opened by an entry.
-FOR_ARCANA = {"dnfdragora", "breeze-common"}
+FOR_ARCANA = {"dnfdragora-qt", "breeze-common"}
 
 # The packages of the catalog that a new Mageia 10 has, whatever its desktop.
 OF_MAGEIA = {
@@ -110,7 +110,7 @@ def test_nothing_is_required_for_a_tool() -> None:
     required = {line.split()[0] for line in re.findall(r"^Requires:\s+(.+)$", spec, re.MULTILINE)}
     tools = {tool for entry in CATALOG.entries for tool in entry.alternatives}
     assert required & {name for tool in tools for name in (tool.package, tool.command[0])} == set()
-    assert not required & {"dnfdragora", "emporium"}
+    assert not required & {"dnfdragora", "dnfdragora-qt", "emporium"}
 
 
 @pytest.mark.parametrize("emporium", [False, True], ids=["without Emporium", "with Emporium"])

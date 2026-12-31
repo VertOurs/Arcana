@@ -26,10 +26,10 @@ Recommended (`Recommends`), so that dnf installs it when it can, and Arcana work
 
 | Package | Version | Repository | Why |
 |---|---|---|---|
-| dnfdragora | 2.99.7-1 | core/updates | The button "Install" (ADR 0009, "Missing tool"). GPL-3.0-or-later (RPM tag): a separate program that Arcana starts, not linked. Checked on 2026-12-25 |
+| dnfdragora-qt | 2.99.7-1 | core/updates | The button "Install" (ADR 0009, "Missing tool"). An empty package that brings dnfdragora and its Qt interface. GPL-3.0-or-later (RPM tag): a separate program that Arcana starts, not linked. Checked on 2026-12-25 |
 | breeze-common | 6.5.5-1 | core/release | The file `BreezeDark.colors`, for the dark mode outside Plasma (ADR 0010). Without it, Arcana stays light. 39 MB installed, mostly wallpapers. The file is LGPL-2.0-or-later (its SPDX header): read, not copied. Checked on 2026-12-29 |
 
-dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file names neither: dnfdragora-qt supplements dnfdragora as soon as Qt 6 is installed, and Arcana needs Qt 6. On a bare Mageia 10, `dnf --assumeno install` of our RPM chooses dnfdragora-qt (checked on 2026-12-25).
+dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file names the first one, since Arcana already brings Qt 6. Until 0.10.1 it named dnfdragora: dnf chose Qt by itself, but gurpmi, which a double-click on the RPM opens, asked the user to choose, with GTK ticked. Tried on 2026-12-31 in containers with Plasma, GNOME and Xfce, before and after: the question is gone on the three, and gurpmi adds 30 packages instead of 32 on Plasma, 158 instead of 167 on Xfce, 158 as before on GNOME. On GNOME and Xfce alone, it still asks for a dictionary of aspell, with the one of the language ticked: this comes from the packages of KDE.
 
 ### The tools
 
@@ -63,7 +63,7 @@ How it behaves, tried with dnf 5 in Mageia 10 containers on 2026-12-30:
 - the conditions (`(filelight if plasma-workspace)`) work, at the installation and at an update of Arcana, which installs what a new version recommends;
 - `--setopt=install_weak_deps=False` installs Arcana alone;
 - `dnf remove arcana` also removes the tools that came with it and that nobody asked for since; `dnf mark user <package>` keeps one (Filelight, marked, stayed; KSystemLog left);
-- urpmi and gurpmi, which a double-click on the RPM opens, install the plain names (timeshift, dnfdragora) and ignore the conditions without a word: the tools of the desktop do not come.
+- urpmi and gurpmi, which a double-click on the RPM opens, install the plain names (timeshift, dnfdragora-qt) and ignore the conditions without a word: the tools of the desktop do not come.
 
 ### What dnf adds, and what it leaves
 

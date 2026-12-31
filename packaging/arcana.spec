@@ -42,8 +42,9 @@ Requires:       qtdeclarative6
 # The drawings of Arcana are SVG files: this package brings what reads them.
 Requires:       qtsvg6
 Requires:       qqc2-desktop-style >= 6.22
-# The button "Install" opens it. Its Qt interface follows by itself (docs/DEPENDENCIES.md).
-Recommends:     dnfdragora
+# The button "Install" opens dnfdragora. By the name of its Qt interface: with "dnfdragora", a double-click
+# on the RPM asks the user to choose between GTK and Qt (docs/DEPENDENCIES.md).
+Recommends:     dnfdragora-qt
 # The dark colours outside Plasma. Without them, Arcana stays light (ADR 0010).
 Recommends:     breeze-common
 # The tools that Arcana opens first and that a new Mageia does not have (ADR 0012, docs/DEPENDENCIES.md).
