@@ -497,6 +497,12 @@ def test_a_name_comes_before_a_description(
         ("fr", "clé usb", "disks"),
         ("fr", "imprimante", "printers"),
         ("fr", "imprimer", "printers"),
+        ("fr", "impression", "printers"),
+        ("fr", "ram", "hardware"),
+        ("fr", "flatpak", "install-software"),
+        ("fr", "dnf", "install-software"),
+        # A small word, which still counts when it is alone.
+        ("fr", "ordinateur", "startup"),
         ("en", "print", "printers"),
         ("fr", "écran", "display"),
         ("fr", "mode nuit", "night-light"),
@@ -531,6 +537,11 @@ def test_finds_with_everyday_words(
         ("fr", "mettre à jour", "updates"),
         ("fr", "mettre à jour le système", "updates"),
         ("fr", "mise à jour du système", "updates"),
+        # "mettre" and "ordinateur" are small words.
+        ("fr", "mettre en veille", "power"),
+        ("fr", "nettoyer mon ordinateur", "free-space"),
+        ("fr", "nettoyer mon pc", "free-space"),
+        ("fr", "télécharger un jeu", "install-software"),
         ("fr", "l'heure", "date-time"),
         ("fr", "l’heure", "date-time"),
         ("fr", "changer la langue", "language"),
@@ -622,6 +633,7 @@ def test_every_text_is_translated(locale_dir: Path) -> None:
     texts = [category.name for category in CATALOG.categories]
     texts += [text for entry in CATALOG.entries for text in (entry.name, entry.description, entry.keywords)]
     texts += [text for entry in CATALOG.entries for text in (entry.about_change, entry.advice)]
+    texts += [installer.steps for installer in CATALOG.installers]
     texts += [
         text for entry in CATALOG.entries for tool in entry.alternatives for text in (tool.tool, tool.note)
     ]

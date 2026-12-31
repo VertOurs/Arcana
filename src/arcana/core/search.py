@@ -12,8 +12,8 @@ from collections.abc import Iterable, Sequence
 # the French for "his", and for "sound" too.
 FRENCH = """
 ai au aux avec c ca ce ces cet cette d dans de des du elle en es est et il ils j je l la le les leur leurs
-lui m ma me mes mon n ne nos notre nous on ou par pas plus pour qu que qui s sa se ses si sur t ta te tes
-toi ton tu un une vos votre vous y
+lui m ma me mes mettre mon n ne nos notre nous on ordi ordinateur ou par pas pc plus pour qu que qui s sa se
+ses si sur t ta te tes toi ton tu un une vos votre vous y
 """
 ENGLISH = """
 a an and are at by can do does don for from how i in is it its my no not of or our that the this to up we

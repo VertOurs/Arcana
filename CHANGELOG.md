@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - "Printers" outside Plasma and GNOME: "No" to the packages that system-config-printer asks for is no longer an error in red. Arcana says that it closed before the end.
 - The French messages are right for every name of a tool: "L'outil « Disques (GNOME) » n'est pas installé".
 - The search for "cups" shows "System services", where the print service is switched on, before "Printers".
+- In French, the search finds "ram", "télécharger un jeu", "flatpak" and "dnf", and shows the right tool first for "nettoyer mon ordinateur" and "mettre en veille".
 - A double-click on the package no longer asks to choose between two interfaces of dnfdragora, GTK or Qt.
 - Enter presses the buttons of a message, "Install" first of all. Only the space bar did.
 - Without a graphics driver, the lines of "Choose the tools" that are out of its list no longer hide its title and its buttons.

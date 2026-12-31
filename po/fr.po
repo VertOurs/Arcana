@@ -430,7 +430,7 @@ msgid ""
 "installation"
 msgstr ""
 "application;programme;paquet;désinstaller;rpmdrake;emporium;logiciel;appli;"
-"installation;programmes;paquets"
+"installation;programmes;paquets;télécharger;jeu;jeux;codecs;flatpak;dnf;dnfdragora"
 
 #. The name of the entry "updates"
 #: src/arcana/data/catalog.toml
@@ -811,7 +811,7 @@ msgid ""
 "device;driver;graphics card;sound card;peripheral;nvidia;harddrake;drivers;"
 "processor;memory;network card;webcam"
 msgstr ""
-"pilote;carte graphique;carte son;composant;nvidia;harddrake;pilotes;"
+"pilote;carte graphique;carte son;composant;nvidia;harddrake;pilotes;ram;"
 "processeur;mémoire;carte réseau;webcam;composants"
 
 #. The name of the entry "disks"
