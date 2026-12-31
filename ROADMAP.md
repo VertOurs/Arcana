@@ -3,7 +3,7 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-31)
 
-- Three versions wait for the merge, each one made from the branch of the one before: 0.9.0 (branch `feature/new-window`, pull request 13), 0.10.0 (branch `milestone/0.10.0-tools`, pull request 14), 0.10.1 (branch `milestone/0.10.1-acceptance`): Arcana tried from a new Mageia, the screenshots, and the documents read again. Only 0.9.0 ran on the virtual machine.
+- Three versions wait for the merge, each one made from the branch of the one before: 0.9.0 (branch `feature/new-window`, pull request 13), 0.10.0 (branch `milestone/0.10.0-tools`, pull request 14), 0.10.1 (branch `milestone/0.10.1-acceptance`, pull request 15): Arcana tried from a new Mageia, the screenshots, and the documents read again. Only 0.9.0 ran on the virtual machine.
 - Only fixes from here to 1.0.0.
 - Next action (VertOurs): play a full run of the acceptance test on the last branch (`bash scripts/acceptance/vm-acceptance.sh --branch milestone/0.10.1-acceptance`), and answer "Decisions waiting for VertOurs" (`docs/internal/STATE.md`). Then merge the three, in this order.
 - Blockers: none.

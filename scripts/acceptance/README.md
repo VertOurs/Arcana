@@ -273,6 +273,7 @@ The thirteen scenarios of Plasma were then played in one run, in the same contai
 - The firewall, in `fresh` and in `tools`: the known defect.
 - Emporium ended with a crash (-11) once in `tools` and once in `software`. It does it without Arcana too, when it is closed in its first seconds: `docs/INVENTORY.md`, "Facts to keep in mind". This KO may come in the VM.
 - `screen-reader`: Orca did not say "Search" at the second opening, on a computer that ran many other tests at that moment. Played again alone, the scenario was good.
+- On two pictures of `start-light` and `start-dark`, a line of "Choose the tools" covers the two buttons at the bottom. It is the drawing without a graphics card (`QT_QUICK_BACKEND=software`), which the container uses: opened again in the same session with OpenGL, as on a computer, the window is right.
 
 ## The scenario `other-tool`
 
