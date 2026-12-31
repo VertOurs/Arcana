@@ -536,7 +536,7 @@ id = "services"
 category = "system"
 name = "System services"
 description = "Start, stop and check the programs that run in the background."
-keywords = "daemon;systemd;server;drakxservices;servers"
+keywords = "daemon;systemd;server;drakxservices;servers;cups"
 about_change = "SystemdGenie shows every service, even those that the system needs to start. Stopping one at random can block the computer."
 change_is_risky = true
 

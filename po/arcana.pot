@@ -640,7 +640,7 @@ msgstr ""
 #. The keywords of the entry "services": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "daemon;systemd;server;drakxservices;servers"
+msgid "daemon;systemd;server;drakxservices;servers;cups"
 msgstr ""
 
 #. The about_change of the entry "services": what to know before another tool is chosen.

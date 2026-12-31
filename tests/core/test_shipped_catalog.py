@@ -507,6 +507,8 @@ def test_a_name_comes_before_a_description(
         *((language, "diskdrake", "disks") for language in ("en", "fr")),
         *((language, "drakfont", "fonts") for language in ("en", "fr")),
         *((language, "drakxservices", "services") for language in ("en", "fr")),
+        # The page of the printers says to switch this service on.
+        *((language, "cups", "services") for language in ("en", "fr")),
         # HardDrake leads to the settings of the graphics card.
         *((language, "nvidia", "hardware") for language in ("en", "fr")),
     ],
