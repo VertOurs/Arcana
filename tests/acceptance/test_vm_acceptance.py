@@ -390,6 +390,30 @@ def test_the_colours_of_the_start_cannot_come_back(played: dict[str, Future[Run]
     assert 'colour scheme after start-dark: Could not find theme "Breeze"' in run.events
 
 
+# The names of the scenarios come one after the other, as from a busy computer.
+SLOW_PRINTF = """() {
+    if [ $# -lt 10 ]; then builtin printf "$@"; return; fi
+    local text
+    for text in "${@:2}"; do builtin printf "$1" "$text"; sleep 0.05; done
+}"""
+
+
+def test_what_is_there_is_found_on_a_busy_computer(computer: Computer) -> None:
+    """In a pipe, "grep -q" ends at the line that it finds, and what still writes to it then fails."""
+    run = computer.run("fresh", **{"BASH_FUNC_printf%%": SLOW_PRINTF, "MOCK_SNAPSHOTS": "50000"})
+    assert "Unknown scenario" not in run.said
+    assert "has no snapshot" not in run.said
+    assert run.status == 0
+    assert verdict(run, "fresh") == "OK"
+
+
+def test_an_unknown_scenario_is_refused(computer: Computer) -> None:
+    run = computer.run("tool")
+    assert run.status == 2
+    assert "Unknown scenario: tool (see --list)" in run.said
+    assert run.calls == ""
+
+
 def test_a_running_vm_is_left_alone(computer: Computer) -> None:
     computer.folder.joinpath("state", "vmstate").write_text("running\n")
     run = computer.run("tools")

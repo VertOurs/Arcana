@@ -261,7 +261,7 @@ prepare_desktop() {
     [ "${free:-0}" -ge $((3 * 1024 * 1024)) ] || fail "il manque de la place pour $package : $((${free:-0} / 1024)) Mio libres, 3072 demandés"
     dnf_tools install "$package" || fail "$package n'a pas pu être installé (réseau ?) : $(tail -n 3 "$RUN/install.log" | tr '\n' ' ')"
     say "bureau installé : $(rpm -q "$package")"
-    find /usr/share/wayland-sessions /usr/share/xsessions -name "$session" 2> /dev/null | grep -q . || fail "le fichier de session $session n'existe pas"
+    [ -n "$(find /usr/share/wayland-sessions /usr/share/xsessions -name "$session" 2> /dev/null)" ] || fail "le fichier de session $session n'existe pas"
     # Not a child of this command, which belongs to the session that ends
     sudo -n systemctl reset-failed "$SESSION_UNIT.service" > /dev/null 2>&1 || true
     sudo -n systemd-run --unit="$SESSION_UNIT" --collect --quiet \
@@ -559,7 +559,8 @@ crash_list() {
     local waited entry time pid signal program
     echo "== crashes of the boot (time of the crash, systemd-coredump)"
     for waited in $(seq 0 60); do
-        systemctl list-units --no-legend --plain --state=active,activating 'systemd-coredump@*' 2> /dev/null | grep -q . || break
+        # Not in a pipe to "grep -q", which may end before systemctl: with pipefail, it is then a failure
+        [ -n "$(systemctl list-units --no-legend --plain --state=active,activating 'systemd-coredump@*' 2> /dev/null)" ] || break
         [ "$waited" -lt 60 ] || { echo "systemd-coredump still at work after 120 s"; break; }
         sleep 2
     done

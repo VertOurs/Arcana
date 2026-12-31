@@ -134,8 +134,17 @@ while [ $# -gt 0 ]; do
     esac
 done
 [ "${#WANTED[@]}" -gt 0 ] || WANTED=("${SCENARIOS[@]}")
+# No pipe into "grep -q" in this script: it stops at the first line that it finds, the command before it may
+# then end with SIGPIPE, and pipefail makes a failure of it.
+is_scenario() {
+    local known
+    for known in "${SCENARIOS[@]}"; do
+        if [ "$known" = "$1" ]; then return 0; fi
+    done
+    return 1
+}
 for name in "${WANTED[@]}"; do
-    printf '%s\n' "${SCENARIOS[@]}" | grep -q -x -F -- "$name" || { echo "Unknown scenario: $name (see --list)" >&2; exit 2; }
+    is_scenario "$name" || { echo "Unknown scenario: $name (see --list)" >&2; exit 2; }
 done
 # is_other_desktop SCENARIO: whether it ends the session of Plasma to open another one
 is_other_desktop() { [ "$1" = gnome ] || [ "$1" = xfce ]; }
@@ -1256,7 +1265,8 @@ case $state in
     *) die "the VM \"$VM\" is \"$state\", not powered off" "Close it first (in VirtualBox: power off), then run this again. This script never touches a running VM." ;;
 esac
 "$VBOXMANAGE" snapshot "$VM" list --machinereadable < /dev/null > "$TMP/snapshots" 2> /dev/null || true
-sed -n 's/^SnapshotName[-0-9]*="\(.*\)"$/\1/p' "$TMP/snapshots" | grep -q -x -F -- "$SNAPSHOT" \
+sed -n 's/^SnapshotName[-0-9]*="\(.*\)"$/\1/p' "$TMP/snapshots" > "$TMP/snapshot-names"
+grep -q -x -F -- "$SNAPSHOT" "$TMP/snapshot-names" \
     || die "the VM \"$VM\" has no snapshot named \"$SNAPSHOT\"" "VBoxManage snapshot \"$VM\" list lists them; give the name with --snapshot."
 
 # The password: given to VBoxManage as a file only, never as an argument,
