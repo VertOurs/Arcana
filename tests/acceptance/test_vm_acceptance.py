@@ -102,8 +102,10 @@ class Computer:
             **variables,
         }
         options = ["--password-file", str(self.password_file), "--out", str(self.folder / "out")]
+        # A shell that starts these tests in the background ("&") makes them ignore Ctrl-C.
+        listening = ("env", "--default-signal=INT")
         return subprocess.Popen(
-            [str(self.script), *self.reference, *options, *scenarios],
+            [*listening, str(self.script), *self.reference, *options, *scenarios],
             env=environment,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
