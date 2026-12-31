@@ -90,7 +90,7 @@ The details, tool by tool: [docs/INVENTORY.md](docs/INVENTORY.md).
 - **"System logs" shows an ordinary user the messages of their own session**, without saying so, on Plasma (KSystemLog). The messages of the system are for the members of the group `systemd-journal`.
 - **Emporium is not published yet.** Arcana works without it: "Install and remove software", "Updates" and "Software sources" then open the tools of Mageia, and the button "Install" opens dnfdragora.
 - **Mageia has two lists of software sources.** "Software sources" sets the one of rpmdrake and Mageia Update. dnfdragora, which the button "Install" opens, has its own: its menu "Repository Management" switches them on and off.
-- **Mageia Update has one answer for "no" and for a crash.** When you close it at its first question, Arcana says that it closed before the end. It says the same if it really crashed.
+- **Mageia Update and system-config-printer have one answer for "no" and for a crash.** When you say no to their first question, Arcana says that they closed before the end. It says the same if they really crashed.
 - **English and French only.** On a system installed without French, rpm leaves the French texts out.
 - **Outside Plasma**, the window follows the light or dark mode of the desktop with the package breeze-common, installed with Arcana by default. The colours chosen in the settings of KDE only count on Plasma. On LXQt the window stays light.
 

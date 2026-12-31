@@ -720,6 +720,7 @@ tool = "system-config-printer"
 command = ["system-config-printer"]
 package = "system-config-printer"
 appstream = "system-config-printer.desktop"
+cancel_status = 1
 
 [[entry.alternative]]
 tool = "Plasma System Settings"

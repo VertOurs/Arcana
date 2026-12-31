@@ -669,10 +669,11 @@ def test_which_tools_ask_for_a_password() -> None:
 
 
 def test_which_tools_end_with_an_error_when_the_user_says_no() -> None:
-    """Seen in a container with rpmdrake 6.36: "No" to the first question of Mageia Update gives 255."""
+    """Seen in containers, with rpmdrake 6.36 and system-config-printer 1.5.18."""
     tools = [tool for entry in CATALOG.entries for tool in entry.alternatives]
     assert {tool.command[0]: tool.cancel_status for tool in tools if tool.cancel_status} == {
-        "drakrpm-update": 255
+        "drakrpm-update": 255,
+        "system-config-printer": 1,
     }
 
 

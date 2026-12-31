@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - "Printers" no longer says that System Settings is not installed when only its page of the printers is missing: Arcana says that a component is missing. The same for every page of System Settings.
 - When a tool opens by itself after its installation, Arcana says that a password may be asked for.
 - "No" to the first question of Mageia Update: Arcana no longer says that it was not opened, but that it closed before the end.
+- "Printers" outside Plasma and GNOME: "No" to the packages that system-config-printer asks for is no longer an error in red. Arcana says that it closed before the end.
 - The French messages are right for every name of a tool: "L'outil « Disques (GNOME) » n'est pas installé".
 - The search for "cups" shows "System services", where the print service is switched on, before "Printers".
 - A double-click on the package no longer asks to choose between two interfaces of dnfdragora, GTK or Qt.
