@@ -241,7 +241,7 @@ Which tools ask for a password when they open: field `asks_password` of the cata
 
 ### Desktop names
 
-Values of `XDG_CURRENT_DESKTOP`, from `DesktopNames` in the session files of the packages: `KDE` (Plasma, X11 and Wayland), `GNOME`, `XFCE` (X11 and Wayland), `MATE`, `LXQt` (X11 and Wayland). Cinnamon has no `DesktopNames`: its session files (`/usr/share/cinnamon-session/sessions`) say `DesktopName=X-Cinnamon`, and cinnamon-session sets the variable itself. Real value in a Cinnamon session: to verify.
+Values of `XDG_CURRENT_DESKTOP`, from `DesktopNames` in the session files of the packages: `KDE` (Plasma, X11 and Wayland), `GNOME`, `GNOME-Classic:GNOME` (two names, session GNOME Classic, read in gnome-classic-session 49.0 on 2026-12-31), `XFCE` (X11 and Wayland), `MATE`, `LXQt` (X11 and Wayland). Cinnamon has no `DesktopNames`: its session files (`/usr/share/cinnamon-session/sessions`) say `DesktopName=X-Cinnamon`, and cinnamon-session sets the variable itself. Real value in a Cinnamon session: to verify.
 
 ### Entries added in M2
 

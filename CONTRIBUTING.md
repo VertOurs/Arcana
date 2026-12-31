@@ -51,13 +51,16 @@ The tools are listed in `src/arcana/data/catalog.toml`. The program does not cha
    - `asks_password`, when the tool asks for a password as soon as it opens: read the rules of polkit in its package (`/usr/share/polkit-1/actions`), and write what you read in `docs/INVENTORY.md`, "Passwords";
    - `note`, a few words that help to choose between two tools, only when "Tool of your desktop", "Tool of Mageia" or "Works on every desktop" says too little;
    - `about_change` on the entry, for what a user must know before another tool is chosen, with `change_is_risky` when the other tool can do harm;
-   - `cancel_status`, when the tool gives an error status to someone who only gave up.
-3. Write what each desktop opens in `tests/core/test_shipped_catalog.py`, table `OPENS`: one row for each entry, in the order of the catalog, `"*"` for the desktops that are not named, `None` for a desktop where the entry is not shown. It is a second look at the order of the tools. In the same file, only when it applies:
+   - `cancel_status`, when the tool gives an error status to someone who only gave up;
+   - `advice` and `advice_without` on the entry, when the tool needs something that Mageia leaves off: Arcana says the first one as long as the file of the second one is not there.
+3. Write what each desktop opens in `tests/core/test_shipped_catalog.py`, table `OPENS`: one row for each entry, in the order of the catalog, `"*"` for the desktops that are not named, `None` for a desktop where the entry is not shown. In the same file, only when it applies:
    - the table `CHOICES`: on a desktop, the user can choose between two tools of the entry or more;
    - the set of `test_only_these_tools_are_offered_on_every_desktop`: the tool has `elsewhere`;
    - the set of `test_only_these_tools_go_through_emporium`: the tool has `appstream`. Check first that it is not on Flathub;
    - the tests that name the tools with `root_window`, `asks_password`, `cancel_status` or `note`, and the entries with `about_change`.
-4. When it is the first tool of an entry on a desktop, and a new Mageia does not have it: add its package to the `Recommends` of `packaging/arcana.spec`, with the condition of the desktop, and to `docs/DEPENDENCIES.md`, "The tools". The first tool is the one that a new user of this desktop expects ([ADR 0012](docs/adr/0012-tools-that-come-with-arcana.md)).
+4. When it is the first tool of an entry on a desktop, look whether a new Mageia already has its package: it is in the list that `dnf install --assumeno task-<desktop>` gives in the container of step 1 (`task-lxqt`, for example).
+   - It has it: add the package to the desktop in the table `OF_THE_DESKTOP` of `tests/core/test_new_system.py`.
+   - It does not: add the package to the `Recommends` of `packaging/arcana.spec`, with the condition of the desktop, and to `docs/DEPENDENCIES.md`, "The tools". The first tool is the one that a new user of this desktop expects ([ADR 0012](docs/adr/0012-tools-that-come-with-arcana.md)).
 5. For a page of System Settings: add the package of its module to `packaging/ci/mageia-packages.txt`, and the title of the page to `PAGES` in `tests/ui/test_real_tools.py`. That test opens the real page.
 6. Write the check of step 1, with its date, in `docs/INVENTORY.md`.
 7. For a new entry, draw it: `src/arcana/ui/images/entries/<id of the entry>.svg`, 64 x 64, with the SPDX header of the other drawings, readable at 24 pixels, on a dark disc. Your own drawing, never one from another project ([ADR 0011](docs/adr/0011-two-views-and-own-drawings.md)). Meanwhile, a copy of `src/arcana/ui/images/entry.svg` with the name of the entry.
@@ -74,7 +77,7 @@ The tests of the catalog never start a real tool: they use fake commands in a te
 
 Arcana knows a desktop by the value of `XDG_CURRENT_DESKTOP` in its session: no code names it, except Plasma for its colours (`src/arcana/ui/colors.py`).
 
-1. Read this value on the real desktop, and write it with its date in `docs/INVENTORY.md`, "Desktop names".
+1. Read this value on the real desktop, and write it with its date in `docs/INVENTORY.md`, "Desktop names". It can be a list, `GNOME-Classic:GNOME` for GNOME Classic: one name that Arcana knows is enough, and there is nothing to add.
 2. Add it to `DESKTOPS` in `tests/core/test_shipped_catalog.py`. The tests then name each entry without a tool for this desktop.
 3. In the catalog, add the tools of the desktop with `desktops = ["<value>"]`, as in the section above. An entry that it has no tool for is not shown there.
 4. In the same test file, add the desktop to the rows of `OPENS` and `CHOICES` where it differs from `"*"`.
@@ -114,7 +117,7 @@ A word that the search does not find is the easiest one: add it to the `keywords
    python3 scripts/translations.py update
    ```
 
-3. Translate it in `po/fr.po`, which must stay complete.
+3. Translate it in `po/fr.po`, which must stay complete. Above a text that looks like an old one, the script writes `#, fuzzy` and proposes the old translation: correct it, then remove `#, fuzzy`.
 4. Run `bash scripts/dev-setup.sh` to see the result in the window.
 
 To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` in its header, and add the code to `po/LINGUAS`. A partial translation is welcome. Please no machine translation.
@@ -141,6 +144,7 @@ Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/chec
 ## Rules
 
 - A new behaviour or a fixed bug comes with a test.
+- What a user can see comes with a line in `CHANGELOG.md`, section "Unreleased": a tool, an icon or a text, not only a defect.
 - `src/arcana/core/` never imports Qt.
 - Tool settings stay in their own files, not in `pyproject.toml`, and the checks are never weakened.
 - No code copied from another project, unless its licence is compatible with GPL-2.0-or-later (GPL-2.0-or-later, LGPL-2.1-or-later, MIT, BSD, CC0) and the pull request says where it comes from.
