@@ -34,7 +34,7 @@ else:
     from scenarios import Opened, Probe, Window, output, say, wait_until
 
 # What is still missing on a new Mageia with Plasma, once dnf has installed Arcana: its RPM recommends no
-# tool for a scanner (docs/adr/0012-one-tool-per-task.md).
+# tool for a scanner (docs/adr/0012-tools-that-come-with-arcana.md).
 MISSING = ["scanner"]
 # A package that is there, for the search of rpmdrake: letters only, the host types them.
 KNOWN_PACKAGE = "filelight"
