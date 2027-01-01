@@ -3,19 +3,24 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import asdict
 
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
+from arcana import __version__
 from arcana.core.control_center import Answer, ControlCenter, Item
+from arcana.ui.images import entry_image
+from arcana.ui.motion import allows_animations
 
 # Time between two looks at the open tools, in milliseconds (ADR 0009).
 INTERVAL = 1000
 
 
 def _plain(item: Item) -> dict[str, object]:
-    """An entry as QML reads it: a JavaScript object, with an array for its tools."""
-    return asdict(item) | {"choices": [asdict(choice) for choice in item.choices]}
+    """An entry as QML reads it: a JavaScript object, with an array for its tools, and its drawing."""
+    choices = [asdict(choice) for choice in item.choices]
+    return asdict(item) | {"choices": choices, "image": entry_image(item.id)}
 
 
 class Backend(QObject):
@@ -54,6 +59,25 @@ class Backend(QObject):
         The answer is the text to display when the choice could not be kept.
         """
         return self._control_center.prefer(entry_id, command)
+
+    @Slot(result=str)
+    def view(self) -> str:
+        """How the window shows the entries: "icons" or "list"."""
+        return self._control_center.view()
+
+    @Slot(str, result=str)
+    def choose_view(self, view: str) -> str:
+        """Keep the view that the user chose. The answer is the same as the one of prefer()."""
+        return self._control_center.choose_view(view)
+
+    @Slot(result=str)
+    def version(self) -> str:
+        return __version__
+
+    @Slot(result=bool)
+    def animated(self) -> bool:
+        """Whether something may move in the window."""
+        return allows_animations(os.environ)
 
     @Slot(str, result=dict)
     def open(self, entry_id: str) -> dict[str, object]:

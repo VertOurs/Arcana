@@ -8,16 +8,18 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from PySide6.QtCore import QLibraryInfo
 
+from arcana import __version__
 from arcana.core import selection
 from arcana.core.catalog import load_catalog
 from arcana.core.i18n import load_translations
@@ -25,10 +27,13 @@ from arcana.core.selection import is_shown, offered
 from arcana.ui.application import MAIN_QML
 
 if TYPE_CHECKING:
+    from scripts.acceptance.measure import texts_drawn
     from tests.ui.conftest import Desktop
+else:
+    # pytest.ini has the folder "scripts" in its path.
+    from acceptance.measure import texts_drawn
 
 CATALOG = load_catalog()
-# The entries of two categories, on Plasma
 # The entries of a category on Plasma, in the order of the catalog.
 NETWORK, SYSTEM = (
     [entry.id for entry in CATALOG.entries if entry.category == category and is_shown(entry, ["KDE"])]
@@ -42,8 +47,21 @@ HARMLESS = {
     # KColorScheme of KDE: a new account has chosen no colours yet.
     'Could not find color scheme "Breeze" falling back to BreezeLight',
 }
-# The least contrast of a small text with what is behind it (WCAG 2.2, 1.4.3).
-READABLE = 4.5
+# The least contrast of a small text with what is behind it, and of an icon (WCAG 2.2, 1.4.3 and 1.4.11).
+READABLE, VISIBLE = 4.5, 3
+# The key that goes from the first entry to the second one, in each view.
+NEXT = {"icons": "Right", "list": "Down"}
+# From any entry to the list of the categories, in both views.
+TO_CATEGORIES = ("Home", "Left")
+BUTTONS = ["View as icons", "View as a list", "General menu"]
+
+
+@pytest.fixture(params=["icons", "list"])
+def view(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> str:
+    """The view of the entries: the test is played in both."""
+    name = str(request.param)
+    monkeypatch.setenv("ARCANA_TEST_VIEW", name)
+    return name
 
 
 @pytest.fixture
@@ -65,7 +83,7 @@ def with_theme(plasma: dict[str, str], home: Path, theme: str, icons: str = "bre
         icons = "breeze-dark"
     chosen = f"[General]\nColorScheme=Breeze{theme}\n[Icons]\nTheme={icons}\n"
     settings = home / ".config"
-    settings.mkdir(parents=True)
+    settings.mkdir(parents=True, exist_ok=True)
     settings.joinpath("kdeglobals").write_text(chosen + colors, encoding="utf-8")
     return plasma | {"HOME": str(home), "XDG_CONFIG_HOME": str(settings), "QT_QUICK_BACKEND": "software"}
 
@@ -134,6 +152,23 @@ def with_border(state: dict[str, object]) -> list[tuple[str, int]]:
     ]
 
 
+def zone(state: dict[str, object], name: str) -> dict[str, Any]:
+    """A part of the window that is not a list: "band", "brand", "message_zone", "dialog"..."""
+    return cast(dict[str, Any], state[name])
+
+
+def cut_texts(found: Iterable[dict[str, object]]) -> list[str]:
+    """Every text that is cut in these states, wherever it is."""
+    names = ("band", "brand", "message_zone", "dialog")
+    return [
+        text
+        for state in found
+        for part in lines(state, "categories") + lines(state, "tools") + [zone(state, name) for name in names]
+        if part
+        for text in cast(list[str], part["cut"])
+    ] + [text for state in found for text in cast(list[str], state["menu_cut"])]
+
+
 def probe(
     locale_dir: Path,
     tools: Path,
@@ -177,6 +212,7 @@ def test_opens_with_the_cursor_in_the_search_field(locale_dir: Path, tools: Path
         # The window manager shows the title: the window itself does not repeat it.
         "title_shown_again": False,
         "style": "org.kde.desktop",
+        "view": "icons",
         "focus": "searchField",
         "search": "",
         "entries": ["install-software", "software-sources"],
@@ -197,18 +233,78 @@ def test_opens_with_the_style_of_arcana_on_plasma(
     assert found[-1]["entries"] == ["disks"]
 
 
+def places(found: list[dict[str, object]]) -> list[tuple[object, object]]:
+    return [(state["focus"], state["current"]) for state in found]
+
+
 @pytest.mark.usefixtures("kirigami")
-def test_moves_with_the_arrows(locale_dir: Path, tools: Path) -> None:
-    steps = ("Down", "Down", "Left", "Down", "Right", "Up")
+def test_moves_with_the_arrows_in_the_list(
+    locale_dir: Path, tools: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ARCANA_TEST_VIEW", "list")
+    steps = ("Down", "Down", "Right", "Left", "Down", "Right", "End", "Down", "Home", "Up")
     found = states(locale_dir, tools, "en", *steps)
-    assert [(state["focus"], state["entries"], state["current"]) for state in found[1:]] == [
-        ("entryList", ["install-software", "software-sources"], 0),
-        ("entryList", ["install-software", "software-sources"], 1),
-        ("categoryList", ["install-software", "software-sources"], 1),
-        ("categoryList", NETWORK, 0),
-        ("entryList", NETWORK, 0),
-        ("searchField", NETWORK, 0),
+    last = len(NETWORK) - 1
+    assert places(found[1:]) == [
+        *(("entryList", 0), ("entryList", 1)),
+        # Nothing is at the right of a row.
+        ("entryList", 1),
+        # At the left of any row, the categories. The next one is chosen.
+        *(("categoryList", 1), ("categoryList", 0), ("entryList", 0)),
+        *(("entryList", last), ("entryList", last), ("entryList", 0), ("searchField", 0)),
     ]
+    assert [state["entries"] for state in found] == [["install-software", "software-sources"]] * 5 + [
+        NETWORK
+    ] * 6
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_moves_with_the_arrows_between_the_cards(locale_dir: Path, tools: Path) -> None:
+    # Seven cards: a row of four, and a row of three.
+    assert len(SYSTEM) == 7
+    moves = [
+        *(("Right", 0), ("Right", 1), ("Down", 5), ("Left", 4), ("Up", 0)),
+        *(("End", 6), ("Down", 6), ("Right", 6), ("Up", 2)),
+        # Nothing right under the last card of the first row: the last card.
+        *(("Right", 3), ("Down", 6), ("Home", 0)),
+    ]
+    steps = ("click:System", "Right", *(key for key, _ in moves[1:]), "Left", "Right", "Up")
+    found = states(locale_dir, tools, "en", *steps)[2:]
+    assert places(found) == [
+        *(("entryList", number) for _, number in moves),
+        *(("categoryList", 0), ("entryList", 0), ("searchField", 0)),
+    ]
+    rows = [cast(list[float], line["place"])[1] for line in lines(found[0], "tools")]
+    assert [rows.count(top) for top in sorted(set(rows))] == [4, 3]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_arrows_go_from_row_to_row_in_a_category_of_several(locale_dir: Path, tools: Path) -> None:
+    """From the second row, Left goes to the categories too."""
+    found = states(locale_dir, tools, "en", "click:System", "Right", "Down", "Left", "Right", "Right")
+    assert places(found[2:]) == [
+        *(("entryList", 0), ("entryList", 4), ("categoryList", 4)),
+        *(("entryList", 4), ("entryList", 5)),
+    ]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_cards_fit_their_texts_after_a_change_of_size(locale_dir: Path, tools: Path) -> None:
+    steps = ("click:System", "smallest", "look", "size:1044x648", "look")
+    _, first, _, small, _, last = states(locale_dir, tools, "en", *steps)
+
+    def heights(state: dict[str, object]) -> set[float]:
+        return {cast(list[float], line["place"])[3] for line in lines(state, "tools")}
+
+    # One height for all the cards. It comes back with the size of the window.
+    assert len(heights(first)) == len(heights(small)) == 1
+    assert heights(last) == heights(first)
+    # One card in a row in the smallest window, four in the first one.
+    columns = [
+        len({cast(list[float], line["place"])[0] for line in lines(state, "tools")})
+        for state in (first, small, last)
+    ]
+    assert columns == [4, 1, 4]
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -237,10 +333,12 @@ def test_enter_does_nothing_in_an_empty_list(locale_dir: Path, tools: Path) -> N
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Path) -> None:
+def test_a_click_on_a_missing_tool_names_its_package(locale_dir: Path, tools: Path, view: str) -> None:
     _, state = states(locale_dir, tools, "fr", "click:Installer et supprimer des logiciels")
     message = "rpmdrake n’est pas installé. Le paquet Mageia à installer est\u00a0: rpmdrake"
     assert state["message"] == message
+    # An information, and not an error.
+    assert state["error"] is False
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -251,6 +349,7 @@ def test_shows_the_error_of_a_tool(locale_dir: Path, tools: Path) -> None:
     expected = "Plasma System Settings stopped with an error (status 3). "
     expected += "To see the details, run this command in a terminal: systemsettings kcm_clock"
     assert [state["message"] for state in found] == ["", "", expected, expected, ""]
+    assert found[-2]["error"] is True
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -268,10 +367,23 @@ def test_shows_every_category(locale_dir: Path, tools: Path) -> None:
     (state,) = states(locale_dir, tools, "en")
     found = lines(state, "categories")
     assert [line["texts"] for line in found] == [[category.name] for category in CATALOG.categories]
-    icons = [cast(list[list[str]], line["icons"]) for line in found]
-    assert [[name for name, _ in line] for line in icons] == [
-        [category.icon] for category in CATALOG.categories
+    icons = [[names[0] for names in cast(list[list[str]], line["icons"])] for line in found]
+    star = icons[0].pop()
+    assert "/images/star.svg" in star
+    assert icons == [[category.icon] for category in CATALOG.categories]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_star_is_on_the_category_that_the_window_shows(locale_dir: Path, tools: Path) -> None:
+    found = states(locale_dir, tools, "en", "type:disk", "Escape", "click:System")
+    stars = [
+        [number for number, line in enumerate(lines(state, "categories")) if "star.svg" in str(line["icons"])]
+        for state in found
     ]
+    # A search looks in all of them.
+    assert stars == [[0], [], [0], [3]]
+    headings = [cast(list[str], zone(state, "band")["texts"])[-1] for state in found]
+    assert headings == ["Software", "Search results", "Software", "System"]
 
 
 @pytest.mark.parametrize("theme", ["breeze", "breeze-dark"])
@@ -280,39 +392,70 @@ def test_every_icon_is_in_breeze(require: Callable[[bool, str], None], theme: st
     require(folder.is_dir(), "test of the icons: breeze-icons is not installed")
     files = {file.stem: file.resolve() for file in sorted(folder.glob("*/*/*.svg"))}
     # The exact names: Breeze replaces a missing "-symbolic" by the icon in colour.
-    assert {item.icon for item in CATALOG.categories} | {item.icon for item in CATALOG.entries} <= set(files)
-    # Two names can be the same picture: no line may look like another one of its list.
-    files |= {file.stem: file.resolve() for file in folder.glob("*/32/*.svg")}
-    lists = [[item.icon for item in CATALOG.categories]]
-    lists += [
-        [item.icon for item in CATALOG.entries if item.category == name.id] for name in CATALOG.categories
-    ]
-    assert [icons for icons in lists if len({files[icon] for icon in icons}) < len(icons)] == []
+    qml = "".join(file.read_text(encoding="utf-8") for file in sorted(MAIN_QML.parent.glob("*.qml")))
+    buttons = set(re.findall(r'(?:symbol|icon\.name): (?:[^"\n]+ \? )?"([^"]+)"', qml))
+    assert {"edit-clear-symbolic", "system-software-install", "system-search-symbolic"} <= buttons
+    icons = [category.icon for category in CATALOG.categories]
+    assert buttons | set(icons) <= set(files)
+    # Two names can be the same picture: no category may look like another one.
+    assert len({files[icon] for icon in icons}) == len(icons)
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_shows_what_an_entry_is(locale_dir: Path, tools: Path) -> None:
+def test_shows_what_an_entry_is(locale_dir: Path, tools: Path, view: str) -> None:
     add_tool(tools, "drakrpm-editmedia", "exit 0")
     (state,) = states(locale_dir, tools, "en")
     missing, installed = lines(state, "tools")
     first, second = CATALOG.entries[:2]
-    notice = "Not installed (Mageia package: rpmdrake)"
+    # A card is narrow: the message names the package.
+    notice = "Not installed" if view == "icons" else "Not installed (Mageia package: rpmdrake)"
     assert missing["texts"] == [first.name, first.description, notice]
     assert installed["texts"] == [second.name, second.description]
-    # Each icon has a spare one, for the themes that miss it.
-    assert missing["icons"] == [[first.icon, "preferences-system"]]
-    assert installed["icons"] == [[second.icon, "preferences-system"]]
+    ring = [["orbit-light.svg"]] if view == "icons" else []
+    assert missing["icons"] == [*ring, ["medallion.svg"], [f"{first.id}.svg"]]
+    assert installed["icons"] == [*ring, ["medallion.svg"], [f"{second.id}.svg"]]
+
+
+def turns(state: dict[str, object]) -> list[float]:
+    """How far the ring of each card has turned."""
+    return [turn for line in lines(state, "tools") for turn in cast(list[float], line["turn"])]
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_selected_lines_can_be_seen(locale_dir: Path, tools: Path) -> None:
-    steps = ("Down", "Down", "Left", "Down", "Right", "Up", "type:s")
+def test_a_ring_turns_once_when_its_card_is_chosen(locale_dir: Path, tools: Path) -> None:
+    waits = ["look"] * 25
+    found = states(locale_dir, tools, "en", "look", "Down", "hover:Software sources", *waits)
+    # Nothing moves by itself.
+    assert [turns(state) for state in found[:2]] == [[0, 0]] * 2
+    keyboard, _ = turns(found[2])
+    _, mouse = turns(found[3])
+    assert 0 < keyboard < 360
+    assert 0 < mouse < 360
+    # A whole turn, then the end.
+    assert turns(found[-1]) == [360, 360]
+
+
+def test_no_ring_turns_when_the_desktop_has_no_animations(
+    locale_dir: Path, tools: Path, tmp_path: Path, plasma: dict[str, str]
+) -> None:
+    variables = with_theme(plasma, tmp_path / "home", "Light")
+    with (tmp_path / "home" / ".config" / "kdeglobals").open("a", encoding="utf-8") as file:
+        file.write("\n[KDE]\nAnimationDurationFactor=0\n")
+    found = states(locale_dir, tools, "en", "Down", "hover:Software sources", variables=variables)
+    # Where they were, or after a whole turn: the same picture.
+    assert {turn for state in found for turn in turns(state)} <= {0, 360}
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_selected_lines_can_be_seen(locale_dir: Path, tools: Path, view: str) -> None:
+    steps = ("Down", NEXT[view], *TO_CATEGORIES, "Down", "Right", "Up", "type:s")
     found = states(locale_dir, tools, "en", *steps)
     # The current entry shows only in the list that has the keyboard, or during a search.
     expected: list[tuple[list[int], list[int]]] = [
         ([0], []),
         ([0], [0]),
         ([0], [1]),
+        ([0], [0]),
         ([0], []),
         ([1], []),
         ([1], [0]),
@@ -325,9 +468,9 @@ def test_the_selected_lines_can_be_seen(locale_dir: Path, tools: Path) -> None:
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_border_shows_what_enter_opens(locale_dir: Path, tools: Path) -> None:
+def test_the_border_shows_what_enter_opens(locale_dir: Path, tools: Path, view: str) -> None:
     add_disk_tools(tools)
-    steps = ("Down", "Left", "Down", "Right", "Down", "Tab", "type:partition", "Down", "Menu", "Escape")
+    steps = ("Down", "Left", "Down", "Right", NEXT[view], "Tab", "type:partition", "Down", "Menu", "Escape")
     found = states(locale_dir, tools, "en", *steps)
     assert [with_border(state) for state in found] == [
         # In the search field, without any text, Enter opens nothing.
@@ -356,6 +499,7 @@ def test_every_text_can_be_read(
     plasma: dict[str, str],
     contrast: Callable[[str, str], float],
     luminance: Callable[[str], float],
+    view: str,
     theme: str,
 ) -> None:
     # One tool is installed. "Not installed" shows in all the other entries.
@@ -379,6 +523,11 @@ def test_every_text_can_be_read(
                     assert (luminance(behind) < 0.2) is (theme == "Dark"), f"{text}: {behind}"
                 if contrast(color, behind) < READABLE:
                     unreadable.append((text, color, behind, round(contrast(color, behind), 2)))
+        unreadable += [
+            (text, *drawn, round(contrast(*drawn), 2))
+            for text, drawn in texts_drawn(state)
+            if contrast(*drawn) < READABLE
+        ]
     assert not unreadable
     # All of them were looked at, and each one of the first lines was selected too.
     assert entries >= {entry.name for entry in CATALOG.entries}
@@ -386,20 +535,87 @@ def test_every_text_can_be_read(
     assert len(selected) == 2 * len(CATALOG.categories)
 
 
-@pytest.mark.parametrize("scale", ["1", "2"])
+@pytest.mark.parametrize("theme", ["Light", "Dark"])
+def test_every_text_outside_the_lists_can_be_read(
+    locale_dir: Path,
+    tools: Path,
+    tmp_path: Path,
+    plasma: dict[str, str],
+    contrast: Callable[[str, str], float],
+    theme: str,
+) -> None:
+    add_tool(tools, "dnfdragora", "exit 0")
+    add_tool(tools, "drakhardware", "exit 3")
+    steps = [
+        *("measure", "Down", "Return", "measure", "Escape"),
+        *("Escape", "type:hardware", "Return", "wait:stopped", "measure"),
+        *("type:xyz", "measure", "Escape"),
+        *("F10", "measure", "Return", "measure", "Escape", "F10", "Up", "Return", "measure"),
+    ]
+    variables = with_theme(plasma, tmp_path / "home", theme)
+    found = states(locale_dir, tools, "en", *steps, variables=variables)
+    band, missing, error, nothing, menu, keys, about = (
+        dict(texts_drawn(state)) for step, state in zip(steps, found[1:], strict=True) if step == "measure"
+    )
+    seen = band | missing | error | nothing | menu | keys | about
+    assert [(text, *drawn) for text, drawn in seen.items() if contrast(*drawn) < READABLE] == []
+    # Each part was there.
+    assert {"Search", "Software", "Arcana", "Alternative control center for Mageia"} <= set(band)
+    assert {"rpmdrake is not installed. The Mageia package to install is: rpmdrake", "Install"} <= set(
+        missing
+    )
+    assert any("stopped with an error" in text for text in error)
+    assert "Nothing found" in nothing
+    assert {"Keyboard shortcuts", "Report a problem...", "About Arcana"} <= set(menu)
+    assert {"Ctrl+F", "Open the general menu", "Close"} <= set(keys)
+    assert {"License: GPL-2.0-or-later", "https://github.com/VertOurs/Arcana", "Close"} <= set(about)
+
+
+@pytest.mark.parametrize(("scale", "size"), [("1", 10), ("2", 10), ("1", 18), ("2", 18)])
 @pytest.mark.parametrize("language", ["en", "fr"])
 def test_no_text_is_cut_in_the_smallest_window(
-    locale_dir: Path, tools: Path, plasma: dict[str, str], language: str, scale: str
+    locale_dir: Path,
+    tools: Path,
+    tmp_path: Path,
+    plasma: dict[str, str],
+    view: str,
+    language: str,
+    scale: str,
+    size: int,
 ) -> None:
-    names = [load_translations(locale_dir, [language]).gettext(item.name) for item in CATALOG.categories]
-    steps = ["smallest", *(f"click:{name}" for name in names)]
-    # No tool is installed: every line has its longest form.
-    found = states(locale_dir, tools, language, *steps, variables=plasma | {"QT_SCALE_FACTOR": scale})[2:]
-    assert [state["size"] for state in found] == [[540, 360]] * len(names)
-    every_line = [line for state in found for line in lines(state, "categories") + lines(state, "tools")]
-    assert [text for line in every_line for text in cast(list[str], line["cut"])] == []
+    add_tool(tools, "dnfdragora", "exit 0")
+    categories = len(CATALOG.categories)
+    # The categories, with the keyboard: with big letters, the last ones are out of sight at first. Then a
+    # message with its button, the menu and its two small windows.
+    steps = [
+        *("smallest", "Down", "Left", *["Down"] * (categories - 1)),
+        *("Right", "Return", "Escape", "Up", "type:xyz", "Escape"),
+        *("F10", "Return", "End", "Escape", "F10", "Up", "Return", "End"),
+    ]
+    variables = with_theme(plasma, tmp_path / "home", "Light") | {"QT_SCALE_FACTOR": scale}
+    fonts = f"font=Noto Sans,{size}\nsmallestReadableFont=Noto Sans,{size - 2}\n"
+    file = tmp_path / "home" / ".config" / "kdeglobals"
+    file.write_text(file.read_text(encoding="utf-8").replace("[General]\n", f"[General]\n{fonts}", 1))
+    # No tool of the catalog is installed: every line has its longest form.
+    found = states(locale_dir, tools, language, *steps, variables=variables)[3:]
+    assert [state["size"] for state in found] == [[540, 360]] * len(found)
+    assert cut_texts(found) == []
+    assert [state["placeholder_cut"] for state in found if state["placeholder_cut"]] == []
+    # Nothing is over something else either.
+    assert [state["overlaps"] for state in found if state["overlaps"]] == []
     # All of them were looked at: each category once per state, and each entry once.
-    assert len(every_line) == len(names) ** 2 + len(CATALOG.entries)
+    by_category = found[:categories]
+    assert [len(lines(state, "categories")) for state in by_category] == [categories] * categories
+    assert sum(len(lines(state, "tools")) for state in by_category) == len(CATALOG.entries)
+    assert sum(bool(state["message"]) for state in found) == 1
+    # The small windows can be read to the end with the keyboard.
+    dialogs = [zone(state, "dialog") for state in found if state["dialog"]]
+    assert [dialog["name"] for dialog in dialogs] == ["shortcutsDialog"] * 2 + ["aboutDialog"] * 2
+    for opened, end in (dialogs[:2], dialogs[2:]):
+        assert opened["in_sight"][:2] == opened["texts"][:2]
+        assert end["in_sight"][-1] == end["texts"][-1]
+    # The name of Arcana leaves the place to the categories.
+    assert [zone(state, "brand")["texts"] for state in found] == [[]] * len(found)
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -411,10 +627,10 @@ def test_a_click_opens_a_category(locale_dir: Path, tools: Path) -> None:
 
 @pytest.mark.usefixtures("kirigami")
 @pytest.mark.parametrize("key", ["Return", "Enter"])
-def test_both_enter_keys_open_a_tool(locale_dir: Path, tools: Path, key: str) -> None:
+def test_both_enter_keys_open_a_tool(locale_dir: Path, tools: Path, view: str, key: str) -> None:
     from_list = add_tool(tools, "drakrpm-editmedia", "exit 0")
     from_search = add_tool(tools, "drakboot", "exit 0")
-    found = states(locale_dir, tools, "en", "Down", "Down", key, "Escape", "type:startup", key)
+    found = states(locale_dir, tools, "en", "Down", NEXT[view], key, "Escape", "type:startup", key)
     assert starts(from_list) == starts(from_search) == 1
     assert found[3]["notifications"] == ["Opening drakrpm-editmedia..."]
     assert found[-1]["notifications"] == ["Opening drakrpm-editmedia...", "Opening drakboot..."]
@@ -423,15 +639,29 @@ def test_both_enter_keys_open_a_tool(locale_dir: Path, tools: Path, key: str) ->
 @pytest.mark.usefixtures("kirigami")
 @pytest.mark.parametrize("key", ["Return", "Enter"])
 def test_both_enter_keys_go_from_a_category_to_its_tools(locale_dir: Path, tools: Path, key: str) -> None:
-    state = states(locale_dir, tools, "en", "Tab", "Down", key)[-1]
+    state = states(locale_dir, tools, "en", "Down", "Left", "Down", key)[-1]
     assert (state["focus"], state["entries"]) == ("entryList", NETWORK)
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_tab_key_goes_through_the_window(locale_dir: Path, tools: Path) -> None:
-    found = states(locale_dir, tools, "en", "Tab", "Tab", "Tab")
-    zones = ["searchField", "categoryList", "entryList", "searchField"]
-    assert [state["focus"] for state in found] == zones
+def test_the_tab_key_goes_through_the_window(locale_dir: Path, tools: Path, view: str) -> None:
+    # Every tool, except the one of the first entry: each other entry with a choice has its menu.
+    add_every_tool(tools)
+    (tools / "drakrpm").unlink()
+    (tools / "emporium").unlink()
+    add_installer(tools, "dnfdragora")
+    found = states(locale_dir, tools, "en", *["Tab"] * 6, "Down", "Return", *["Shift+Tab"] * 4, "Down")
+    first = "Install and remove software"
+    # One stop for each list, however long it is.
+    stops = ["Search", *BUTTONS, "Software", first, "Search"]
+    assert [state["keyboard"] for state in found[:7]] == stops
+    # The buttons of a message come between the band and the lists.
+    assert found[8]["message"]
+    assert [state["keyboard"] for state in found[8:]] == [
+        *("Install", *reversed(BUTTONS), "Search"),
+        # From the search, the entries: not the message.
+        first,
+    ]
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -454,7 +684,7 @@ def test_choosing_a_category_ends_the_search(
 
 @pytest.mark.usefixtures("kirigami")
 def test_a_new_list_starts_at_its_top(locale_dir: Path, tools: Path) -> None:
-    found = states(locale_dir, tools, "en", "Down", "Down", "click:System")
+    found = states(locale_dir, tools, "en", "Down", "End", "click:System")
     assert [state["current"] for state in found] == [0, 0, 1, 0]
 
 
@@ -499,7 +729,7 @@ def test_no_install_button_without_an_installer(locale_dir: Path, tools: Path) -
     ],
 )
 def test_installs_a_missing_tool_with_the_keyboard(
-    locale_dir: Path, tools: Path, installer: str, arguments: str
+    locale_dir: Path, tools: Path, view: str, installer: str, arguments: str
 ) -> None:
     said = add_installer(tools, installer, "partitionmanager")
     steps = ("type:partition", "Return", "Space", "wait-end", "Return")
@@ -508,6 +738,7 @@ def test_installs_a_missing_tool_with_the_keyboard(
     # The keyboard goes to the button.
     assert ["Installer", "Button"] in cast(list[list[str]], missing["buttons"])
     assert (missing["focus"], missing["button"], missing["keyboard"]) == ("", "Installer", "Installer")
+    assert missing["error"] is False
     # The button goes away: the keyboard is on the entry.
     assert (started["message"], started["focus"]) == ("", "entryList")
     # The entry is up to date without a new start of Arcana, and nothing is said about it.
@@ -519,7 +750,7 @@ def test_installs_a_missing_tool_with_the_keyboard(
 
 @pytest.mark.usefixtures("kirigami")
 @pytest.mark.parametrize("key", ["Return", "Enter", "Space"])
-def test_escape_leaves_the_button_of_the_message(locale_dir: Path, tools: Path, key: str) -> None:
+def test_escape_leaves_the_button_of_the_message(locale_dir: Path, tools: Path, view: str, key: str) -> None:
     add_installer(tools, "dnfdragora")
     steps = ("type:partition", "Down", key, "Escape", key, "Tab", "Escape", "Escape")
     *_, asked, left, _, close, left_again, cleared = states(locale_dir, tools, "en", *steps)
@@ -532,7 +763,7 @@ def test_escape_leaves_the_button_of_the_message(locale_dir: Path, tools: Path, 
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_keyboard_only_follows_the_keyboard(locale_dir: Path, tools: Path) -> None:
+def test_the_keyboard_only_follows_the_keyboard(locale_dir: Path, tools: Path, view: str) -> None:
     """After a click, and without a button "Install", the keyboard stays where it was."""
     steps = ("click:Maintenance", "click:Free up space")
     without = states(locale_dir, tools, "en", "type:partition", "Return")[-1]
@@ -555,12 +786,16 @@ def test_an_installation_that_is_cancelled_is_not_an_error(locale_dir: Path, too
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_list_keeps_its_place_when_a_tool_is_installed(locale_dir: Path, tools: Path) -> None:
+def test_the_list_keeps_its_place_when_a_tool_is_installed(locale_dir: Path, tools: Path, view: str) -> None:
     add_installer(tools, "dnfdragora", "drakboot")
-    steps = ("click:System", "click:Computer startup", "click:Install", "wait-end")
+    # A window where the list has more than it can show.
+    steps = ("smallest", "click:System", "Right", *["Down"] * 2, "Return", "Space", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
-    assert [state["current"] for state in found[2:]] == [2, 2, 2]
-    assert found[-1]["place"] == found[2]["place"]
+    before, asked, started, installed = found[-4:]
+    assert [state["current"] for state in (before, asked, started, installed)] == [2] * 4
+    assert (before["place"], asked["button"]) != (0, "")
+    assert installed["place"] == before["place"]
+    assert "Not installed" not in str(lines(installed, "tools")[2]["texts"])
 
 
 @pytest.mark.usefixtures("kirigami")
@@ -593,7 +828,7 @@ def test_says_that_nothing_was_found(
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path) -> None:
+def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path, view: str) -> None:
     add_tool(tools, "drakrpm-editmedia", "exit 0")
     (state,) = states(locale_dir, tools, "fr")
     readers = cast(dict[str, list[str]], state["readers"])
@@ -603,19 +838,23 @@ def test_a_screen_reader_can_read_the_window(locale_dir: Path, tools: Path) -> N
         "entryList": ("Outils", "List"),
     }
     assert lines(state, "categories")[1]["reader"] == ["Réseau et sécurité", ""]
+    # What the line shows.
+    notice = "Pas installé" if view == "icons" else "Pas installé (paquet Mageia\u00a0: rpmdrake)"
     assert [line["reader"] for line in lines(state, "tools")] == [
         [
             "Installer et supprimer des logiciels",
-            "Trouver, ajouter, mettre à jour et supprimer des applications. "
-            "Pas installé (paquet Mageia\u00a0: rpmdrake)",
+            f"Trouver, ajouter, mettre à jour et supprimer des applications. {notice}",
         ],
         ["Sources de logiciels", "Choisir d’où viennent les logiciels et les mises à jour."],
     ]
 
 
-BUTTON = "Choose another tool"
 DISKS = "Disks and partitions"
 BACK = "Back to the default choice"
+ABOUT = (
+    f"Arcana {__version__}. Alternative control center for Mageia. Arcana is an unofficial project, not made "
+    "by Mageia. Author: VertOurs. License: GPL-2.0-or-later"
+)
 
 
 def menu(state: dict[str, object]) -> list[str]:
@@ -636,21 +875,12 @@ def was_started(started: Path) -> bool:
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_a_line_has_a_button_when_two_tools_can_open_it(locale_dir: Path, tools: Path) -> None:
+def test_only_a_screen_reader_hears_of_the_menu_key(locale_dir: Path, tools: Path, view: str) -> None:
     add_disk_tools(tools)
     add_tool(tools, "drakhardware", "exit 0")
     _, state = states(locale_dir, tools, "fr", "click:Matériel et disques")
-    buttons = {cast(list[str], line["texts"])[0]: line["button"] for line in lines(state, "tools")}
-    # One tool, or none: nothing to choose. The button says what it does to a screen reader.
-    assert buttons == {
-        "Matériel": [],
-        "Disques et partitions": [["Choisir un autre outil", ""]],
-        "Imprimantes": [],
-        "Numériseur (scanner)": [],
-        "Énergie": [],
-    }
-    # Only a screen reader hears of the key that opens the menu, and only where there is one.
     hardware, disks, *_ = lines(state, "tools")
+    # Only where there is a choice: one tool, or none, has no menu.
     assert disks["reader"] == [
         "Disques et partitions",
         "Créer, redimensionner et supprimer des partitions. Touche Menu\u00a0: autres outils.",
@@ -663,18 +893,20 @@ def test_a_line_has_a_button_when_two_tools_can_open_it(locale_dir: Path, tools:
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_prefers_another_tool_with_the_mouse(locale_dir: Path, tools: Path, settings: Path) -> None:
+def test_prefers_another_tool_with_the_mouse(
+    locale_dir: Path, tools: Path, settings: Path, view: str
+) -> None:
     default, other = add_disk_tools(tools)
     steps = (
         "click:Hardware and disks",
-        f"click:{DISKS}>{BUTTON}",
+        f"right-click:{DISKS}",
         "click:GParted",
         f"click:{DISKS}",
         "wait-end",
-        f"click:{DISKS}>{BUTTON}",
+        f"right-click:{DISKS}",
     )
     _, _, opened, chosen, started, _, again = states(locale_dir, tools, "en", *steps)
-    # The button opens the menu and not the tool. The line of the menu stays in colour.
+    # The right button opens the menu and not the tool. The line of the menu stays in colour.
     assert menu(opened) == ["(x) KDE Partition Manager", "GParted"]
     assert_selected(opened, "tools", 1)
     assert opened["notifications"] == []
@@ -692,7 +924,7 @@ def test_prefers_another_tool_with_the_mouse(locale_dir: Path, tools: Path, sett
 @pytest.mark.usefixtures("kirigami")
 @pytest.mark.parametrize("key", ["Menu", "Shift+F10"])
 def test_prefers_another_tool_with_the_keyboard_during_a_search(
-    locale_dir: Path, tools: Path, settings: Path, key: str
+    locale_dir: Path, tools: Path, settings: Path, view: str, key: str
 ) -> None:
     default, other = add_disk_tools(tools)
     steps = (
@@ -750,19 +982,30 @@ def test_every_stop_of_the_arrows_in_the_menu_does_something(
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools: Path) -> None:
+def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools: Path, view: str) -> None:
     """A whole visit without a mouse. After each action, the keyboard is where the user expects it."""
     add_disk_tools(tools)
     add_tool(tools, "drakrpm-editmedia", "exit 3")
     add_installer(tools, "dnfdragora", "drakboot")
     missing, disks, sources = "Computer startup", "Disks and partitions", "Software sources"
+    icons, as_list, general = BUTTONS
     visit = [
+        # The buttons of the band: the other view and back, the menu and one of its small windows.
+        *(("Tab", icons), ("Tab", as_list), ("Return", as_list), ("Shift+Tab", icons), ("Space", icons)),
+        *((("Tab", as_list), ("Space", as_list)) if view == "list" else (("Tab", as_list),)),
+        *(
+            ("Tab", general),
+            ("Return", "Keyboard shortcuts"),
+            ("Escape", general),
+            ("F10", "Keyboard shortcuts"),
+        ),
+        *(("Up", "About Arcana"), ("Return", ABOUT), ("Escape", general)),
         # Choose a category, open a tool, close its message.
-        *(("Tab", "Software"), ("Return", "Install and remove software"), ("Down", sources)),
+        *(("Tab", "Software"), ("Return", "Install and remove software"), (NEXT[view], sources)),
         *(("Return", sources), ("wait:stopped", sources)),
         *(("Shift+Tab", "Software"), ("Shift+Tab", "Close"), ("Space", sources)),
         # Search, go to the categories although they do not show the results, and come back.
-        *(("Up", "Install and remove software"), ("Up", "Search"), ("type:startup", "Search")),
+        *(("Home", "Install and remove software"), ("Up", "Search"), ("type:startup", "Search")),
         *(("Down", missing), ("Left", "Software"), ("Right", missing)),
         # Install a missing tool with the button of its message.
         *(("Return", "Install"), ("Tab", "Close"), ("Escape", missing), ("Return", "Install")),
@@ -780,7 +1023,143 @@ def test_the_keyboard_is_always_on_something_that_shows(locale_dir: Path, tools:
 
 
 @pytest.mark.usefixtures("kirigami")
-def test_the_right_button_of_the_mouse_opens_the_menu(locale_dir: Path, tools: Path) -> None:
+@pytest.mark.parametrize(
+    "way", [("click:View as a list",), ("Tab", "Tab", "Return"), ("Tab", "Tab", "Space")]
+)
+def test_the_view_is_kept_at_the_next_start(
+    locale_dir: Path, tools: Path, settings: Path, way: tuple[str, ...]
+) -> None:
+    def looks(state: dict[str, object]) -> tuple[object, int]:
+        """The view, and how many entries its first row has."""
+        tops = [cast(list[float], line["place"])[1] for line in lines(state, "tools")]
+        return state["view"], tops.count(min(tops))
+
+    found = states(locale_dir, tools, "en", *way)
+    assert looks(found[0]) == ("icons", 2)
+    # At once, and without going through the settings.
+    assert looks(found[-1]) == ("list", 1)
+    assert json.loads(settings.read_text(encoding="utf-8")) == {"view": "list"}
+    # Arcana was closed. The same settings, a new window, and back to the cards.
+    again = states(locale_dir, tools, "en", "click:View as icons")
+    assert [looks(state) for state in again] == [("list", 1), ("icons", 2)]
+    assert [looks(state) for state in states(locale_dir, tools, "en")] == [("icons", 2)]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_a_change_of_view_keeps_the_entry_and_the_search(locale_dir: Path, tools: Path) -> None:
+    steps = ("type:s", "Down", "End", "click:View as a list", "Down", "click:View as icons")
+    found = states(locale_dir, tools, "en", *steps)[3:]
+    assert [state["search"] for state in found] == ["s"] * 4
+    # The last result. The keyboard stays on it.
+    last = len(cast(list[str], found[0]["entries"])) - 1
+    assert last > 4
+    assert places(found) == [("entryList", last)] * 4
+    # In a small window, the entry is brought back in sight.
+    steps = ("smallest", "click:System", "Right", "End", "click:View as a list", "look")
+    state = states(locale_dir, tools, "en", *steps)[-1]
+    top, height = cast(list[float], lines(state, "tools")[-1]["place"])[1::2]
+    assert cast(float, state["place"]) <= top
+    # Whole, under the band at the top.
+    assert top + height <= cast(float, state["place"]) + 360
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_general_menu_opens_in_every_way(locale_dir: Path, tools: Path) -> None:
+    names = ["Keyboard shortcuts", "Report a problem...", "About Arcana"]
+    ways = [
+        ("F10",),
+        ("click:General menu",),
+        ("Tab", "Tab", "Tab", "Return"),
+        ("Tab", "Tab", "Tab", "Space"),
+    ]
+    for way in ways:
+        *_, opened, second, closed = states(locale_dir, tools, "en", *way, "Down", "Escape")
+        assert menu(opened) == names
+        assert (opened["keyboard"], second["keyboard"]) == tuple(names[:2])
+        assert opened["menu_cut"] == []
+        # Escape gives the keyboard to the button, and closes nothing else.
+        assert (menu(closed), closed["keyboard"]) == ([], "General menu")
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_general_menu_leaves_the_search_and_the_menu_of_the_tools(locale_dir: Path, tools: Path) -> None:
+    add_disk_tools(tools)
+    # F10 during a search, then Shift+F10 on an entry: another menu.
+    steps = ("type:partition", "F10", "Escape", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Down", "Shift+F10")
+    found = states(locale_dir, tools, "en", *steps)
+    assert menu(found[2])[0] == "Keyboard shortcuts"
+    assert {state["search"] for state in found[1:]} == {"partition"}
+    assert menu(found[-1]) == ["(x) KDE Partition Manager", "GParted"]
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_reports_a_problem_in_the_browser(locale_dir: Path, tools: Path) -> None:
+    state = states(locale_dir, tools, "en", "F10", "Down", "Return")[-1]
+    assert state["pages"] == ["https://github.com/VertOurs/Arcana/issues"]
+    assert (state["message"], state["keyboard"]) == ("", "General menu")
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_says_that_no_browser_opened(locale_dir: Path, tools: Path) -> None:
+    # Not states(): this Qt, without a desktop, also says that it opens nothing.
+    result = probe(locale_dir, tools, "en", "no-browser", "F10", "Down", "Return")
+    state = json.loads(result.stdout.splitlines()[-1])
+    address = "https://github.com/VertOurs/Arcana/issues"
+    assert (state["message"], state["error"]) == (f"No browser could open this page: {address}", True)
+
+
+@pytest.mark.usefixtures("kirigami")
+@pytest.mark.parametrize(
+    ("language", "about"),
+    [
+        (
+            "en",
+            [
+                "Alternative control center for Mageia",
+                "Arcana is an unofficial project, not made by Mageia.",
+                "Author: VertOurs",
+                "License: GPL-2.0-or-later",
+            ],
+        ),
+        (
+            "fr",
+            [
+                "Centre de contrôle alternatif pour Mageia",
+                "Arcana est un projet non officiel, qui n’est pas réalisé par Mageia.",
+                "Auteur\u00a0: VertOurs",
+                "Licence\u00a0: GPL-2.0-or-later",
+            ],
+        ),
+    ],
+)
+def test_says_what_arcana_is(locale_dir: Path, tools: Path, language: str, about: list[str]) -> None:
+    steps = ("F10", "Up", "Return", "Tab", "Return", "Tab", "Return")
+    *_, opened, address, page, close, closed = states(locale_dir, tools, language, *steps)
+    # The version that "arcana --version" gives.
+    assert zone(opened, "dialog")["texts"][1:] == [f"Arcana {__version__}", *about]
+    # What a screen reader says of it: the same, and nothing else.
+    spoken = str(opened["keyboard"])
+    assert [text for text in about if text.removesuffix(".") not in spoken] == []
+    assert address["keyboard"] == "https://github.com/VertOurs/Arcana"
+    assert page["pages"] == ["https://github.com/VertOurs/Arcana"]
+    assert close["dialog"]
+    assert (closed["dialog"], close["keyboard"] in ("Close", "Fermer")) == ({}, True)
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_name_of_arcana_is_under_the_categories_when_there_is_room(locale_dir: Path, tools: Path) -> None:
+    # Fewer and fewer rows of pixels: the name goes away before a category has to move.
+    sizes = [f"size:1044x{height}" for height in range(640, 360, -40)]
+    found = states(locale_dir, tools, "en", *sizes)
+    shown = [zone(state, "brand")["texts"] for state in found]
+    assert shown[0] == ["Arcana", "Alternative control center for Mageia"]
+    assert shown[-1] == []
+    assert [state["overlaps"] for state in found] == [[]] * len(found)
+    assert cut_texts(found) == []
+
+
+@pytest.mark.usefixtures("kirigami")
+def test_the_right_button_of_the_mouse_opens_the_menu(locale_dir: Path, tools: Path, view: str) -> None:
     default, other = add_disk_tools(tools)
     add_tool(tools, "drakhardware", "exit 0")
     steps = ("click:Hardware and disks", f"right-click:{DISKS}", "Escape", "right-click:Hardware")
@@ -798,7 +1177,7 @@ def test_the_right_button_of_the_mouse_opens_the_menu(locale_dir: Path, tools: P
 @pytest.mark.usefixtures("kirigami")
 def test_the_choice_is_still_there_at_the_next_start(locale_dir: Path, tools: Path, settings: Path) -> None:
     _, other = add_disk_tools(tools)
-    states(locale_dir, tools, "en", "click:Hardware and disks", f"click:{DISKS}>{BUTTON}", "click:GParted")
+    states(locale_dir, tools, "en", "click:Hardware and disks", f"right-click:{DISKS}", "click:GParted")
     # Arcana was closed. The same settings, a new window.
     steps = ("type:partition", "Down", "Menu", "Escape", "Return", "wait-end")
     found = states(locale_dir, tools, "en", *steps)
@@ -876,16 +1255,8 @@ def test_says_why_a_choice_was_not_saved(
     assert not settings.parent.exists()
 
 
-@pytest.mark.usefixtures("kirigami")
-def test_the_buttons_are_not_in_the_way_of_the_tab_key(locale_dir: Path, tools: Path) -> None:
-    add_every_tool(tools)
-    found = states(locale_dir, tools, "en", "Tab", "Tab", "Tab")
-    assert [state["focus"] for state in found] == ["searchField", "categoryList", "entryList", "searchField"]
-    assert all(line["button"] for line in lines(found[0], "tools"))
-
-
 @pytest.mark.parametrize("theme", ["Light", "Dark"])
-def test_the_icon_of_the_button_has_the_colour_of_the_text(
+def test_the_icons_of_the_band_have_the_colour_of_the_text(
     locale_dir: Path,
     tools: Path,
     tmp_path: Path,
@@ -893,19 +1264,16 @@ def test_the_icon_of_the_button_has_the_colour_of_the_text(
     contrast: Callable[[str, str], float],
     theme: str,
 ) -> None:
-    add_every_tool(tools)
     variables = with_theme(plasma, tmp_path / "home", theme)
-    # The first line is selected, the second one is not.
     state = states(locale_dir, tools, "en", "Down", "measure", variables=variables)[-1]
-    selected, other = lines(state, "tools")
-    assert (selected["selected"], other["selected"]) == (True, False)
-    for line in (selected, other):
-        (text, behind), *_ = cast(list[tuple[str, str]], line["drawn"])
-        ((icon, behind_icon),) = cast(list[tuple[str, str]], line["button_drawn"])
-        assert behind_icon == behind
-        # Dark on the blue of the selected line could not be read.
+    band = zone(state, "band")
+    text, _ = cast(list[tuple[str, str]], band["drawn"])[-1]
+    # After the magnifying glass: the two views, the first one is down, and the menu.
+    icons = cast(list[tuple[str, str]], band["icon_drawn"])[-3:]
+    for icon, behind in icons:
+        # Dark on the blue of the button that is down could not be read.
         assert contrast(icon, text) < 1.1, (icon, text)
-        assert contrast(icon, behind) > 2
+        assert contrast(icon, behind) > VISIBLE
 
 
 @pytest.mark.parametrize("theme", ["Light", "Dark"])
@@ -927,32 +1295,33 @@ def test_every_symbolic_icon_has_the_colour_of_the_text(
     variables = with_theme(kept, tools.parent / "colours", theme, icons)
     variables.pop("QT_QUICK_BACKEND")
     variables |= {"LIBGL_ALWAYS_SOFTWARE": "1", "PATH": str(tools)}
-    # Two tools: the first entry has the button "Choose another tool".
-    for name in ("emporium", "drakrpm"):
-        add_tool(tools, name, "exit 0")
     result = probe(locale_dir, tools, "en", "measure", variables=variables)
     assert result.returncode == 0, result.stderr
-    # The first line is selected, the others are not.
     state = json.loads(result.stdout.splitlines()[-1])
-    first, *_ = lines(state, "tools")
-    (text, _), *_ = cast(list[tuple[str, str]], first["drawn"])
-    ((button, _),) = cast(list[tuple[str, str]], first["button_drawn"])
-    assert contrast(button, text) < 1.1, (button, text)
-    for line in lines(state, "categories"):
+    # The three buttons of the band.
+    band = zone(state, "band")
+    text, _ = cast(list[tuple[str, str]], band["drawn"])[-1]
+    buttons = cast(list[tuple[str, str]], band["icon_drawn"])[-3:]
+    assert [icon for icon, _ in buttons if contrast(icon, text) >= 1.1] == []
+    # The first line is selected and has its star, the others are not.
+    for number, line in enumerate(lines(state, "categories")):
         ((text, behind),) = cast(list[tuple[str, str]], line["drawn"])
-        ((icon, behind_icon),) = cast(list[tuple[str, str]], line["icon_drawn"])
-        assert behind_icon == behind
-        assert contrast(icon, text) < 1.1, (line["texts"], icon, text)
+        icons_drawn = cast(list[tuple[str, str]], line["icon_drawn"])
+        assert len(icons_drawn) == (2 if number == 0 else 1)
+        for icon, behind_icon in icons_drawn:
+            assert behind_icon == behind
+            assert contrast(icon, text) < 1.1, (line["texts"], icon, text)
 
 
 @pytest.mark.parametrize("scale", ["1", "2"])
 @pytest.mark.parametrize("language", ["en", "fr"])
-def test_no_button_and_no_menu_is_cut_in_the_smallest_window(
+def test_no_menu_is_cut_in_the_smallest_window(
     locale_dir: Path,
     tools: Path,
     plasma: dict[str, str],
     monkeypatch: pytest.MonkeyPatch,
     settings: Path,
+    view: str,
     language: str,
     scale: str,
 ) -> None:
@@ -978,8 +1347,7 @@ def test_no_button_and_no_menu_is_cut_in_the_smallest_window(
     variables = plasma | {"QT_SCALE_FACTOR": scale}
     found = states(locale_dir, tools, language, *steps, variables=variables)[2:]
     assert {tuple(cast(list[int], state["size"])) for state in found} == {(540, 360)}
-    every_line = [line for state in found for line in lines(state, "tools")]
-    assert [text for line in every_line for text in cast(list[str], line["cut"])] == []
+    assert cut_texts(found) == []
     # Every menu was open, whole, with its last line.
     menus = [state for state in found if state["menu"]]
     assert len(menus) == len(with_choice) == 11

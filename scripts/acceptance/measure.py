@@ -2,7 +2,8 @@
 """What the window of Arcana really shows: its background and its texts, measured on its own picture.
 
 Shared by scenarios.py (Plasma) and other_desktops.py (GNOME and Xfce). It looks at the same colours as
-tests/ui/test_other_desktops.py, with the step "measure" of tests/ui/window_probe.py.
+tests/ui/test_other_desktops.py, with the step "measure" of tests/ui/window_probe.py. The tests of the
+window use the first functions of this file too.
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ from typing import Any
 
 # The least contrast of a small text with what is behind it (WCAG 2.2, 1.4.3).
 READABLE = 4.5
+# Under this contrast, no part of an icon stands out.
+HIDDEN = 2
 # A background with less light than this is dark.
 DARK = 0.2
 
@@ -41,6 +44,45 @@ def is_dark(state: dict[str, Any]) -> bool:
     return luminance(background_of(state)) < DARK
 
 
+def parts_of(state: dict[str, Any]) -> list[dict[str, Any]]:
+    """The parts of the window that the user sees, each one with its texts and their colours."""
+    if state["dialog"]:
+        # The rest of the window is behind a veil.
+        zones = [state["dialog"]]
+        parts = zones
+    else:
+        # The icon of Kirigami in a message only says its kind again. Breeze draws it in a pale blue.
+        message = state["message_zone"] | {"icon_drawn": []}
+        zones = [state["band"], state["brand"], message, state["placeholder_zone"]]
+        parts = [*state["categories"], *state["tools"], *(zone for zone in zones if zone.get("texts"))]
+    if state["menu"]:
+        parts = [*parts, {"texts": [line[0] for line in state["menu"]], "drawn": state["menu_drawn"]}]
+    buttons = [button for zone in zones for button in zone.get("buttons_drawn", []) if button]
+    return parts + [
+        {"texts": [button["name"]], "drawn": [button["text"]], "icon_drawn": [button["icon"]]}
+        for button in buttons
+    ]
+
+
+def texts_drawn(state: dict[str, Any]) -> list[tuple[str, tuple[str, str]]]:
+    """Every text of a measured window, with its colour and the one behind it."""
+    return [
+        (text, (colors[0], colors[1]))
+        for part in parts_of(state)
+        for text, colors in zip(part["texts"], part["drawn"], strict=True)
+        # Nothing for what is not whole in the window.
+        if colors
+    ]
+
+
+def hidden_icons(state: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """The icons that cannot be seen: the first text next to each one, its colour and the one behind it."""
+    icons = [
+        (part["texts"][0], *icon) for part in parts_of(state) for icon in part.get("icon_drawn", []) if icon
+    ]
+    return [(name, color, behind) for name, color, behind in icons if contrast(color, behind) < HIDDEN]
+
+
 @dataclass
 class Measure:
     """What was measured in every category of the window."""
@@ -56,7 +98,7 @@ class Measure:
     def add(self, category: str, number: int, state: dict[str, Any]) -> set[str]:
         """Note what is wrong in the state of the window, once a category is chosen.
 
-        Returns the entries whose every text was seen: the others are further down in the list.
+        Returns the entries whose every text was seen: the others are further down.
         """
         chosen = [line["selected"] for line in state["categories"]]
         if chosen != [place == number for place in range(len(chosen))]:
@@ -64,13 +106,15 @@ class Measure:
         self.background = background_of(state)
         if is_dark(state) is not self.dark:
             self.problems.append(f"{category} : le fond est {self.background}")
-        for line in state["categories"] + state["tools"]:
-            for text, colors in zip(line["texts"], line["drawn"], strict=True):
+        for part in parts_of(state):
+            for text, colors in zip(part["texts"], part["drawn"], strict=True):
                 if colors:
-                    self.texts.add((line["texts"][0], text))
+                    self.texts.add((part["texts"][0], text))
                     self.lowest = min(self.lowest, contrast(*colors))
                     if contrast(*colors) < READABLE:
                         self.problems.append(f"« {text} » : {colors[0]} sur {colors[1]}")
+        for name, color, behind in hidden_icons(state):
+            self.problems.append(f"icône de « {name} » invisible : {color} sur {behind}")
         return {line["texts"][0] for line in state["tools"] if all(line["drawn"])}
 
     def __str__(self) -> str:
@@ -78,13 +122,23 @@ class Measure:
 
 
 def measure_window(press: Callable[[str], dict[str, Any]], dark: bool) -> Measure:
-    """Go through every category with the keyboard. ``press`` plays a step of window_probe.py."""
+    """Go through every category with the keyboard. ``press`` plays a step of window_probe.py.
+
+    The keys work in both views of the entries, the cards and the list.
+    """
+
+    def go_to_categories() -> dict[str, Any]:
+        """From the search field, by the first entry."""
+        for key in ("Down", "Home"):
+            press(key)
+        return press("Left")
+
     measure = Measure(dark)
     # From the search field, emptied, to the first category: "Up" on it goes to the search field.
     press("Escape")
-    for _ in press("Tab")["categories"]:
+    for _ in go_to_categories()["categories"]:
         press("Up")
-    names = [line["texts"][0] for line in press("Tab")["categories"]]
+    names = [line["texts"][0] for line in go_to_categories()["categories"]]
     for number, name in enumerate(names):
         if number:
             press("Down")
@@ -92,11 +146,11 @@ def measure_window(press: Callable[[str], dict[str, Any]], dark: bool) -> Measur
         seen = measure.add(name, number, state)
         others = state["entries"][1:]
         if len(seen) <= len(others):
-            # A long list: its end, with the keyboard on its last line.
+            # Its end, with the keyboard on the last entry.
             press("Right")
-            for _ in others:
-                press("Down")
+            press("End")
             seen |= measure.add(name, number, press("measure"))
+            press("Home")
             press("Left")
         if len(seen) <= len(others):
             measure.problems.append(f"{name} : {len(seen)} entrées vues sur {len(others) + 1}")

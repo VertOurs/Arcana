@@ -19,12 +19,13 @@ from PySide6.QtWidgets import QApplication
 from arcana.core.control_center import ControlCenter
 from arcana.ui import colors
 from arcana.ui.backend import Backend
+from arcana.ui.images import PROGRAM
 from arcana.ui.translator import GettextTranslator
 
 # Name of the desktop file: it gives the window its icon and its place in the task bar on Wayland.
 APPLICATION_ID = "io.github.vertours.Arcana"
-# The icon of the desktop file.
-ICON = "preferences-system"
+# The icon of the desktop file, which the package puts in the icon theme "hicolor".
+ICON = APPLICATION_ID
 MAIN_QML = Path(__file__).parent / "qml" / "Main.qml"
 
 
@@ -49,8 +50,8 @@ def run(
     # the module that it needs (docs/DEPENDENCIES.md, "Traps").
     app = QApplication(colors.arguments(argv, os.environ))
     app.setApplicationName("arcana")
-    # For X11. Wayland reads the icon in the desktop file.
-    app.setWindowIcon(QIcon.fromTheme(ICON))
+    # For X11. Wayland reads the icon in the desktop file. The second one: Arcana is not installed.
+    app.setWindowIcon(QIcon.fromTheme(ICON, QIcon(str(PROGRAM))))
     colors.follow_dark_mode(app, os.environ)
     translator = GettextTranslator(translations, app)
     app.installTranslator(translator)

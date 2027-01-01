@@ -15,7 +15,7 @@ from arcana.core.launcher import Launcher
 from arcana.core.privileges import can_show_root_window
 from arcana.core.search import search
 from arcana.core.selection import choose, installation, is_shown, offered, suggest
-from arcana.core.settings import prefer_tool, preferred_tools
+from arcana.core.settings import choose_view, chosen_view, prefer_tool, preferred_tools
 
 # Exit statuses of pkexec, passed on by the tools that use it. Both can mean that the user closed
 # the password window: 126 by its manual page, 127 with the password window of Plasma (ADR 0009).
@@ -40,7 +40,6 @@ class Item:
     id: str
     name: str
     description: str
-    icon: str
     # Why the entry cannot be opened. Empty when its tool is installed.
     notice: str
     # The tools that the user may prefer, the default one first. Empty without a choice to make.
@@ -57,6 +56,8 @@ class Answer:
     message: str
     # Whether install() can open something for the missing tool.
     can_install: bool = False
+    # Something went wrong. A tool that is only missing is not an error.
+    error: bool = False
 
 
 @dataclass(frozen=True)
@@ -135,11 +136,26 @@ class ControlCenter:
         try:
             prefer_tool(self._settings, entry_id, command or None)
         except OSError as error:
-            message = self._translations.gettext(
-                "Your choice could not be saved. Reason given by the system: {reason}"
-            )
-            return message.format(reason=error.strerror)
+            return self._not_saved(error)
         return ""
+
+    def view(self) -> str:
+        """How the window shows the entries: a value of VIEWS (settings.py)."""
+        return chosen_view(self._settings)
+
+    def choose_view(self, view: str) -> str:
+        """Keep the view that the user chose. Returns the same as prefer()."""
+        try:
+            choose_view(self._settings, view)
+        except OSError as error:
+            return self._not_saved(error)
+        return ""
+
+    def _not_saved(self, error: OSError) -> str:
+        message = self._translations.gettext(
+            "Your choice could not be saved. Reason given by the system: {reason}"
+        )
+        return message.format(reason=error.strerror)
 
     def _entry(self, entry_id: str) -> Entry:
         return next(entry for entry in self._shown if entry.id == entry_id)
@@ -151,14 +167,14 @@ class ControlCenter:
                 "{tool} cannot open in this Wayland session. "
                 "Log out, choose an X11 session on the login screen, then try again."
             )
-            return Answer(False, message.format(tool=self._name(tool)))
+            return Answer(False, message.format(tool=self._name(tool)), error=True)
         try:
             self._launcher.start(tool)
         except OSError as error:
             message = self._translations.gettext(
                 "{tool} could not start. Reason given by the system: {reason}"
             )
-            return Answer(False, message.format(tool=self._name(tool), reason=error.strerror))
+            return Answer(False, message.format(tool=self._name(tool), reason=error.strerror), error=True)
         return Answer(True, self._translations.gettext("Opening {tool}...").format(tool=self._name(tool)))
 
     @property
@@ -187,7 +203,6 @@ class ControlCenter:
             id=entry.id,
             name=self._translations.gettext(entry.name),
             description=self._translations.gettext(entry.description),
-            icon=entry.icon,
             notice="" if tools else self._notice(entry),
             choices=tuple(choices) if len(choices) > 1 else (),
             has_choice=entry.id in preferred,

@@ -28,7 +28,7 @@ arcana = "arcana.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-arcana = ["data/*.toml", "ui/qml/*.qml"]
+arcana = ["data/*.toml", "ui/images/*.svg", "ui/images/entries/*.svg", "ui/qml/*.qml"]
 
 [tool.setuptools.dynamic]
 version = { attr = "arcana.__version__" }

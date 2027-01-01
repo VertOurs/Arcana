@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from arcana.core.settings import prefer_tool, preferred_tools, settings_file
+from arcana.core.settings import choose_view, chosen_view, prefer_tool, preferred_tools, settings_file
 
 
 def test_the_file_is_in_the_folder_of_the_settings(tmp_path: Path) -> None:
@@ -81,6 +81,34 @@ def test_a_damaged_file_means_no_choice(settings: Path, content: bytes) -> None:
     # The next choice repairs it.
     prefer_tool(settings, "disks", "gparted")
     assert preferred_tools(settings) == {"disks": "gparted"}
+
+
+def test_keeps_the_view(settings: Path) -> None:
+    assert chosen_view(settings) == "icons"
+    prefer_tool(settings, "disks", "gparted")
+    assert chosen_view(settings) == "icons"
+    choose_view(settings, "list")
+    assert chosen_view(settings) == "list"
+    # The two choices share the file, and neither forgets the other.
+    prefer_tool(settings, "logs", "ksystemlog")
+    assert json.loads(settings.read_text(encoding="utf-8")) == {
+        "tools": {"disks": "gparted", "logs": "ksystemlog"},
+        "view": "list",
+    }
+    choose_view(settings, "icons")
+    assert chosen_view(settings) == "icons"
+    assert preferred_tools(settings) == {"disks": "gparted", "logs": "ksystemlog"}
+
+
+@pytest.mark.parametrize(
+    "content", [b"", b"{", b"[]", b'{"view": "tree"}', b'{"view": ["list"]}', b'{"view": 1}']
+)
+def test_an_unknown_view_means_the_default_one(settings: Path, content: bytes) -> None:
+    settings.parent.mkdir(parents=True)
+    settings.write_bytes(content)
+    assert chosen_view(settings) == "icons"
+    choose_view(settings, "list")
+    assert chosen_view(settings) == "list"
 
 
 def test_a_file_that_cannot_be_read_means_no_choice(settings: Path) -> None:

@@ -21,7 +21,7 @@ PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 ROOT_FIELDS = ("installer", "category", "entry")
 INSTALLER_FIELDS = ("tool", "command")
 CATEGORY_FIELDS = ("id", "name", "icon")
-ENTRY_FIELDS = ("id", "category", "name", "description", "keywords", "icon", "alternative")
+ENTRY_FIELDS = ("id", "category", "name", "description", "keywords", "alternative")
 ALTERNATIVE_FIELDS = (
     "tool",
     "command",
@@ -86,7 +86,6 @@ class Entry:
     category: str
     name: str
     description: str
-    icon: str
     alternatives: tuple[Alternative, ...]
     # Other words that people type to find it, with ";" between them, as in a desktop file.
     keywords: str = ""
@@ -217,7 +216,6 @@ def _entry(table: _Table, known: Iterable[str], categories: Iterable[str]) -> En
         category=category,
         name=table.text("name"),
         description=table.text("description"),
-        icon=table.text("icon"),
         alternatives=tuple(alternatives),
         keywords=table.text("keywords") if "keywords" in table.values else "",
     )

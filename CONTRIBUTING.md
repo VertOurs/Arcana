@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest. Arcana is a release candidate: before version 1.0.0, only fixes go in. Please open an issue before a large change. What Arcana is, and its known limits: [README.md](README.md).
+Thank you for your interest. Arcana comes close to version 1.0.0: the new window (0.9.0), then a window to choose the tools (0.10.0), then only fixes. Please open an issue before a large change. What Arcana is, and its known limits: [README.md](README.md).
 
 ## Set up
 
@@ -49,10 +49,11 @@ The tools are listed in `src/arcana/data/catalog.toml`. The program does not cha
    - the set of `test_only_these_tools_go_through_emporium`: the tool has `appstream`. Check first that it is not on Flathub.
 4. For a page of System Settings: add the package of its module to `packaging/ci/mageia-packages.txt`, and the title of the page to `PAGES` in `tests/ui/test_real_tools.py`. That test opens the real page.
 5. Write the check of step 1, with its date, in `docs/INVENTORY.md`.
-6. For a new entry, change the number of entries in `README.md`.
-7. Update the translations, as below. The keywords are translated too: write the words that people type, in each language. The name of a tool is translated by the title of its own window, and keeps the name of its desktop when it has one: "Disques (GNOME)".
+6. For a new entry, draw it: `src/arcana/ui/images/entries/<id of the entry>.svg`, 64 x 64, with the SPDX header of the other drawings, readable at 24 pixels, on a dark disc. Your own drawing, never one from another project ([ADR 0011](docs/adr/0011-two-views-and-own-drawings.md)). Meanwhile, a copy of `src/arcana/ui/images/entry.svg` with the name of the entry.
+7. For a new entry, change the number of entries in `README.md`.
+8. Update the translations, as below. The keywords are translated too: write the words that people type, in each language. The name of a tool is translated by the title of its own window, and keeps the name of its desktop when it has one: "Disques (GNOME)".
 
-`scripts/check.sh` finds what is missing in steps 2, 3 and 7, and the tests on Mageia 10 what is missing in step 4. Nothing checks steps 1, 5 and 6.
+`scripts/check.sh` finds what is missing in steps 2, 3, 6 and 8 (for step 6, a missing file, not a poor drawing), and the tests on Mageia 10 what is missing in step 4. Nothing checks steps 1, 5 and 7.
 
 The class of the window of the tool on Plasma goes in `scripts/acceptance/windows.toml` later, after a run of the acceptance test: its report gives it.
 
@@ -99,7 +100,7 @@ To add a language, copy `po/arcana.pot` to `po/<code>.po`, fill in `Language:` i
 
 ## Versions
 
-Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet: 0.8.1 is the release candidate. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
+Version numbers follow [Semantic Versioning](https://semver.org/). `scripts/checks/check_versions.py` checks that every file agrees with `src/arcana/__init__.py`. Nothing is released yet: the current version is 0.9.0. A release will be a tag `vX.Y.Z` set by VertOurs on `main`, with the section of `CHANGELOG.md` that goes with it.
 
 ## Rules
 

@@ -30,12 +30,20 @@ Arcana is small on purpose. The reasons behind each choice are in `docs/adr/`.
 
 When no tool of the entry is installed, the message has a button "Install" if one of the installers of the catalog can bring it. The installer starts like any other tool. The window reads its list again when a tool ends and when it becomes active again.
 
-## From the button of a line to another tool
+## From the menu of an entry to another tool
 
 1. `core/selection.py`, `offered()`: the installed tools that the user may prefer for an entry on this desktop, the default one first. The rule is in ADR 0009, "Another tool". `core/control_center.py` gives them to the window with each entry, only when there are two or more.
-2. A line with a choice has a button (`ui/qml/EntryDelegate.qml`). The button, the right button of the mouse, the Menu key and Shift+F10 open one menu, which belongs to the window and not to the line (`ui/qml/Main.qml`): the list destroys its lines each time it is read again.
+2. On an entry with a choice, the right button of the mouse, the Menu key and Shift+F10 open one menu, which belongs to the window and not to the entry (`ui/qml/Main.qml`): the view destroys its entries each time it is read again.
 3. A line of the menu calls `prefer()` of `ui/backend.py`, then of `core/control_center.py`. `core/settings.py` writes the choice in `settings.json`, in the folder of the settings of the user (`$XDG_CONFIG_HOME/arcana`, or `~/.config/arcana`), and the window reads its list again.
-4. The file is read once for each list displayed, and once when an entry opens. Missing or damaged, it means no choice. When it cannot be written, `prefer()` gives the window a message with the reason of the system.
+4. The file is read once for each list displayed, and once when an entry opens. Missing or damaged, it means no choice. When it cannot be written, `prefer()` gives the window a message with the reason of the system. The view of the entries, cards or list, is in the same file and follows the same rules (`choose_view()`).
+
+## The two views and the drawings
+
+The reasons are in ADR 0011.
+
+1. One `GridView` (`entryList` in `ui/qml/Main.qml`) shows both views: the list is a grid with one column. `EntryDelegate.qml` is a card or a row. What an entry says and does is written once.
+2. `ui/images.py` finds the drawing of an entry by its `id` in `ui/images/entries`, and gives `entry.svg` when there is none. `Medallion.qml` puts it on its dark disc, with the ring of stars on a card.
+3. `ui/motion.py` tells whether the ring may turn: outside Plasma, Kirigami does not know the setting of the animations.
 
 ## From the search field to the list
 
@@ -43,25 +51,29 @@ The window gives the text to `core/control_center.py`, which gives `core/search.
 
 ## Rules for QML files
 
-- Colours, spacing and icons come from the theme: `Kirigami.Theme`, `Kirigami.Units`, icon names. No fixed colour, no image.
-- A category has a symbolic icon (22 pixels), an entry an icon in colour (32 pixels): the names are in the catalog. Breeze does not have a symbolic version of every icon.
+- Colours and spacing come from the theme: `Kirigami.Theme`, `Kirigami.Units`. No fixed colour, no fixed size. The fixed colours are in the drawings of Arcana (`ui/images`), and only there.
+- A category has a symbolic icon of the theme, named in the catalog. An entry has its own drawing, found by its `id`. The screen reader ignores the drawings.
+- An image has a `sourceSize` equal to the size that it is displayed at: sharp at every scale.
+- A small text takes the size of `Kirigami.Theme.smallFont`, never the font itself: after a change of mode outside Plasma, that font is "monospace" (ADR 0010).
 - Every visible text goes through `qsTr()` (ADR 0006).
 - Python objects are given to QML as `required property var`, not as context properties: qmllint can then check the files.
-- Both lists draw their lines with `LineBackground.qml`: the normal colour of the text on half of the highlight colour (contrast 4.5 at least, tested). Its border shows the line that the Enter key opens, and only that one.
-- A symbolic icon that must follow the colour of the text is a mask (`isMask`, `CategoryDelegate.qml`). Kirigami colours a mask with OpenGL: the software backend of Qt Quick shows the colour of the file.
+- The categories, the cards and the rows draw their background with `LineBackground.qml`: the normal colour of the text on half of the highlight colour (contrast 4.5 at least, tested). Its border shows what the Enter key opens, and only that.
+- A symbolic icon that must follow the colour of the text is a mask (`isMask`, `CategoryDelegate.qml`). Kirigami colours a mask with OpenGL: the software backend of Qt Quick shows the colour of the file. The icons that Kirigami makes itself (search field, "Nothing found") become masks with `maskIcons()` of `Main.qml`.
 - A small button with an icon only is a `SymbolicButton.qml`: the style leaves the icons of Adwaita dark on a dark window.
 - A screen reader says nothing by itself of what appears in the window. What appears goes through `say()` of `Main.qml`, which waits when another window is in front. It speaks through the search field: Orca drops the second of two announcements in a row that come from a list.
 - After each action, the keyboard is on something that shows (`focusEntries()` of `Main.qml`).
-- `objectName` marks the lists and fields that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each line shows, what is selected and what a screen reader gets. Its steps `smallest` and `measure` look for texts that are cut and give the colours really drawn, for the contrast. It also says what the open menu shows, and whether the menu is whole and leaves its line in sight.
+- What opens above the window (`GeneralMenu.qml`, `SmallWindow.qml`) gives the keyboard back to the button of the menu when it closes.
+- `objectName` marks the parts that the window tests look at. `tests/ui/window_probe.py` runs the window, uses it with the keyboard and the mouse, and prints what each entry shows, what is selected and what a screen reader gets, for the band, the message, the menus and the small windows too. Its steps `smallest` and `measure` look for what is cut or overlaps, and give the colours really drawn, for the contrast.
 
 ## Files
 
 | Path | Content |
 |---|---|
 | `src/arcana/data/catalog.toml` | The tools: names, commands, packages, desktops (ADR 0009) |
-| `~/.config/arcana/settings.json` | Not in the repository: the tools that the user prefers (ADR 0009, "Another tool") |
+| `src/arcana/ui/images/` | The drawings of Arcana, one for each entry (ADR 0011) |
+| `~/.config/arcana/settings.json` | Not in the repository: the tools and the view that the user prefers (ADR 0009, "Another tool") |
 | `po/` | Translations |
-| `packaging/` | RPM spec file, desktop file, AppStream file |
+| `packaging/` | RPM spec file, desktop file, AppStream file, icon of the program |
 | `packaging/ci/` | Package lists, container image and mirrors used by CI. A new page of System Settings in the catalog needs its package there |
 | `scripts/check.sh` | Every check, in one command |
 | `scripts/checks/` | Helpers of `check.sh` and scripts of the CI job `mageia` |

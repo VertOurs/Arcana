@@ -3,9 +3,10 @@
 <!-- RESUME:START -->
 **Resume** (updated 2026-12-30)
 
-- Current work: the freeze, only fixes. Branch `fix/before-version-1`, version 0.8.1: what the audit and the seventh run of the acceptance test found (dark mode outside Plasma, search, texts, commands, command line, acceptance test). Stop point.
-- Next action (VertOurs): play the acceptance test on that branch, a full run (`bash scripts/acceptance/vm-acceptance.sh --branch fix/before-version-1`), then review and merge its pull request.
-- Blockers: none. Decisions that wait: none.
+- Current work: version 0.9.0, the new window: cards, a list, drawings made for Arcana, a general menu (ADR 0011). Branch `feature/new-window`, one pull request. Stop point.
+- The freeze is open for two versions before 1.0.0 (VertOurs, 2026-12-29): this window (0.9.0), then the tools (0.10.0). After them, only fixes.
+- Next action (VertOurs): play the acceptance test on that branch, a full run (`bash scripts/acceptance/vm-acceptance.sh --branch feature/new-window`), then review and merge its pull request.
+- Blockers: none. Decision that waits: more time for the CI (`docs/internal/PROPOSALS.md`, 7).
 <!-- RESUME:END -->
 
 Each milestone: one branch, one pull request, merged by VertOurs.
@@ -80,10 +81,13 @@ In this order. Each step belongs to VertOurs, except the fixes.
 1. Done on 2026-12-29: the acceptance test in the virtual machine, one full run on the branch of M4 (`scripts/acceptance/README.md`, "After the sixth run"). The scenarios of Plasma were played. `gnome` and `xfce` were not: the virtual machine gave no answer after the change of session, a defect of the acceptance test.
 2. Done on 2026-12-29: the merge of the stack, the pull requests of M3c, M3d and M4.
 3. Done on 2026-12-29: `gnome` and `xfce` in the virtual machine, good except the dark mode (`scripts/acceptance/README.md`, "After the seventh run").
-4. The freeze: only fixes from here.
+4. The freeze: only fixes from here. Opened by VertOurs on 2026-12-29 for two versions, 0.9.0 and 0.10.0 (steps 7 and 8). It begins again after them.
 5. Done on 2026-12-29: the audit. The acceptance of VertOurs stays to do.
-6. The fixes: the branch `fix/before-version-1` (version 0.8.1), then one full run of the acceptance test.
-7. Version 1.0.0, in a pull request of its own; a session runs `scripts/rpm-lifecycle.sh` before the tag; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
+6. Done on 2026-12-30: the fixes, version 0.8.1, and one full run of the acceptance test on them, thirteen scenarios of thirteen (`scripts/acceptance/README.md`, "After the eighth run").
+7. Version 0.9.0, the new window (branch `feature/new-window`, ADR 0011), then one full run of the acceptance test.
+8. Version 0.10.0, the tools: a window to choose them ("Choose the tools"), opened from the general menu, and an entry for the updates.
+9. The freeze again, and the acceptance of VertOurs.
+10. Version 1.0.0, in a pull request of its own; a session runs `scripts/rpm-lifecycle.sh` before the tag; then the tag `v1.0.0` and the page of the release, with the RPM that the CI built for the tagged commit.
 
 ## After version 1 (ideas, not scheduled)
 

@@ -1,0 +1,13 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 VertOurs. Drawn for Arcana. -->
+<svg width="64" height="64" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fbcf4"/>
+<stop offset="1" stop-color="#1c7fc4"/>
+</linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/>
+<stop offset="1" stop-color="#cfe3f7"/>
+</linearGradient>
+</defs>
+<path d="M32 6.5c6 4.5 13 6.5 20.5 6.5v17c0 13-8.5 22-20.5 27.5C20 52 11.5 43 11.5 30V13C19 13 26 11 32 6.5z" transform="translate(22 2) scale(.68)" fill="url(#w)"/>
+<path d="M32 6.5c6 4.5 13 6.5 20.5 6.5v17c0 13-8.5 22-20.5 27.5C20 52 11.5 43 11.5 30V13C19 13 26 11 32 6.5z" transform="translate(-3 11) scale(.84)" fill="url(#b)" stroke="#1b2547" stroke-width="4"/>
+<path transform="translate(13.8 26) scale(1.25)" fill="#ffd67a" d="M8 0L9.7 6.3 16 8 9.7 9.7 8 16 6.3 9.7 0 8 6.3 6.3z"/>
+</svg>

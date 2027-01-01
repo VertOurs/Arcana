@@ -19,7 +19,6 @@ category = "disks"
 name = "Partitions"
 description = "Create and resize partitions."
 keywords = "hard drive;format"
-icon = "drive-harddisk"
 
 [[entry.alternative]]
 tool = "Any Tool"
@@ -69,7 +68,6 @@ def test_reads_every_field(tmp_path: Path) -> None:
         "disks",
         "Partitions",
         "Create and resize partitions.",
-        "drive-harddisk",
         alternatives,
         "hard drive;format",
     )

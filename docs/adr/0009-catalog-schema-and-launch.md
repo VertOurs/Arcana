@@ -1,6 +1,6 @@
 # ADR 0009: Catalog schema, missing tools and launch errors
 
-Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search, folders of the commands: VertOurs, 2026-12-30)
+Status: accepted (VertOurs, 2026-12-28; written by Claude on 2026-12-24; closed password window, `needs`, keywords, hidden entries, installation button: 2026-12-25; another tool: 2026-12-28; French names of the tools, `root_window`: 2026-12-29; rule of the search, folders of the commands: VertOurs, 2026-12-30; no icon for the entries, no button on the lines, field `view`: VertOurs, 2026-12-29, in 0.9.0)
 
 ## Context
 
@@ -28,7 +28,6 @@ category = "disks"
 name = "Disks and partitions"        # translated
 description = "Create partitions."   # translated, one sentence
 keywords = "hard drive;diskdrake"    # optional, translated: other words that find the entry
-icon = "drive-harddisk"
 
 [[entry.alternative]]
 tool = "GParted"                     # name shown in the menu and the messages, translated
@@ -42,6 +41,7 @@ root_window = true                   # optional: its window runs as root, see "L
 ```
 
 - Loading stops at the first mistake, with the file, the entry and the field. An unknown field is a mistake, so that a typing error does not go unseen.
+- An entry has no field `icon` since 0.9.0. Its drawing is the file `src/arcana/ui/images/entries/<id>.svg`, found by the `id` (ADR 0011). A category keeps the name of an icon of the theme.
 - The names of desktops live only in this file. The code compares texts.
 - `tool` is translated when it is displayed, and only then (Claude, 2026-12-29; confirmed by VertOurs on 2026-12-29; before, it was never translated). In French, the menu said "Plasma System Settings" and the window had the title "Configuration du système". A translation is the `Name` of the desktop file of the tool in that language, with the desktop in brackets when the English name tells it. The settings of the user and the choice of the tool use the command, never this name.
 - In one entry, no two alternatives start with the same command (the first item of `command`): the settings of the user name a tool by it ("Another tool").
@@ -86,7 +86,9 @@ Opening the entry shows a message with a button "Install" (VertOurs, 2026-12-25:
 1. Emporium, on the page of the application: `emporium --application appstream:<name>`, when Emporium is installed and the catalog has the field `appstream` for the tool. One colon and no `//`: with `//`, the name would become a host name, which Qt writes in small letters, and `org.gnome.DiskUtility.desktop` could be missed. Read in Emporium 1.0.0 (`discover/main.cpp`), not run yet.
 2. dnfdragora, the graphical dnf tool of Mageia: `dnfdragora --install <package>`, for everything else and when Emporium is not there. It shows the list of the packages, waits for OK or Cancel, and asks for the password itself (polkit). After a cancellation its main window stays open, and its status is 0 when it is closed (read in its `ui.py`, 2.99.7).
 
-Opened with a key, the message gives the keyboard to its button "Install", which a screen reader then says. Escape closes the message and goes back to the line. After a click, the keyboard stays where it was.
+Opened with a key, the message gives the keyboard to its button "Install", which a screen reader then says. Escape closes the message and goes back to the entry. After a click, the keyboard stays where it was.
+
+A missing tool is not an error: its message is an information, with or without the button (VertOurs, 2026-12-29). It was red until 0.8.1. `Answer` (`core/control_center.py`) says which of the two it is. The real errors stay red: a tool that does not start, a Wayland session that refuses it, a choice that cannot be saved.
 
 Never urpmi, gurpmi nor rpmdrake. Both commands are in the catalog, not in the code. When neither tool is there, or when a package cannot bring the tool, the message has no button and names the package.
 
@@ -110,17 +112,19 @@ With everything installed and neither service running, 11 entries have a choice 
 **Where the choice is kept.** In `$XDG_CONFIG_HOME/arcana/settings.json`, or `~/.config/arcana/settings.json` when the variable is not set or holds a relative path ([XDG Base Directory Specification](https://specifications.freedesktop.org/basedir/latest/)). The shared catalog never changes.
 
 ```json
-{"tools": {"disks": "gparted"}}
+{"tools": {"disks": "gparted"}, "view": "list"}
 ```
 
-The id of the entry, then the first item of `command` of the tool. JSON, because the standard library of Python writes it; it reads TOML but does not write it.
+In `tools`, the id of the entry, then the first item of `command` of the tool. `view` is the view of the entries, `"icons"` or `"list"` (ADR 0011): missing or unknown, it means the icons. The rules below are the same for both. JSON, because the standard library of Python writes it; it reads TOML but does not write it.
 
 - Reading: once for each list displayed, and once when an entry opens. A file that is missing, unreadable or damaged means no choice, without a message.
 - Writing: the file is read again just before (two windows of Arcana may be open), what Arcana does not know in it is kept, and the new content is written next to the file and then put in its place. When the system refuses, the window shows an error with its reason.
 - A preferred tool that is removed, or not offered any more: the default tool opens, and the choice stays written. It serves again when the tool comes back.
 - "Back to the default choice" removes the line of the entry.
 
-**In the window.** A small button without text at the end of the line, always visible, only when there is a choice. Its menu lists the offered tools with a round mark on the one that opens now, then "Back to the default choice", which is there only when a tool was chosen. Every line does something: no separator (2026-12-29). Choosing opens nothing, and counts at once. The right button of the mouse on a line, and the Menu key or Shift+F10 on the current line, open the same menu. No settings page.
+**In the window.** The right button of the mouse on an entry, and the Menu key or Shift+F10 on the current one, open a menu, in both views, only when there is a choice. It lists the offered tools with a round mark on the one that opens now, then "Back to the default choice", which is there only when a tool was chosen. Every line does something: no separator (2026-12-29). Choosing opens nothing, and counts at once. No settings page.
+
+Until 0.8.1, a small button at the end of the line opened the same menu. It is gone since 0.9.0 (VertOurs, 2026-12-29): a card has no room for it, and a window where the user chooses all the tools comes in 0.10.0. Meanwhile, nothing shows on the entry that there is a choice. The list of the keyboard shortcuts names the key, and the screen reader says it on each entry that has a choice.
 
 ### Launch
 

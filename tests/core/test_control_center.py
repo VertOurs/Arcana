@@ -11,7 +11,7 @@ import pytest
 
 from arcana.core.catalog import Alternative, Catalog, Category, Entry, Installer
 from arcana.core.control_center import Answer, Choice, ControlCenter, Ending, Item
-from arcana.core.settings import preferred_tools
+from arcana.core.settings import chosen_view, preferred_tools
 
 CATALOG = Catalog(
     (Category("system", "System", "computer"), Category("disks", "Disks", "drive-harddisk")),
@@ -21,7 +21,6 @@ CATALOG = Catalog(
             "system",
             "Clock",
             "Set the date.",
-            "clock",
             (
                 Alternative("Neutral Clock", ("neutral-clock",), "neutral-clock", ()),
                 Alternative("Desk Settings", ("desk-settings", "the clock"), "desk", ("DESK",)),
@@ -32,7 +31,6 @@ CATALOG = Catalog(
             "disks",
             "Partitions",
             "Create partitions.",
-            "drive-harddisk",
             (Alternative("Disk Tool", ("disk-tool",), None, ()),),
         ),
     ),
@@ -75,7 +73,7 @@ def test_lists_the_categories_and_their_entries(install: Callable[..., Path], ce
     install("neutral-clock")
     install("disk-tool")
     assert center.categories() == list(CATALOG.categories)
-    assert center.entries("system") == [Item("clock", "Clock", "Set the date.", "clock", "")]
+    assert center.entries("system") == [Item("clock", "Clock", "Set the date.", "")]
     assert [item.id for item in center.entries("disks")] == ["disks"]
 
 
@@ -90,7 +88,7 @@ def test_translates_what_it_displays(install: Callable[..., Path], settings: Pat
     center = ControlCenter(CATALOG, French(), (), settings)
     install("neutral-clock")
     assert center.categories()[0].name == "Système"
-    assert center.entries("system") == [Item("clock", "Horloge", "Régler la date.", "clock", "")]
+    assert center.entries("system") == [Item("clock", "Horloge", "Régler la date.", "")]
     assert center.entries("disks")[0].notice == "Pas installé"
     # The name of the tool too: it is the one that its window has.
     assert center.open("disks").message == "Outil de disques n’est pas installé."
@@ -115,7 +113,7 @@ def test_the_name_then_the_keywords_then_the_description(settings: Path) -> None
     }
     tool = Alternative("Tool", ("tool",))
     entries = [
-        Entry(identifier, "system", name, description, "icon", (tool,), keywords)
+        Entry(identifier, "system", name, description, (tool,), keywords)
         for identifier, (name, keywords, description) in texts.items()
     ]
     # A real translation answers an empty text with the header of its file.
@@ -177,7 +175,7 @@ def test_installs_with_the_first_installer_that_knows_the_tool(
     for name in installed:
         install(name, f"echo {name} \"$@\" > '{result}'")
     tool = Alternative("Desk", ("desk",), "desk", appstream=appstream)
-    entry = Entry("desk", "system", "Desk", "Settings.", "icon", (tool,))
+    entry = Entry("desk", "system", "Desk", "Settings.", (tool,))
     catalog = Catalog((Category("system", "System", "x"),), (entry,), (STORE, PACKAGES))
     center = ControlCenter(catalog, gettext.NullTranslations(), (), settings)
     message = "Desk is not installed. The Mageia package to install is: desk"
@@ -206,7 +204,7 @@ def test_offers_nothing_that_a_package_cannot_bring(
 ) -> None:
     install("store")
     install("package-tool")
-    entry = Entry("page", "system", "Page", "Settings.", "icon", (tool,))
+    entry = Entry("page", "system", "Page", "Settings.", (tool,))
     catalog = Catalog((Category("system", "System", "x"),), (entry,), (STORE, PACKAGES))
     assert not ControlCenter(catalog, gettext.NullTranslations(), (), settings).open("page").can_install
 
@@ -216,6 +214,7 @@ def test_explains_a_refusal_of_the_system(install: Callable[..., Path], center: 
     answer = center.open("disks")
     assert not answer.started
     assert answer.message == "Disk Tool could not start. Reason given by the system: Exec format error"
+    assert answer.error
 
 
 @pytest.mark.parametrize(
@@ -333,6 +332,14 @@ def test_says_why_a_choice_was_not_kept(center: ControlCenter, settings: Path) -
     said = center.prefer("clock", "neutral-clock")
     assert said.startswith("Your choice could not be saved. Reason given by the system: ")
     assert said.endswith(("File exists", "Not a directory"))
+    assert center.choose_view("list") == said
+    assert center.view() == "icons"
+
+
+def test_keeps_the_view(center: ControlCenter, settings: Path) -> None:
+    assert center.view() == "icons"
+    assert center.choose_view("list") == ""
+    assert center.view() == chosen_view(settings) == "list"
 
 
 def test_reads_the_file_once_for_a_list(
@@ -360,7 +367,7 @@ def test_does_not_open_a_window_of_root_that_the_session_refuses(
         Alternative("Root Tool", ("root-tool",), root_window=True),
         Alternative("Own Tool", ("own-tool",)),
     )
-    entry = Entry("disks", "disks", "Partitions", "Create partitions.", "drive-harddisk", tools)
+    entry = Entry("disks", "disks", "Partitions", "Create partitions.", tools)
     center = ControlCenter(replace(CATALOG, entries=(entry,)), gettext.NullTranslations(), (), settings)
     for tool in tools:
         install(tool.command[0])
@@ -372,6 +379,7 @@ def test_does_not_open_a_window_of_root_that_the_session_refuses(
     # Nothing was started, and there is nothing to install.
     assert not center.is_waiting
     assert not answer.can_install
+    assert answer.error
     # Another tool of the entry opens, and the first one too when the session lets it.
     center.prefer("disks", "own-tool")
     assert center.open("disks").started

@@ -6,6 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
+A new window. The tools, their names and the search do not change.
+
+### Added
+
+- The entries are cards, each with its own drawing on a dark disc, in a ring of stars. The four arrows, Home and End go from one card to the other.
+- A second view, the list. Two buttons at the top choose, and Arcana keeps the choice.
+- A general menu, with its button or F10: the keyboard shortcuts, "Report a problem..." (the page of the issues, in the browser), and "About Arcana".
+- Arcana has its own icon, in the menu of the desktop and in the title bar. It had the one of the settings of Plasma.
+- The title of the open category at the top, and the name of Arcana at the foot of the column, when there is room for them.
+- The drawings made for Arcana replace the icons of the theme for the entries. The package asks for `qtsvg6`, which was installed already.
+
+### Changed
+
+- The window opens larger, with four cards in a row. Its smallest size is the same.
+- A tool that is not installed is not an error any more: its message is blue, not red. The real errors stay red.
+- In the list, the name of an entry is in bold: outside Plasma, the name and the sentence looked the same.
+
+### Removed
+
+- The small button at the end of a line. The menu of the other tools opens with a right click, the Menu key or Shift+F10, in both views. A window to choose the tools comes in the next version.
+
+### Fixed
+
+- After a change between light and dark while Arcana is open, on GNOME and Xfce, no icon is dark on dark or white on white any more: "Computer startup", "Users", "System backups", "Nothing found".
+- A screen reader says the message of a missing tool once, not twice, before the button "Install".
+
 ## [0.8.1] - 2026-12-30
 
 ### Added

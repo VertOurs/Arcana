@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any
 
+from arcana import __version__
 from arcana.core import selection
 from arcana.core.catalog import Alternative, Entry, load_catalog
 from arcana.core.control_center import ControlCenter, Item
@@ -515,7 +516,7 @@ class Scenarios:
             self.probe = None
 
     def click(self, probe: Probe, entry_id: str) -> None:
-        """Open an entry as with the mouse: its category, then its line."""
+        """Open an entry as with the mouse: its category, then its card or its line."""
         entry = self.entry(entry_id)
         category = next(found for found in self.center.categories() if found.id == entry.category)
         item = next(found for found in self.center.entries(entry.category) if found.id == entry_id)
@@ -714,11 +715,45 @@ class Scenarios:
         window = self.wait_for_arcana(lambda: f"kstart a dit : {log.read_text(encoding='utf-8')}")
         self.browse(window)
         self.close_arcana(window)
-        probe = self.open_probe()
-        measure = measure_window(probe.press, dark)
-        say("INFO", f"mesuré, {'sombre' if dark else 'clair'} : {measure}")
-        self.report.check(not measure.problems, " ; ".join(measure.problems)[:LONGEST])
-        self.report.judge("les icônes se voient sur chaque capture, et rien n'est coupé")
+        # The buttons of the window write in the settings of the user.
+        before = self.settings.read_bytes() if self.settings.exists() else None
+        try:
+            self.look_at_both_views(self.open_probe(), "sombre" if dark else "clair", dark)
+        finally:
+            # Even after a failure, the view is the one that the user chose.
+            self.close_probe()
+            if before is not None:
+                self.settings.write_bytes(before)
+            elif self.settings.exists():
+                self.settings.unlink()
+        self.report.judge(
+            "sur chaque capture, les dessins et les icônes se voient, et rien n'est coupé ; en liste, sur le "
+            "menu et sur « À propos d'Arcana » aussi"
+        )
+
+    def look_at_both_views(self, probe: Probe, mode: str, dark: bool) -> None:
+        """The colours of the cards and of the list, then the general menu and one of its small windows."""
+        translate = self.translations.gettext
+        views = (("icons", "View as icons", "icônes"), ("list", "View as a list", "liste"))
+        for view, button, name in views:
+            state = probe.press(f"click:{translate(button)}")
+            self.report.check(state["view"] == view, f"la vue n'est pas {view} mais {state['view']}")
+            self.report.check(not state["message"], f"vue {view} : message « {state['message']} »")
+            measure = measure_window(probe.press, dark)
+            say("INFO", f"mesuré, {mode}, vue en {name} : {measure}")
+            problems = " ; ".join(measure.problems)[:LONGEST]
+            self.report.check(not problems, f"vue en {name} : {problems}")
+        self.host.shot("list-view")
+        state = probe.press("F10")
+        self.report.check(len(state["menu"]) == 3, f"F10 ouvre un menu de {len(state['menu'])} ligne(s)")
+        self.host.shot("general-menu")
+        # The last line of the menu.
+        probe.press("Up")
+        state = probe.press("Return")
+        about = " ".join(state["dialog"].get("texts", []))
+        self.report.check(f"Arcana {__version__}" in about, f"« À propos » ne dit pas la version : {about}")
+        self.host.shot("about")
+        probe.press("Escape")
 
     def tools(self) -> None:
         """Every entry of the catalog."""
@@ -789,7 +824,7 @@ class Scenarios:
         self.host.shot("arrows-categories")
         self.host.keys("Down Right")
         self.host.shot("arrows-entries")
-        self.report.judge("la recherche « date », puis la ligne choisie avec les flèches, sont bien visibles")
+        self.report.judge("la recherche « date », puis l'entrée choisie avec les flèches, sont bien visibles")
         # Second category, first entry: what these keys must have chosen.
         category = self.center.categories()[1]
         self.open_with_keys(window, self.center.entries(category.id)[0].id)
@@ -866,13 +901,12 @@ class Scenarios:
         self.close_probe()
 
     def open_menu(self, probe: Probe) -> list[list[Any]]:
-        """Click on the button of the entry, and give the lines of its menu."""
+        """Click on the entry with the right button of the mouse, and give the lines of its menu."""
         entry = self.entry(OTHER_ENTRY)
         category = next(found for found in self.center.categories() if found.id == entry.category)
         item = next(found for found in self.center.entries(entry.category) if found.id == entry.id)
         probe.press(f"click:{category.name}")
-        button = self.translations.gettext("Choose another tool")
-        menu: list[list[Any]] = probe.press(f"click:{item.name}>{button}")["menu"]
+        menu: list[list[Any]] = probe.press(f"right-click:{item.name}")["menu"]
         return menu
 
     def check_menu(self, menu: list[list[Any]], expected: Alternative, when: str) -> None:
@@ -926,7 +960,7 @@ class Scenarios:
         self.host.shot("menu-key")
         self.host.keys("Escape")
         self.report.judge(
-            "sur les deux dernières images, le menu des outils est ouvert sous la ligne choisie"
+            "sur les deux dernières images, le menu des outils est ouvert à côté de l'entrée choisie"
         )
         self.close_arcana(window)
 
@@ -986,7 +1020,7 @@ class Scenarios:
         if len(item.choices) < 2:
             raise ScenarioError(f"« {item.name} » n'a pas de menu : il faut deux outils installés")
         menu_key = self.translations.gettext("Menu key: other tools.")
-        self.listen(orca, "sur la ligne", item.name, f"{item.description} {menu_key}")
+        self.listen(orca, "sur l'entrée", item.name, f"{item.description} {menu_key}")
         # Twice: the second menu must speak as the first one.
         for turn_name in ("première", "seconde"):
             self.host.keys("ShiftF10")
@@ -994,7 +1028,7 @@ class Scenarios:
             self.host.keys("Down")
             self.listen(orca, "plus bas dans le menu", item.choices[1].name)
             self.host.keys("Escape")
-            self.listen(orca, "au retour sur la ligne", item.name)
+            self.listen(orca, "au retour sur l'entrée", item.name)
         self.close_arcana(window)
         # The next one has the same service.
         wait_until(lambda: not is_running(window.pid), 15)
@@ -1002,7 +1036,7 @@ class Scenarios:
     def speak_of_a_missing_tool(self, orca: ScreenReader) -> None:
         # Without any tool in the PATH, as in the scenario "missing-tools".
         window, item = self.search_aloud(orca, "/usr/bin/env", "PATH=/", COMMAND)
-        self.listen(orca, "sur la ligne d'un outil absent", item.name, item.description)
+        self.listen(orca, "sur l'entrée d'un outil absent", item.name, item.description)
         self.host.keys("Return")
         tool = suggest(self.entry(item.id), self.desktops)
         message = self.translations.gettext(
@@ -1216,7 +1250,8 @@ class Scenarios:
         self.host.keys("Right Return")
         self.host.shot("message")
         self.report.judge(
-            "chaque entrée dit « Pas installé », et la dernière capture montre le message d'un clic"
+            "chaque entrée dit « Pas installé », et la dernière capture montre le message : une information, "
+            "pas une erreur en rouge"
         )
         self.close_arcana(window)
 

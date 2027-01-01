@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""What the menu of the desktop shows: the desktop file, with its translations."""
+"""What the menu of the desktop shows: the desktop file, with its translations, and the icon."""
 
 from __future__ import annotations
 
@@ -22,3 +22,10 @@ def test_the_name_is_arcana_and_the_subtitle_is_translated(tmp_path: Path) -> No
     # The other file says that the project is not made by Mageia.
     (information,) = tmp_path.glob("*.metainfo.xml")
     assert "Arcana is an unofficial project" in information.read_text(encoding="utf-8")
+
+
+def test_the_icon_inside_the_program_is_the_one_of_the_menu() -> None:
+    inside = ROOT / "src" / "arcana" / "ui" / "images" / "arcana.svg"
+    # Two files: a link is broken in the archive that the RPM is built from.
+    assert not inside.is_symlink()
+    assert inside.read_bytes() == (ROOT / "packaging" / "io.github.vertours.Arcana.svg").read_bytes()

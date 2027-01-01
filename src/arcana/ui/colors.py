@@ -25,10 +25,10 @@ PLATFORM_THEME = "QT_QPA_PLATFORMTHEME"
 # What KDE reads to use another colour scheme for one application.
 SCHEME_PROPERTY = "KDE_COLOR_SCHEME_PATH"
 # For each mode: the colours, in /usr/share from the package breeze-common (without it, Arcana imposes
-# nothing), and the spare icons. Kirigami takes some icons in Breeze outside Plasma, and three of the
-# catalog are in one colour there: dark ones cannot be seen on a dark window. Kirigami reads this name
-# once: after a change of mode, these three keep their first colour until Arcana starts again. Both
-# themes are in breeze-icons, which Kirigami brings.
+# nothing), and the spare icons. Kirigami takes some icons in Breeze outside Plasma: those in one
+# colour cannot be seen when they are dark on a dark window. Kirigami reads this name once: after a
+# change of mode, they keep their first colour. So the ones that Arcana shows are masks, which take the
+# colour of the text. Both themes are in breeze-icons, which Kirigami brings.
 MODES = {
     Qt.ColorScheme.Light: ("color-schemes/BreezeLight.colors", "breeze"),
     Qt.ColorScheme.Dark: ("color-schemes/BreezeDark.colors", "breeze-dark"),

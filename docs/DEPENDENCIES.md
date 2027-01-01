@@ -18,6 +18,7 @@ Everything the application needs at run time. The spec file `packaging/arcana.sp
 | python3-pyside6-quickcontrols2 | 6.10.0-2 | core/release | Choice of the controls style |
 | python3-pyside6-widgets | 6.10.0-2 | core/release | `QApplication`, for the style on Plasma (see "Traps"). 7.7 MB installed. Checked on 2026-12-25 |
 | qtdeclarative6 | 6.10.0-2 | core/release | QML modules, including QtQuick.Controls |
+| qtsvg6 | 6.10.0-2 | core/release | Lets Qt read the drawings of Arcana, which are SVG files (ADR 0011). Already there with the packages above (kiconthemes asks for it), but Arcana now needs it itself. Checked on 2026-12-29 |
 | kirigami | 6.22.0-1 | core/release | Interface components (ADR 0007) |
 | qqc2-desktop-style | 6.22.0-1 | core/release | The `org.kde.desktop` style outside Plasma |
 
@@ -59,7 +60,8 @@ The CI does not run this script: its workflow is locked, and only VertOurs chang
 - On Plasma, the platform theme (plasma-integration 6.5.5, `KdePlatformTheme::setQtQuickControlsTheme()`) replaces the style of a program that only has a `QGuiApplication` by `org.kde.breeze`, when qqc2-breeze-style is installed. That style needs the QML module of kguiaddons, which the Mageia package of qqc2-breeze-style did not ask for: the window did not open (found by VertOurs on 2026-12-25). Mageia corrected its package on 2026-12-27 (`qqc2-breeze-style-6.5.5-1.1.mga10`). For a `QApplication`, Plasma keeps the style that the program chose. So Arcana creates a `QApplication`, although it uses no widget: it keeps its own style, and opens on a system that does not have the corrected package yet. The tests run with plasma-integration and qqc2-breeze-style. Until 2026-12-29 they refused kguiaddons, to prove that Arcana opens without it: no longer, since Mageia now installs it with the style (VertOurs).
 - Outside Plasma, nothing gives its colours to Kirigami: without `kdeglobals`, it is Breeze in light, whatever the desktop. And the GTK theme of Qt says "light" at the start on GNOME, even in dark mode. Arcana asks the portal and names the scheme itself (ADR 0010, `src/arcana/ui/colors.py`). Checked on 2026-12-29 with GNOME Shell 49.7, xfwm4 4.20.0, Kirigami 6.22, PySide6 6.10.
 - `/etc/xdg/kdeglobals` of mageia-plasma-config names a colour scheme: it is there on a GNOME where Plasma is installed too. And Plasma writes `ColorScheme` and the groups `[Colors:...]` in `~/.config/kdeglobals` by itself: neither file is a choice of the user on another desktop (ADR 0010).
-- The icons that the style of a button draws keep the colour of their file with Adwaita, whatever `icon.color` says. Arcana draws its own (`SymbolicButton.qml`). For the icons that Adwaita does not have, KDE's icon loader takes Breeze, and only reads the name of that spare theme once (ADR 0010).
+- The icons that the style of a button draws keep the colour of their file with Adwaita, whatever `icon.color` says. Arcana draws its own (`SymbolicButton.qml`). For the icons that Adwaita does not have, KDE's icon loader takes Breeze, and only reads the name of that spare theme once (ADR 0010). No name of a "list" icon is in both themes: `view-list-symbolic` is missing in Breeze, `view-list-details-symbolic` in Adwaita (2026-12-30).
+- Neither Kirigami 6.22 nor Qt 6.10 reads the setting of the animations outside Plasma: Arcana asks `gsettings` (glib2.0-common, there with every GTK desktop), and does without it (ADR 0011).
 - Qt gives the name of the desktop file to the portal when the application starts, and only once: `setDesktopFileName()` comes before `QApplication`. After it, Qt prints "Could not register app ID".
 - The translations are marked with their language (`%lang(fr)`, by `%find_lang`), as in every package of Mageia. rpm installs only the languages of `%_install_langs`, which the installer of Mageia writes in `/etc/rpm/macros`: on a system installed without French, Arcana has no French, and nothing says so (seen on 2026-12-25 with Esperanto, which Arcana had then). To have them all: `rpm --define '_install_langs all' -U --replacepkgs` with the package.
 - Orca 49.5 does not start without `lib64louis20`, which its package does not ask for (2026-12-29). Only the tests need it. Orca writes its record (`--debug-file`) by blocks of 8 KB: `scripts/acceptance/screen_reader.py` gives it a terminal, where each line comes at once.
@@ -67,9 +69,11 @@ The CI does not run this script: its workflow is locked, and only VertOurs chang
 - In the container, QML errors are printed only with `QT_FORCE_STDERR_LOGGING=1`.
 - The container image has the `locales` package without its files. The CI scripts reinstall it.
 
-### Icon
+### Icons and drawings
 
-The desktop file and the window use the icon name `preferences-system`, from the system theme. On X11, nothing reads the desktop file for the title bar: the window gets the icon from Arcana (`setWindowIcon`). In Mageia 10 it exists in Adwaita, Breeze, elementary-xfce, MATE and Mint-Y (checked on 2026-12-24 in the file lists of the packages).
+The program has its own icon, `packaging/io.github.vertours.Arcana.svg`, which the package puts in `/usr/share/icons/hicolor/scalable/apps`: every icon theme falls back to `hicolor`. The desktop file and the AppStream file name it. On X11, nothing reads the desktop file for the title bar: the window gets the icon from Arcana (`setWindowIcon`), and from the file inside the Python package when Arcana is not installed. `src/arcana/ui/images/arcana.svg` is a copy of the file of `packaging/`, and a test compares them. Not a link: the archive that the RPM is built from (`scripts/checks/mageia.sh`) changes the targets of the links, and the icon was missing in the package.
+
+The drawings of the entries are in `src/arcana/ui/images` (ADR 0011). They were drawn for Arcana, and nothing in them comes from elsewhere. The icons of the categories and of the buttons come from the theme.
 
 ## Licences
 

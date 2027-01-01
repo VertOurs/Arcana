@@ -5,89 +5,144 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// One entry: its icon, its name, one sentence, a notice when its tool is not installed, and a
-// button when the user may prefer another tool.
+// One entry, as a card or as a row: its drawing, its name, one sentence, and a notice when its tool is
+// not installed. Only the places differ: what an entry says and does is the same in both views.
 QQC2.ItemDelegate {
     id: delegate
 
     required property var modelData
-    // Whether the Enter key opens this line now.
+    required property int index
+    // A card, otherwise a row.
+    required property bool card
+    // Whether something may move.
+    required property bool animated
+    // Whether the Enter key opens this entry now.
     required property bool current
     // Two installed tools or more can open the entry.
     readonly property bool hasChoice: modelData.choices.length > 1
-    // The Tab key does not stop on the button: the screen reader names the key that opens the menu.
-    // Nobody else needs this text, so it is not displayed.
+    // Nothing else shows how to open the menu: the screen reader names the key.
     readonly property string spokenDescription: hasChoice ? `${modelData.description} ${qsTr("Menu key: other tools.")}` : modelData.description
+    // A card is narrow: the message names the package when the entry is opened.
+    readonly property string notice: card && modelData.notice ? qsTr("Not installed") : modelData.notice
+    // Half of the room between two entries.
+    readonly property real gap: card ? Kirigami.Units.mediumSpacing : Kirigami.Units.smallSpacing
+    // The thin line that follows the edge of a card, inside it.
+    readonly property real thinLine: Kirigami.Units.smallSpacing + Kirigami.Units.smallSpacing / 2
 
-    // The user asks for the menu of the tools, at this distance from the left of the line.
+    // The user asks for the menu of the tools, at this distance from the left of the entry.
     signal menuRequested(x: real)
 
-    // The menu, as the button opens it: for the keyboard.
+    // The menu, for the keyboard.
     function openMenu(): void {
         if (hasChoice) {
-            menuRequested(menuButton.mapToItem(delegate, 0, 0).x);
+            menuRequested(leftPadding);
         }
     }
 
+    Kirigami.Theme.inherit: false
+    Kirigami.Theme.colorSet: Kirigami.Theme.Button
     text: modelData.name
-    // The same distances as in the list of the categories (Main.qml).
-    padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+    topInset: gap
+    bottomInset: gap
+    leftInset: gap
+    rightInset: gap
+    padding: gap + Kirigami.Units.largeSpacing + (card ? Kirigami.Units.smallSpacing : 0)
+    // The style has a smaller one, for lines that touch each other.
+    bottomPadding: padding
+    // Nothing happens between two entries.
+    containmentMask: background
     // The list takes the focus of the Tab key, not each of its entries.
     focusPolicy: Qt.ClickFocus
-    // What a screen reader hears of the line. Orca reads the texts and the button inside it instead
-    // of its description, when they say the same thing: the sentence has the same end below.
-    Accessible.description: [spokenDescription, modelData.notice].join(" ")
+    // What a screen reader hears of the entry. Orca reads the texts inside it instead of its
+    // description, when they say the same thing: the sentence has the same end below.
+    Accessible.description: [spokenDescription, notice].join(" ")
 
-    background: LineBackground {
-        selected: delegate.highlighted || delegate.down
-        hovered: delegate.hovered
-        current: delegate.current
+    background: Surface {
+        shadow.size: Kirigami.Units.smallSpacing
+        shadow.yOffset: 1
+        shadow.color: Qt.alpha("black", 0.15)
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: delegate.thinLine
+            visible: delegate.card
+            color: "transparent"
+            radius: Kirigami.Units.cornerRadius
+            border.width: 1
+            border.color: Qt.alpha(Kirigami.Theme.highlightColor, 0.4)
+        }
+
+        LineBackground {
+            anchors.fill: parent
+            radius: parent.radius
+            selected: delegate.highlighted || delegate.down
+            hovered: delegate.hovered
+            current: delegate.current
+        }
     }
 
-    // The right button of the mouse opens the menu too.
+    // The menu of the tools.
     TapHandler {
         acceptedButtons: Qt.RightButton
         enabled: delegate.hasChoice
         onTapped: point => delegate.menuRequested(point.position.x)
     }
 
-    contentItem: RowLayout {
-        spacing: Kirigami.Units.largeSpacing
+    contentItem: GridLayout {
+        columns: delegate.card ? 1 : 2
+        columnSpacing: Kirigami.Units.largeSpacing
+        rowSpacing: Kirigami.Units.smallSpacing
 
-        Kirigami.Icon {
-            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-            source: delegate.modelData.icon
-            fallback: "preferences-system"
+        Medallion {
+            Layout.alignment: Qt.AlignCenter
+            image: delegate.modelData.image
+            drawingSize: delegate.card ? Kirigami.Units.iconSizes.large : Kirigami.Units.iconSizes.small * 1.5
+            ring: delegate.card
+            // No two neighbours have their stars at the same place.
+            angle: delegate.index * 47 % 360
+            lively: delegate.animated && (delegate.hovered || delegate.current)
         }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 0
+        GridLayout {
+            // In a row, the notice goes at the end of the line when there is room for it: a row without
+            // notice is not taller than the others for nothing.
+            columns: delegate.card || delegate.width < Kirigami.Units.gridUnit * 30 ? 1 : 2
+            columnSpacing: Kirigami.Units.largeSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
 
-            QQC2.Label {
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: delegate.text
-                wrapMode: Text.Wrap
+                // Centred texts need some air between them.
+                spacing: delegate.card ? Kirigami.Units.smallSpacing / 2 : 0
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: delegate.text
+                    font.weight: Font.DemiBold
+                    horizontalAlignment: delegate.card ? Text.AlignHCenter : Text.AlignLeft
+                    wrapMode: Text.Wrap
+                }
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    text: delegate.modelData.description
+                    Accessible.name: delegate.spokenDescription
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    horizontalAlignment: delegate.card ? Text.AlignHCenter : Text.AlignLeft
+                    wrapMode: Text.Wrap
+                }
             }
 
+            // A label with its own background: readable on every theme, and on the selected entry too.
             QQC2.Label {
                 Layout.fillWidth: true
-                text: delegate.modelData.description
-                Accessible.name: delegate.spokenDescription
-                font: Kirigami.Theme.smallFont
-                wrapMode: Text.Wrap
-            }
-
-            // A label with its own background: readable on every theme, and on the selected line too.
-            QQC2.Label {
-                Layout.fillWidth: true
-                // As wide as its text, and never wider than the line: then the text wraps.
+                // As wide as its text, and never wider than the entry: then the text wraps.
                 Layout.maximumWidth: implicitWidth
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                visible: text !== ""
-                text: delegate.modelData.notice
-                font: Kirigami.Theme.smallFont
+                Layout.alignment: delegate.card ? Qt.AlignHCenter : Qt.AlignLeft | Qt.AlignVCenter
+                visible: delegate.notice !== ""
+                text: delegate.notice
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
                 leftPadding: Kirigami.Units.smallSpacing
                 rightPadding: Kirigami.Units.smallSpacing
@@ -99,20 +154,10 @@ QQC2.ItemDelegate {
             }
         }
 
-        // Always there, not only under the mouse: a touch screen has no mouse.
-        SymbolicButton {
-            id: menuButton
-
-            // Not taller than the icon of the entry: every line keeps the same height.
-            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-            visible: delegate.hasChoice
-            text: qsTr("Choose another tool")
-            symbol: "view-more-symbolic"
-            symbolSize: Kirigami.Units.iconSizes.smallMedium
-            // The keyboard has the Menu key on the line: Tab still goes from one list to the other.
-            focusPolicy: Qt.NoFocus
-            onClicked: delegate.openMenu()
+        // The entries of a view have the same height: what is left goes to the bottom of the card.
+        Item {
+            Layout.fillHeight: true
+            visible: delegate.card
         }
     }
 }

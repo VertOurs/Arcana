@@ -13,7 +13,7 @@ NEUTRAL = Alternative("Neutral", ("neutral",), None, ())
 PACKAGED = Alternative("Packaged", ("packaged",), "packaged", ())
 DESK = Alternative("Desk", ("desk-settings", "clock"), "desk", ("DESK",))
 OTHER = Alternative("Other", ("other-settings",), "other", ("OTHER", "DESK"))
-ENTRY = Entry("clock", "system", "Clock", "Set the clock.", "clock", (NEUTRAL, PACKAGED, DESK, OTHER))
+ENTRY = Entry("clock", "system", "Clock", "Set the clock.", (NEUTRAL, PACKAGED, DESK, OTHER))
 
 
 @pytest.mark.parametrize(
@@ -75,7 +75,7 @@ PAGE = Alternative("Page", ("settings", "page"), "page", ("DESK",), ("/usr/lib*/
 def test_a_tool_without_what_it_needs_is_not_installed(
     install: Callable[..., Path], add_file: Callable[[str], Path]
 ) -> None:
-    entry = Entry("page", "system", "Page", "Open a page.", "page", (PACKAGED, PAGE))
+    entry = Entry("page", "system", "Page", "Open a page.", (PACKAGED, PAGE))
     install("settings")
     assert not is_installed(PAGE)
     # The service does not run: the package of the page would change nothing.
@@ -93,7 +93,7 @@ def test_a_tool_without_what_it_needs_is_not_installed(
 
 
 def test_suggests_a_tool_even_without_package() -> None:
-    entry = Entry("clock", "system", "Clock", "Set the clock.", "clock", (NEUTRAL,))
+    entry = Entry("clock", "system", "Clock", "Set the clock.", (NEUTRAL,))
     assert suggest(entry, []) == NEUTRAL
 
 
@@ -106,7 +106,6 @@ CHOICES = Entry(
     "system",
     "Clock",
     "Set the clock.",
-    "clock",
     (SERVICE, NEUTRAL, PACKAGED, DESK, OTHER, ANYWHERE, SERVICE_PAGE, TWICE),
 )
 

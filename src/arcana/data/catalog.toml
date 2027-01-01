@@ -19,9 +19,9 @@
 # "root_window": a tool of Mageia whose window runs as root (pkexec). Arcana does not open it in a
 # Wayland session that refuses such a window (ADR 0009, "Launch").
 
-# "icon": a name that exists in the icon themes of every desktop, Breeze first. One colour and
-# "-symbolic" for a category (22 pixels), in colour for an entry (32 pixels), as KDE asks:
-# https://develop.kde.org/hig/icons
+# "icon", for a category only: a name that exists in the icon themes of every desktop, Breeze first,
+# in one colour ("-symbolic"), as KDE asks: https://develop.kde.org/hig/icons
+# An entry has a drawing of Arcana, src/arcana/ui/images/entries/<id>.svg.
 
 # What installs a missing tool: the first one that is installed and knows the tool.
 
@@ -71,7 +71,6 @@ category = "software"
 name = "Install and remove software"
 description = "Find, add, update and remove applications."
 keywords = "app;program;package;uninstall;update;rpmdrake;emporium;apps;programs;packages;updates;installation;system update;update the system"
-icon = "system-software-install"
 
 # No package: Emporium is not in the Mageia repositories.
 [[entry.alternative]]
@@ -90,7 +89,6 @@ category = "software"
 name = "Software sources"
 description = "Choose where software and updates come from."
 keywords = "repository;media;mirror;package;rpmdrake;drakrpm-edit-media;repositories;mirrors"
-icon = "folder-remote"
 
 # Opens the page "Sources" of Emporium, which edits the sources itself.
 [[entry.alternative]]
@@ -111,7 +109,6 @@ category = "network"
 name = "Network connections"
 description = "Set up Wi-Fi, wired and VPN connections."
 keywords = "wifi;wireless;internet;ethernet;cable;box;router;draknetcenter;drakconnect;drakvpn;drakgw;wi-fi;internet connection;wifi network"
-icon = "preferences-system-network"
 
 [[entry.alternative]]
 tool = "nm-connection-editor"
@@ -156,7 +153,6 @@ category = "network"
 name = "Firewall"
 description = "Choose which services of this computer the network can reach."
 keywords = "security;block;allow;port;shorewall;firewalld;drakfirewall"
-icon = "security-high"
 
 # The two first ones are for firewalld, only while it runs. Mageia ships Shorewall.
 [[entry.alternative]]
@@ -183,7 +179,6 @@ category = "network"
 name = "Backup firewall"
 description = "Let a second computer take over when the one that runs the firewall stops."
 keywords = "high availability;redundancy;failover;ucarp;drakinvictus"
-icon = "security-medium"
 
 [[entry.alternative]]
 tool = "drakinvictus"
@@ -197,7 +192,6 @@ category = "network"
 name = "Proxy"
 description = "Go through another computer to reach the Internet."
 keywords = "http;socks;company;school;drakproxy"
-icon = "network-server"
 
 [[entry.alternative]]
 tool = "drakproxy"
@@ -225,7 +219,6 @@ category = "network"
 name = "Network folders"
 description = "Open the files that other computers share."
 keywords = "share;samba;windows;nfs;webdav;nas;ftp;sftp;draksambashare;file sharing;shared folder"
-icon = "system-file-manager"
 
 [[entry.alternative]]
 tool = "Dolphin"
@@ -271,7 +264,6 @@ category = "screen"
 name = "Screen"
 description = "Set the resolution and arrange several screens."
 keywords = "monitor;display;resolution;projector;refresh rate;scale;xfdrake;second screen;dual screen;hdmi;screen size"
-icon = "preferences-desktop-display"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -316,7 +308,6 @@ category = "screen"
 name = "Night light"
 description = "Make the colours of the screen warmer in the evening."
 keywords = "blue light;night mode;night color;warm;eyes;redshift"
-icon = "weather-clear-night"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -343,7 +334,6 @@ category = "screen"
 name = "Keyboard"
 description = "Choose the layout of the keys and how they repeat."
 keywords = "layout;azerty;qwerty;numlock;keyboarddrake;keyboard language"
-icon = "input-keyboard"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -388,7 +378,6 @@ category = "screen"
 name = "Mouse and touchpad"
 description = "Set the speed, the buttons and the scrolling."
 keywords = "pointer;cursor;click;left-handed;trackpad;mousedrake;right click;double click"
-icon = "input-mouse"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -433,7 +422,6 @@ category = "screen"
 name = "Desktop effects"
 description = "Choose how the windows move, appear and disappear."
 keywords = "animation;transparency;shadow;compositing;3d;drak3d"
-icon = "preferences-system-windows"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -468,7 +456,6 @@ category = "system"
 name = "Date and time"
 description = "Set the clock and the time zone."
 keywords = "clock;hour;timezone;summer time;ntp;drakclock"
-icon = "x-office-calendar"
 
 [[entry.alternative]]
 tool = "drakclock"
@@ -501,7 +488,6 @@ category = "system"
 name = "System services"
 description = "Start, stop and check the programs that run in the background."
 keywords = "daemon;systemd;server;drakxservices"
-icon = "system-run"
 
 [[entry.alternative]]
 tool = "SystemdGenie"
@@ -514,7 +500,6 @@ category = "system"
 name = "Computer startup"
 description = "Choose the system that starts by default and how long the menu waits."
 keywords = "boot;bootloader;grub;kernel options;dual boot;drakboot"
-icon = "system-shutdown"
 
 [[entry.alternative]]
 tool = "drakboot"
@@ -528,7 +513,6 @@ category = "system"
 name = "Users"
 description = "Add and remove accounts, and change passwords."
 keywords = "account;password;group;family;userdrake;drakuser;user;new account;forgotten password;administrator"
-icon = "system-users"
 
 [[entry.alternative]]
 tool = "drakuser"
@@ -555,7 +539,6 @@ category = "system"
 name = "Language and region"
 description = "Choose the language of the system and the format of dates and numbers."
 keywords = "translation;country;locale;currency;localedrake;draklocale;change the language"
-icon = "preferences-desktop-locale"
 
 [[entry.alternative]]
 tool = "draklocale"
@@ -581,7 +564,6 @@ category = "system"
 name = "Fonts"
 description = "See the installed fonts and add new ones."
 keywords = "typeface;lettering;ttf;otf;drakfont"
-icon = "preferences-desktop-font"
 
 [[entry.alternative]]
 tool = "GNOME Fonts"
@@ -601,7 +583,6 @@ category = "system"
 name = "Login screen"
 description = "Choose its look, or open the session without a password when the computer starts."
 keywords = "automatic login;autologin;display manager;sddm;drakedm;drakautologin"
-icon = "preferences-desktop-screensaver"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -618,7 +599,6 @@ category = "hardware"
 name = "Hardware"
 description = "See the devices of this computer and set them up."
 keywords = "device;driver;graphics card;sound card;peripheral;nvidia;harddrake;drivers;processor;memory;network card;webcam"
-icon = "computer"
 
 # The command is in drakxtools, its pictures are in harddrake-ui, which brings drakxtools.
 [[entry.alternative]]
@@ -633,7 +613,6 @@ category = "hardware"
 name = "Disks and partitions"
 description = "Create, resize and delete partitions."
 keywords = "hard drive;ssd;usb stick;format;mount;partitioning;diskdrake;external drive"
-icon = "drive-harddisk"
 
 [[entry.alternative]]
 tool = "GParted"
@@ -663,7 +642,6 @@ category = "hardware"
 name = "Printers"
 description = "Add a printer and look at its print jobs."
 keywords = "print;printing;cups;ink;paper;printerdrake"
-icon = "printer"
 
 [[entry.alternative]]
 tool = "system-config-printer"
@@ -690,7 +668,6 @@ category = "hardware"
 name = "Scanner"
 description = "Scan documents and pictures."
 keywords = "scan;digitize;sane;airscan;scannerdrake"
-icon = "scanner"
 
 [[entry.alternative]]
 tool = "Simple Scan"
@@ -710,7 +687,6 @@ category = "hardware"
 name = "Power"
 description = "Choose when the screen turns off and when the computer goes to sleep."
 keywords = "battery;sleep;suspend;hibernate;laptop;brightness;ups;drakups;power saving;turn off"
-icon = "battery"
 
 [[entry.alternative]]
 tool = "Plasma System Settings"
@@ -757,7 +733,6 @@ category = "maintenance"
 name = "System backups"
 description = "Save the state of the system and go back to it after a problem."
 keywords = "backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save"
-icon = "document-open-recent"
 
 [[entry.alternative]]
 tool = "Timeshift"
@@ -771,7 +746,6 @@ category = "maintenance"
 name = "Free up space"
 description = "Delete caches, temporary files and other files you do not need."
 keywords = "clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty"
-icon = "user-trash"
 
 [[entry.alternative]]
 tool = "BleachBit"
@@ -784,7 +758,6 @@ category = "maintenance"
 name = "System logs"
 description = "Read what the system noted, to understand a problem."
 keywords = "journal;log;error;crash;syslog;logdrake;logs"
-icon = "x-office-document"
 
 [[entry.alternative]]
 tool = "GNOME Logs"
@@ -804,7 +777,6 @@ category = "maintenance"
 name = "Old kernels"
 description = "Remove the old versions of the heart of the system, which updates leave behind."
 keywords = "kernel;boot menu;full disk;remove-old-kernels"
-icon = "package-x-generic"
 
 # A tool for the terminal: gio, which is always there, opens its desktop file in the terminal
 # that it finds. It does not know the terminal of LXQt.

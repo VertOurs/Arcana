@@ -7,7 +7,7 @@
 %global __requires_exclude ^python3(\\.[0-9]+)?dist\\(pyside6
 
 Name:           arcana
-Version:        0.8.1
+Version:        0.9.0
 Release:        %mkrel 1
 Summary:        Unofficial control center for Mageia
 Group:          System/Configuration/Other
@@ -39,6 +39,8 @@ Requires:       python3-pyside6-network
 Requires:       python3-pyside6-opengl
 # QtQuick.Controls and the other QML modules of Qt.
 Requires:       qtdeclarative6
+# The drawings of Arcana are SVG files: this package brings what reads them.
+Requires:       qtsvg6
 Requires:       qqc2-desktop-style >= 6.22
 # The button "Install" opens it. Its Qt interface follows by itself (docs/DEPENDENCIES.md).
 Recommends:     dnfdragora
@@ -67,6 +69,7 @@ install -d %{buildroot}%{_datadir}/locale
 cp -r build/locale/* %{buildroot}%{_datadir}/locale/
 install -D -m 644 build/desktop/%{app_id}.desktop -t %{buildroot}%{_datadir}/applications
 install -D -m 644 build/desktop/%{app_id}.metainfo.xml -t %{buildroot}%{_metainfodir}
+install -D -m 644 packaging/%{app_id}.svg -t %{buildroot}%{_iconsdir}/hicolor/scalable/apps
 %find_lang %{name}
 
 %check
@@ -80,4 +83,5 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/%{app_id}.metainfo.xm
 %doc README.md CHANGELOG.md
 %{_bindir}/arcana
 %{_datadir}/applications/%{app_id}.desktop
+%{_iconsdir}/hicolor/scalable/apps/%{app_id}.svg
 %{_metainfodir}/%{app_id}.metainfo.xml

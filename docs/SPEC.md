@@ -35,15 +35,17 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 6. Data-driven: adding or replacing a tool means editing the catalog, not the code.
 7. A retired tool keeps its entry: the entry opens the matching setting of the current desktop, or the replacement tool. Tools that do not work are removed clearly.
 8. Native Wayland: the interface runs on Wayland without forcing X11.
-9. No hard-coded colours (theme colours only) and no embedded images (icon names from the system theme only).
-10. A familiar layout: the layout of the current control center (VertOurs, 2026-12-18), never its code or its images. The interface follows the KDE Human Interface Guidelines.
+9. Colours of the theme only in the window. The drawings of the entries, of the foot of the column and the icon of the program come with Arcana: they were made for it, under GPL-2.0-or-later, and hold their own colours (VertOurs, 2026-12-29; ADR 0011). Every other icon comes from the theme of the system, by its name.
+10. A familiar layout: categories on the left, entries on the right, as in the current control center (VertOurs, 2026-12-18). Never its code, nor an image of another project, nor the logo of Mageia. The interface follows the KDE Human Interface Guidelines.
 
 ## Scope of version 1 (the launcher)
 
-- A catalog of entries (tool, category, name, icon, command, desktop-specific alternatives, Mageia package) stored in a TOML data file (ADR 0004), read with `tomllib` (Mageia 10 ships Python 3.13).
+- A catalog of entries (tool, category, name, command, desktop-specific alternatives, Mageia package) stored in a TOML data file (ADR 0004), read with `tomllib` (Mageia 10 ships Python 3.13).
 - The catalog follows VertOurs's tool decisions in `docs/INVENTORY.md`.
 - A window with categories on the left and entries on the right. The model for the two columns is Plasma's System Settings.
-- Each entry has its icon, a name in everyday language and a one-sentence description ("Disks and partitions", not "diskdrake").
+- Each entry has its drawing, a name in everyday language and a one-sentence description ("Disks and partitions", not "diskdrake").
+- Two views of the entries, cards (the first one that a new user sees) or a list, and the choice is kept (VertOurs, 2026-12-29; ADR 0011).
+- A general menu: the keyboard shortcuts, a problem to report, About (VertOurs, 2026-12-29).
 - Search is the way in: the cursor is in the search field when the window opens.
 - A missing tool is never hidden: its entry offers to install the Mageia package that provides it, as the current control center does (its `progs.conf` mechanism; check it on the official sources). The installation goes through graphical tools that ask for privileges themselves (VertOurs, 2026-12-25): Emporium when it is installed and knows the application, otherwise dnfdragora, Mageia's graphical tool for dnf. Never urpmi (ADR 0009, "Missing tool").
 - Every desktop is supported from version 1 (VertOurs, 2026-12-18):
@@ -54,7 +56,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
   - `XDG_CURRENT_DESKTOP` is a colon-separated list, read in order ([Desktop Entry Specification](https://specifications.freedesktop.org/desktop-entry/latest-single/), checked on 2026-12-23). The registered names are `KDE` (not "Plasma"), `GNOME` and `XFCE` ([registry](https://specifications.freedesktop.org/menu/1.0/onlyshowin-registry.html)). Values of each desktop on Mageia 10: `docs/INVENTORY.md`, "Desktop names".
   - The exact TOML schema is in ADR 0009. "Desktop-neutral tools first" (principle 3) does not change.
   - The window is dark when the desktop is dark, on every desktop that tells it, and follows a change (ADR 0010).
-- Another tool: when two installed tools or more can open an entry, a small button on its line lets the user prefer another one, GParted instead of KDE Partition Manager for example, and go back to the default choice. The choice is kept in a file of the user (`~/.config/arcana/settings.json`); the shared catalog does not change (VertOurs, 2026-12-25 and 2026-12-28; ADR 0009, "Another tool").
+- Another tool: when two installed tools or more can open an entry, its menu lets the user prefer another one, GParted instead of KDE Partition Manager for example, and go back to the default choice. The right button of the mouse, the Menu key and Shift+F10 open it. The small button that each line had is gone since 0.9.0: a window to choose the tools comes in 0.10.0 (VertOurs, 2026-12-29). The choice is kept in a file of the user (`~/.config/arcana/settings.json`); the shared catalog does not change (VertOurs, 2026-12-25 and 2026-12-28; ADR 0009, "Another tool").
 - Launching a tool starts it as a separate process; launch errors are shown clearly.
 - Full keyboard navigation, screen reader labels, light and dark themes, HiDPI.
 - Translations:
