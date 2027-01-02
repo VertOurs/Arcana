@@ -39,5 +39,12 @@
       <image type="source" width="1566" height="972">https://raw.githubusercontent.com/VertOurs/Arcana/main/docs/screenshots/arcana-tools.png</image>
     </screenshot>
   </screenshots>
+  <releases>
+    <release version="1.0.0" date="2027-01-03">
+      <description>
+        <p>First published version: one window that finds and opens the settings of the system, on Plasma, GNOME, Xfce, MATE, LXQt and Cinnamon.</p>
+      </description>
+    </release>
+  </releases>
   <content_rating type="oars-1.1"/>
 </component>

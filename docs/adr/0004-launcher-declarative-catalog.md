@@ -17,4 +17,4 @@ VertOurs wants to start with the simplest useful thing: a launcher. No tool is r
 ## Consequences
 
 - Adding or replacing a tool is a data change with a test, not a code change.
-- Catalog strings go through the same translation pipeline as the interface (pipeline chosen in milestone M0, ADR 0006).
+- Catalog strings go through the same translation pipeline as the interface (ADR 0006).

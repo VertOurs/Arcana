@@ -1,6 +1,6 @@
 # ADR 0012: The tools that come with Arcana, and how to choose them
 
-Status: accepted (tools of a new Mageia, window of the tools, opening after an installation, warnings: VertOurs, 2026-12-29; Emporium recommended and never required: VertOurs, 2026-12-30; written by Claude on 2026-12-30). To confirm by VertOurs: the first tool of an entry, the list of the recommended packages, the 30 minutes, the right button of the mouse, the padlock (`docs/internal/STATE.md`, "Decisions waiting for VertOurs")
+Status: accepted (tools of a new Mageia, window of the tools, opening after an installation, warnings: VertOurs, 2026-12-29; Emporium recommended and never required: VertOurs, 2026-12-30; the first tool of an entry, the list of the recommended packages, the print service left off, the 30 minutes, the right button of the mouse, the padlock: VertOurs, 2027-01-02; written by Claude on 2026-12-30)
 
 ## Context
 
@@ -12,7 +12,7 @@ Arcana stays a launcher: it installs nothing itself, asks for no password, and o
 
 ### The first tool of an entry
 
-The default tool is the one that a new user of this desktop expects (Claude, 2026-12-30, to confirm; `docs/SPEC.md`, principle 3):
+The default tool is the one that a new user of this desktop expects (Claude, 2026-12-30; accepted by VertOurs, 2027-01-02; `docs/SPEC.md`, principle 3):
 
 1. the tool of the desktop, when it does the job;
 2. otherwise the one of Mageia;
@@ -59,6 +59,6 @@ It comes from the field `asks_password` of the catalog, written from the rules o
 - On Plasma, print-manager brings Avahi and CUPS. Seen on 2026-12-30 and 31 in a container with systemd, started again after the installation:
   - Avahi is switched on (`avahi-daemon.service` and its socket). It starts with the computer, or as soon as a program asks for it, and listens on UDP port 5353. It tells the local network the name of the computer, and that SSH answers on port 22, even without an SSH server (`/etc/avahi/services/ssh.service`, a file of the package avahi).
   - CUPS is installed but stays off: its package asks for the preset of `cups.service`, and no rule of Mageia switches that one on. The page "Printers" of Plasma then says that the print services are not available, until the user switches `cups` on in "System services". CUPS then listens on TCP port 631, on every network card (`Listen *:631` in the file of Mageia).
-  - Arcana switches nothing on by itself: a service that listens on the network is a choice of the user, and a launcher sets nothing. To confirm by VertOurs (`docs/internal/STATE.md`).
+  - Arcana switches nothing on by itself: a service that listens on the network is a choice of the user, and a launcher sets nothing (accepted by VertOurs, 2027-01-02).
 - Timeshift 25.12.2, the version of Mageia 10, may crash at its first start: its authors corrected it in 26.11.0. It did not in a container (2026-12-31): its assistant opened and closed.
 - A new default tool needs its line in the spec file: `CONTRIBUTING.md`, "Add or replace a tool".

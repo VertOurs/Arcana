@@ -86,7 +86,7 @@ The window gives the text to `core/control_center.py`, which gives `core/search.
 | `docs/screenshots/` | The pictures of the README and of the software centers (AppStream file), taken in containers with fake commands |
 | `scripts/translations.py` | Update, compile and merge the translations |
 | `tests/` | Same layout as `src/arcana/`, plus `tests/checks/` for the helpers and `tests/acceptance/` for the acceptance test, with a fake VBoxManage |
-| `LICENSES/` | Licence of the code taken from another project (BSD-3-Clause, Emporium: `scripts/acceptance/`) |
+| `LICENSES/` | Licence of the code taken from another project (BSD-3-Clause, Emporium: `scripts/acceptance/` and `tests/acceptance/`) |
 
 ## Five levels of tests
 
@@ -108,12 +108,12 @@ The only source is `__version__` in `src/arcana/__init__.py`. `scripts/checks/ch
 
 The package requires none of the tools of the catalog. It recommends (`Recommends`) the ones that Arcana opens first and that a new Mageia does not have, with a condition for each desktop: ADR 0012, and the list in `docs/DEPENDENCIES.md`, "The tools". `tests/core/test_new_system.py` compares the spec file with the catalog. dnfdragora, which installs the others, and breeze-common, for the dark mode outside Plasma, are recommended too. So is Emporium, which is in no repository of Mageia: dnf passes over its name.
 
-`packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint 1.11 gives no error and ten warnings (read again on 2026-12-29 with the RPM 0.8.0; `no-cleaning-of-buildroot` comes twice). The warnings, and why they stay:
+`packaging/arcana.spec` follows the habits of Mageia's Python packages (`%pyproject_*` macros). rpmlint 1.11 gives no error and ten warnings (read again on 2026-12-31 with the RPM 1.0.0; `no-cleaning-of-buildroot` comes twice). The warnings, and why they stay:
 
 | Warning | Reason |
 |---|---|
 | `no-signature`, `no-packager-tag`, `no-changelogname-tag` | Mageia's build system signs the package and writes the packager and the changelog |
 | `no-cleaning-of-buildroot`, `no-%clean-section`, `no-buildroot-tag` | Old rules: current RPM does this itself, as rpmlint says |
 | `python-naming-policy-not-applied` | Arcana is an application, not a Python library |
-| `invalid-url Source0` | No published archive yet: CI makes it from the repository |
+| `invalid-url Source0` | It is the name of a file, not an address: the CI makes this archive from the repository |
 | `no-manual-page-for-binary` | `arcana --help` says it all: two options, and the ones of Qt |

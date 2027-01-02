@@ -17,4 +17,4 @@ The control center targets Mageia exclusively. It needs direct access to the hos
 ## Consequences
 
 - CI has two jobs: `check` (fast, PyPI dependencies, headless Qt) and `mageia` (Mageia 10 container, system packages, tests and RPM build).
-- The exact Mageia 10 container image tag must be verified in milestone M0 (official image on Docker Hub).
+- The container image is the official one of Docker Hub, `mageia:10`, pinned by its digest in `packaging/ci/image.txt`.

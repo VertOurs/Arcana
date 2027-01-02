@@ -2,7 +2,7 @@
 
 Name: Arcana, as the English word (VertOurs, 2026-12-15). Former name: CCA, for "Centre de Contrôle Alternatif". The name avoids the word "Mageia" because the project is unofficial. Python package, command and RPM: `arcana`. The repository is `VertOurs/Arcana` (`ccm` until December 2026).
 
-Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software. The name stays (VertOurs, 2026-12-30).
+Name checked on 2026-12-15: no package named arcana in Mageia (Cauldron core), Arch or Flathub; the US trademark application ARCANA 99609111 covers unrelated data-ingestion software. VertOurs checked the name on 2026-12-30, and keeps "Arcana".
 
 ## Goal
 
@@ -29,7 +29,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 1. Maintainable without a guru: every choice must be understandable and fixable by an ordinary Python developer.
 2. No rewriting of tools. Mageia-specific tools without an equivalent are kept as they are.
-3. The first tool of an entry is the one that a new user of this desktop expects (Claude, 2026-12-30, to confirm by VertOurs; ADR 0012): the tool of the desktop when it does the job, otherwise the one of Mageia, otherwise a neutral one. The other tools stay a choice of the user. Until 0.9.0, the neutral tools came first. The disks were decided one by one: KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere (VertOurs, 2026-12-25).
+3. The first tool of an entry is the one that a new user of this desktop expects (Claude, 2026-12-30; accepted by VertOurs, 2027-01-02; ADR 0012): the tool of the desktop when it does the job, otherwise the one of Mageia, otherwise a neutral one. The other tools stay a choice of the user. Until 0.9.0, the neutral tools came first. The disks were decided one by one: KDE Partition Manager on Plasma, GNOME Disks on GNOME, GParted elsewhere (VertOurs, 2026-12-25).
 4. No duplication of the desktop's own settings.
 5. Native windows only, no web interface.
 6. Data-driven: adding or replacing a tool means editing the catalog, not the code.
@@ -59,7 +59,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
   - The exact TOML schema is in ADR 0009.
   - The window is dark when the desktop is dark, on every desktop that tells it, and follows a change (ADR 0010).
 - Another tool: the window "Choose the tools" has every entry that several tools can open, GParted instead of KDE Partition Manager for example (VertOurs, 2026-12-29; it takes the place of the small button of each line, then of its menu). It opens from the general menu, and on an entry with the right button of the mouse, the Menu key or Shift+F10. It names the default tool, installs a missing one, and says what to know before a change when it matters. The choice is kept in a file of the user (`~/.config/arcana/settings.json`); the shared catalog does not change (VertOurs, 2026-12-25 and 2026-12-28; ADR 0009, "Another tool").
-- A padlock shows on what asks for a password when it opens (Claude, 2026-12-30, to confirm by VertOurs; ADR 0012).
+- A padlock shows on what asks for a password when it opens (Claude, 2026-12-30; accepted by VertOurs, 2027-01-02; ADR 0012).
 - Launching a tool starts it as a separate process; launch errors are shown clearly.
 - Full keyboard navigation, screen reader labels, light and dark themes, HiDPI.
 - Translations:
@@ -80,7 +80,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 - An "Administrator" checkbox (wheel group) in user management.
 - A Conky configuration tool.
 - A Secure Boot tool that automates sbctl.
-- The ideas listed in `ROADMAP.md`, section "After version 1 (ideas, not scheduled)".
+- The ideas listed in `ROADMAP.md`, section "After version 1".
 
 ## Definition of done for version 1
 
@@ -96,7 +96,7 @@ The project is unofficial. If Mageia adopts it, good; otherwise it is a portfoli
 
 Answered by the acceptance test (`scripts/acceptance/README.md`):
 
-- Do the drak* tools launch correctly from Arcana on Wayland? Yes on Plasma, in the virtual machine: drakrpm, drakrpm-editmedia, drakboot, drakhardware, draknetcenter, drakinvictus and drakclock; and in a container, drakxservices and drakrpm-update (2026-12-31). Not drakfirewall, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Not in every Wayland session: with the compositor labwc (Xfce and LXQt on Wayland, both optional), the tools that run as root cannot open a window, and Arcana says so (ADR 0009, "Launch"; seen in a container, 2026-12-29).
+- Do the drak* tools launch correctly from Arcana on Wayland? Yes on Plasma, in the virtual machine: drakrpm, drakrpm-editmedia, drakboot, drakhardware, draknetcenter, drakinvictus, drakclock, drakxservices and drakrpm-update. Not drakfirewall, whatever starts it: a defect of Mageia (`docs/INVENTORY.md`, "Facts to keep in mind"). Not in every Wayland session: with the compositor labwc (Xfce and LXQt on Wayland, both optional), the tools that run as root cannot open a window, and Arcana says so (ADR 0009, "Launch"; seen in a container, 2026-12-29).
 
 Answered by VertOurs on 2026-12-28:
 

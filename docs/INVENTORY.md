@@ -5,7 +5,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 ## Rules
 
 - A retired tool keeps its entry in Arcana: the entry opens the matching setting of the current desktop, or the replacement below.
-- The first tool of an entry is the one of the desktop when it does the job, otherwise the one of Mageia, otherwise a neutral one (Claude, 2026-12-30, to confirm by VertOurs; ADR 0012). The others stay a choice of the user. The disks were decided one by one (VertOurs, 2026-12-25).
+- The first tool of an entry is the one of the desktop when it does the job, otherwise the one of Mageia, otherwise a neutral one (Claude, 2026-12-30; accepted by VertOurs, 2027-01-02; ADR 0012). The others stay a choice of the user. The disks were decided one by one (VertOurs, 2026-12-25).
 - Tools that do not work are removed clearly rather than kept.
 
 ## Replaced
@@ -74,13 +74,13 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 
 ## Software management
 
-Decided on 2026-12-15: the entry that installs and removes software launches Emporium (separate project, VertOurs/Emporium). Launch command: `emporium` (given by VertOurs on 2026-12-24 from its spec file; not tried).
+Decided on 2026-12-15: the entry that installs and removes software launches Emporium (separate project, VertOurs/Emporium). Launch command: `emporium` (given by VertOurs on 2026-12-24 from its spec file; opened in the virtual machine since 2026-12-26).
 
-Proposed:
+What the entries open:
 
 - If Emporium is not installed, the entry launches rpmdrake. Emporium is not in the Mageia repositories, so the entry does not offer to install it. It is recommended by the package of Arcana, and never required (VertOurs, 2026-12-30).
 - Updates have their own entry since 0.10.0 (VertOurs, 2026-12-29): the page of the updates of Emporium (`emporium --mode update`), otherwise Mageia Update (`drakrpm-update`).
-- Media setup: the page "Sources" of Emporium (`emporium --mode sources`), otherwise drakrpm-editmedia when Emporium is not installed (VertOurs, 2026-12-25). The option was checked in Emporium 1.0.0. When Emporium is already open, its window should come forward and change page (read in its `discover/main.cpp`): to verify in the virtual machine.
+- Media setup: the page "Sources" of Emporium (`emporium --mode sources`), otherwise drakrpm-editmedia when Emporium is not installed (VertOurs, 2026-12-25). The option was checked in Emporium 1.0.0. When Emporium is already open, its window changes page (seen in the virtual machine on 2026-12-26).
 - Update notifications stay mgaapplet.
 
 ### Two lists of sources
@@ -178,11 +178,11 @@ The binary package matters for installation: many tools come from `drakxtools-cu
 | GNOME Fonts (fallback) | | | gnome-font-viewer | none |
 | cabextract (Microsoft fonts) | | | cabextract | none |
 
-Not in Mageia 10 nor Cauldron under the expected package names (checked on 2026-12-10 and 2026-12-12): realmd, Timekpr-nExT, Font Manager, Gear Lever, Microsoft core fonts. Decided on 2026-12-15: package all of them for Mageia, outside this repository, before M2. Microsoft core fonts: their licence probably forbids redistribution, so the package would likely be a downloader (to verify).
+Not in Mageia 10 nor Cauldron under the expected package names (checked on 2026-12-10 and 2026-12-12): realmd, Timekpr-nExT, Font Manager, Gear Lever, Microsoft core fonts. Decided on 2026-12-15: package all of them for Mageia, outside this repository. On 2026-12-31, none of them is in Mageia 10 (core). Microsoft core fonts: their licence probably forbids redistribution, so the package would likely be a downloader (to verify).
 
 ## Checked for the first catalog (M1)
 
-Read on 2026-12-24 in the packages of the official Mageia 10 repositories (core/release and core/updates, x86_64): file lists, launch scripts, polkit rules, desktop files. Nothing was started: the real behaviour on a desktop is in the manual test of M1. The catalog is `src/arcana/data/catalog.toml`.
+Read on 2026-12-24 in the packages of the official Mageia 10 repositories (core/release and core/updates, x86_64): file lists, launch scripts, polkit rules, desktop files. Nothing was started that day. The real behaviour was seen later, in a virtual machine (`scripts/acceptance/README.md`). The catalog is `src/arcana/data/catalog.toml`.
 
 | Entry | Command | Package that holds it | Password |
 |---|---|---|---|

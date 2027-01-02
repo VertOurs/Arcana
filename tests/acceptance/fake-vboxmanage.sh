@@ -18,7 +18,9 @@ case $1 in
         ;;
     snapshot)
         case $3 in
-            list) printf 'SnapshotName="arcana-base-0"\nSnapshotName-1="arcana-base-1"\nCurrentSnapshotName="arcana-base-1"\n' ;;
+            list) printf 'SnapshotName="arcana-base-0"\nSnapshotName-1="arcana-base-1"\nCurrentSnapshotName="arcana-base-1"\n'
+                # A long history of snapshots
+                seq -f 'SnapshotName-1-%.0f="later"' "${MOCK_SNAPSHOTS:-0}" ;;
             restore) [ "$4" = arcana-base-1 ] || exit 1; echo saved > "$state/vmstate" ;;
             *) echo "the mock does not know: $*" >&2; exit 2 ;;
         esac

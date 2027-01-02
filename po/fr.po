@@ -430,7 +430,8 @@ msgid ""
 "installation"
 msgstr ""
 "application;programme;paquet;désinstaller;rpmdrake;emporium;logiciel;appli;"
-"installation;programmes;paquets;télécharger;jeu;jeux;codecs;flatpak;dnf;dnfdragora"
+"installation;programmes;paquets;télécharger;jeu;jeux;codecs;flatpak;dnf;"
+"dnfdragora"
 
 #. The name of the entry "updates"
 #: src/arcana/data/catalog.toml
@@ -1350,3 +1351,11 @@ msgstr "Le matériel et les disques, en liste"
 #: packaging/io.github.vertours.Arcana.metainfo.xml.in
 msgid "Another tool for the same task"
 msgstr "Un autre outil pour la même tâche"
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid ""
+"First published version: one window that finds and opens the settings of the "
+"system, on Plasma, GNOME, Xfce, MATE, LXQt and Cinnamon."
+msgstr ""
+"Première version publiée : une seule fenêtre pour trouver et ouvrir les "
+"réglages du système, sous Plasma, GNOME, Xfce, MATE, LXQt et Cinnamon."

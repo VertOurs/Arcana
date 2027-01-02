@@ -130,3 +130,12 @@ def test_the_services_and_the_ports(guest: Guest) -> None:
     assert lines[0] == "avahi-daemon.service enabled inactive"
     assert lines[2] == "cups.service not-found inactive"
     assert lines[-1] == "port udp 0.0.0.0:5353 avahi-daemon"
+
+
+def test_a_crash_that_is_still_written_is_waited_for(guest: Guest) -> None:
+    """The list of the units comes in two parts, as from a busy system: the first one is enough to wait."""
+    units = "systemctl() { echo first; command sleep 0.2; echo second; }; sudo() { :; }"
+    said = guest.call(f"{units}; sleep() {{ echo waited; }}; seq() {{ echo 0; }}; crash_list")
+    assert said.splitlines()[1:] == ["waited"]
+    said = guest.call("systemctl() { :; }; sudo() { :; }; sleep() { echo waited; }; crash_list")
+    assert said.splitlines()[1:] == []
