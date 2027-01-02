@@ -11,6 +11,8 @@ QQC2.Menu {
     // The button that opens the menu.
     required property Item button
     required property string version
+    // The window "Choose the tools": the entries open it too.
+    required property T.Popup toolsDialog
     // What the user chose, opened once the menu is closed: both would take the keyboard at once.
     property T.Popup next: null
 
@@ -49,6 +51,11 @@ QQC2.Menu {
         } else {
             button.forceActiveFocus();
         }
+    }
+
+    QQC2.MenuItem {
+        text: qsTr("Choose the tools...")
+        onTriggered: menu.next = menu.toolsDialog
     }
 
     QQC2.MenuItem {

@@ -6,6 +6,81 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-31
+
+Only fixes: what three reviews of 0.10.1 found.
+
+### Fixed
+
+- On a busy computer, a screen reader said "Arcana" when the window opened, but not that the keyboard was in the search field. It says it each time now.
+- "Printers" no longer says that System Settings is not installed when only its page of the printers is missing: Arcana says that a component is missing. The same for every page of System Settings.
+- When a tool opens by itself after its installation, Arcana says that a password may be asked for.
+- "No" to the first question of Mageia Update: Arcana no longer says that it was not opened, but that it closed before the end.
+- "Printers" outside Plasma and GNOME: "No" to the packages that system-config-printer asks for is no longer an error in red. Arcana says that it closed before the end.
+- The French messages are right for every name of a tool: "L'outil « Disques (GNOME) » n'est pas installé".
+- The search for "cups" shows "System services", where the print service is switched on, before "Printers".
+- In French, the search finds "ram", "télécharger un jeu", "flatpak" and "dnf", and shows the right tool first for "nettoyer mon ordinateur" and "mettre en veille".
+- A double-click on the package no longer asks to choose between two interfaces of dnfdragora, GTK or Qt.
+- Enter presses the buttons of a message, "Install" first of all. Only the space bar did.
+- Without a graphics driver, the lines of "Choose the tools" that are out of its list no longer hide its title and its buttons.
+
+### Added
+
+- "Printers" says how to switch printing on, when it is off. Mageia leaves it off, and Arcana does not touch it.
+
+### Changed
+
+- The message of a missing tool says what to do in dnfdragora: click Ok, then type the administrator password.
+
+## [0.10.1] - 2026-12-31
+
+No new function: Arcana was tried from a new Mageia that has nothing but its package, and its documents read again.
+
+### Added
+
+- A software center can show pictures of Arcana.
+- [SECURITY.md](SECURITY.md) says how to check the package, what Arcana writes on the disk, and which services its package brings.
+- The README says what a new system shows: the print service is off until you switch it on, and "System logs" shows an ordinary user their own session only.
+
+### Fixed
+
+- ManaFirewall and firewall-config, the tools of "Firewall" when firewalld runs, have their padlock: they ask for a password when they open.
+- The search finds more words in the plural: "servers", "errors", "miroirs", "programmes".
+
+### Changed
+
+- The acceptance test begins as a new user does: without Emporium, with every tool opened for the first time, the updates, the button "Install", and the package opened with a double-click.
+
+## [0.10.0] - 2026-12-30
+
+The tools: the usual ones come with Arcana, and a window chooses them.
+
+### Added
+
+- A window, "Choose the tools...", in the general menu: for each task, the tools that can do it, the one that opens now, the default one, and the ones that are not installed, with a button to install them. A few words say what each one is good for, and a warning what to know before a change, when it matters. A button goes back to the default choices. A right click on an entry, the Menu key or Shift+F10 opens it on that entry.
+- The usual tools come with the package: dnf installs, for your desktop, what a new Mageia does not have (backups, disks, disk space, logs, fonts, printers). They are recommended, not required: `--setopt=install_weak_deps=False` leaves them out.
+- A tool installed with the button "Install" opens by itself once it is there. No second click on the entry.
+- An entry "Updates", apart from "Install and remove software". It opens Emporium on its updates, or Mageia Update.
+- A padlock shows what asks for a password, on the entries and in the window of the tools. A screen reader says it.
+
+### Changed
+
+- "System services" opens the tool of Mageia, drakxservices, in your language. SystemdGenie, more complete but in English, stays a choice.
+- "Free up space" shows first what takes up room, with the tool of your desktop. BleachBit, for experienced users, stays a choice.
+- The message of a missing tool says what comes next: which program the button opens, and that the tool then opens by itself.
+
+### Removed
+
+- The entry "Old kernels": it opened a terminal.
+- The menu of the other tools on each entry: the new window replaces it.
+
+### Fixed
+
+- "Date and time" on Plasma: the tab of the time zone was empty on a new Mageia, because a package was missing (`qtlocation6`). It comes with Arcana now; without it, the clock of Mageia opens.
+- "Printers" on Plasma: the page and the print service were missing on a new Mageia. Their packages come with Arcana now. Mageia leaves the service off: the page says so until you switch `cups` on in "System services".
+- Closing Mageia Update at its first question is not an error.
+- In the list, the label of a missing tool stays on one line when there is room for it.
+
 ## [0.9.0] - 2026-12-30
 
 A new window. The tools, their names and the search do not change.

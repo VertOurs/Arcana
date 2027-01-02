@@ -19,9 +19,20 @@ COMMAND_NAME = re.compile(r"[^\s/]+")
 PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 
 ROOT_FIELDS = ("installer", "category", "entry")
-INSTALLER_FIELDS = ("tool", "command")
+INSTALLER_FIELDS = ("tool", "command", "steps")
 CATEGORY_FIELDS = ("id", "name", "icon")
-ENTRY_FIELDS = ("id", "category", "name", "description", "keywords", "alternative")
+ENTRY_FIELDS = (
+    "id",
+    "category",
+    "name",
+    "description",
+    "keywords",
+    "about_change",
+    "change_is_risky",
+    "advice",
+    "advice_without",
+    "alternative",
+)
 ALTERNATIVE_FIELDS = (
     "tool",
     "command",
@@ -31,6 +42,9 @@ ALTERNATIVE_FIELDS = (
     "desktops",
     "elsewhere",
     "root_window",
+    "asks_password",
+    "cancel_status",
+    "note",
 )
 # The fields that name a tool for an installer.
 NAMES = ("package", "appstream")
@@ -58,6 +72,8 @@ class Installer:
     command: tuple[str, ...]
     # The field that its command holds.
     name: str
+    # What the user does in its window until the missing tool is there. Without it, Arcana says nothing.
+    steps: str = ""
 
 
 @dataclass(frozen=True)
@@ -76,6 +92,14 @@ class Alternative:
     elsewhere: bool = False
     # Its window runs as root, on X11: some Wayland sessions refuse it.
     root_window: bool = False
+    # It asks for a password when it opens. Not the same as root_window: polkit lets some tools go through.
+    asks_password: bool = False
+    # Its exit status when the user refuses its first question. Without it, that end is an error.
+    cancel_status: int | None = None
+    # A few words that help to choose between the tools of an entry.
+    note: str = ""
+    # Only for the tool that installs another one: the field of Installer.
+    steps: str = ""
 
 
 @dataclass(frozen=True)
@@ -89,6 +113,12 @@ class Entry:
     alternatives: tuple[Alternative, ...]
     # Other words that people type to find it, with ";" between them, as in a desktop file.
     keywords: str = ""
+    # What to know before another tool is chosen, and whether that can do harm.
+    about_change: str = ""
+    change_is_risky: bool = False
+    # What to say when a tool of the entry opens while a file or a folder of the system is not there.
+    advice: str = ""
+    advice_without: str = ""
 
 
 @dataclass(frozen=True)
@@ -132,9 +162,24 @@ class _Table:
         return texts
 
     def flag(self, field: str) -> bool:
-        if self.value(field) is not True:
+        """A field that is only written when it is true."""
+        if field not in self.values:
+            return False
+        if self.values[field] is not True:
             raise self.error(field, "must be true, or left out")
         return True
+
+    def words(self, field: str) -> str:
+        """A text that may be left out."""
+        return self.text(field) if field in self.values else ""
+
+    def status(self, field: str) -> int | None:
+        """An exit status that may be left out. 0 is already a normal end."""
+        value = self.values.get(field)
+        # In Python, true is a number too.
+        if value is None or (type(value) is int and 0 < value < 256):
+            return value
+        raise self.error(field, "must be a number from 1 to 255")
 
     def tables(self, field: str) -> list[dict[str, object]]:
         value = self.value(field)
@@ -173,7 +218,7 @@ def _installer(table: _Table) -> Installer:
     names = PLACEHOLDER.findall(" ".join(command[1:]))
     if len(names) != 1 or names[0] not in NAMES:
         raise table.error("command", 'its arguments must hold "{package}" or "{appstream}", once')
-    return Installer(table.text("tool"), command, names[0])
+    return Installer(table.text("tool"), command, names[0], table.words("steps"))
 
 
 def _alternative(table: _Table) -> Alternative:
@@ -182,7 +227,7 @@ def _alternative(table: _Table) -> Alternative:
     if not all(path.startswith("/") for path in needs):
         raise table.error("needs", 'every item must be a full path, which starts with "/"')
     desktops = table.texts("desktops") if "desktops" in table.values else ()
-    elsewhere = "elsewhere" in table.values and table.flag("elsewhere")
+    elsewhere = table.flag("elsewhere")
     if elsewhere and not desktops:
         raise table.error("elsewhere", 'only for a tool that has the field "desktops"')
     return Alternative(
@@ -193,7 +238,10 @@ def _alternative(table: _Table) -> Alternative:
         needs=needs,
         appstream=table.text("appstream") if "appstream" in table.values else None,
         elsewhere=elsewhere,
-        root_window="root_window" in table.values and table.flag("root_window"),
+        root_window=table.flag("root_window"),
+        asks_password=table.flag("asks_password"),
+        cancel_status=table.status("cancel_status"),
+        note=table.words("note"),
     )
 
 
@@ -206,18 +254,35 @@ def _entry(table: _Table, known: Iterable[str], categories: Iterable[str]) -> En
         _alternative(_Table(f"{table.place}, alternative {number}", values, ALTERNATIVE_FIELDS))
         for number, values in enumerate(table.tables("alternative"), start=1)
     ]
-    commands = [tool.command[0] for tool in alternatives]
-    twice = sorted({command for command in commands if commands.count(command) > 1})
-    if twice:
-        # The settings of the user name a tool of an entry by this word.
-        raise table.error("alternative", f'two tools start with the command "{twice[0]}"')
+    # The settings of the user name a tool of an entry by the first word of its command, and the window
+    # shows it by its name.
+    for problem, words in (
+        ("two tools start with the command", [tool.command[0] for tool in alternatives]),
+        ("two tools have the name", [tool.tool for tool in alternatives]),
+    ):
+        twice = sorted({word for word in words if words.count(word) > 1})
+        if twice:
+            raise table.error("alternative", f'{problem} "{twice[0]}"')
+    about_change = table.words("about_change")
+    change_is_risky = table.flag("change_is_risky")
+    if change_is_risky and not about_change:
+        raise table.error("change_is_risky", 'only with the field "about_change", which says the risk')
+    advice, advice_without = table.words("advice"), table.words("advice_without")
+    if (advice != "") != advice_without.startswith("/"):
+        raise table.error(
+            "advice", 'only with the field "advice_without", a full path, which starts with "/"'
+        )
     return Entry(
         id=identifier,
         category=category,
         name=table.text("name"),
         description=table.text("description"),
         alternatives=tuple(alternatives),
-        keywords=table.text("keywords") if "keywords" in table.values else "",
+        keywords=table.words("keywords"),
+        about_change=about_change,
+        change_is_risky=change_is_risky,
+        advice=advice,
+        advice_without=advice_without,
     )
 
 

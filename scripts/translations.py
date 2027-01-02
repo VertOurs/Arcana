@@ -28,8 +28,15 @@ CATALOG = "src/arcana/data/catalog.toml"
 # What a translator must know about a field of the catalog.
 CATALOG_NOTES = {
     "keywords": ": words that people type to find it, with ; between them.\n"
-    "#. Write the usual words of your language, as many as you like. Keep the names of programs."
+    "#. Write the usual words of your language, as many as you like. Keep the names of programs.",
+    "about_change": ": what to know before another tool is chosen.",
+    "advice": ": what to say when its tool opens. Name the buttons as drakxservices does in your language.",
 }
+STEPS_NOTE = (
+    "What to do in the window of {tool} to install a tool. It takes the place of {{steps}} in another text,\n"
+    "#. after a colon. Name the button as {tool} does in your language."
+)
+NOTE_NOTE = "A few words under the name of the tool {tool}, to help to choose it. Keep it short."
 
 TOOL_NOTE = (
     "The name of a tool. Write the name that its own desktop file has in your language, and the\n"
@@ -98,7 +105,7 @@ def extract_catalog() -> str:
         f'#: {CATALOG}\nmsgid {json.dumps(table[field], ensure_ascii=False)}\nmsgstr ""\n'
         for kind in ("category", "entry")
         for table in content[kind]
-        for field in ("name", "description", "keywords")
+        for field in ("name", "description", "keywords", "about_change", "advice")
         if field in table
     ]
     tools = [*content["installer"], *(tool for entry in content["entry"] for tool in entry["alternative"])]
@@ -106,6 +113,19 @@ def extract_catalog() -> str:
     texts += [
         f'#. {TOOL_NOTE}\n#: {CATALOG}\nmsgid {json.dumps(name, ensure_ascii=False)}\nmsgstr ""\n'
         for name in dict.fromkeys(tool["tool"] for tool in tools)
+    ]
+    texts += [
+        f"#. {STEPS_NOTE.format(tool=installer['tool'])}\n#: {CATALOG}\n"
+        f'msgid {json.dumps(installer["steps"], ensure_ascii=False)}\nmsgstr ""\n'
+        for installer in content["installer"]
+        if "steps" in installer
+    ]
+    # msguniq keeps one text when two tools have the same note.
+    texts += [
+        f"#. {NOTE_NOTE.format(tool=tool['tool'])}\n#: {CATALOG}\n"
+        f'msgid {json.dumps(tool["note"], ensure_ascii=False)}\nmsgstr ""\n'
+        for tool in tools
+        if "note" in tool
     ]
     return "\n".join(texts)
 

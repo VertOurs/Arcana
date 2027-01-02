@@ -7,7 +7,15 @@ from pathlib import Path
 import pytest
 
 from arcana.core.catalog import Alternative, Entry
-from arcana.core.selection import by_preference, choose, current_desktops, is_installed, offered, suggest
+from arcana.core.selection import (
+    by_preference,
+    choose,
+    current_desktops,
+    is_installed,
+    listed,
+    offered,
+    suggest,
+)
 
 NEUTRAL = Alternative("Neutral", ("neutral",), None, ())
 PACKAGED = Alternative("Packaged", ("packaged",), "packaged", ())
@@ -100,13 +108,12 @@ def test_suggests_a_tool_even_without_package() -> None:
 ANYWHERE = Alternative("Anywhere", ("anywhere",), "anywhere", ("OTHER",), elsewhere=True)
 SERVICE = Alternative("Service", ("service-tool",), "service", (), ("/run/service",))
 SERVICE_PAGE = Alternative("Service Page", ("service-page",), "page", ("DESK",), ("/run/service",))
-TWICE = Alternative("Neutral", ("terminal", "neutral"), None, ("DESK",))
 CHOICES = Entry(
     "clock",
     "system",
     "Clock",
     "Set the clock.",
-    (SERVICE, NEUTRAL, PACKAGED, DESK, OTHER, ANYWHERE, SERVICE_PAGE, TWICE),
+    (SERVICE, NEUTRAL, PACKAGED, DESK, OTHER, ANYWHERE, SERVICE_PAGE),
 )
 
 
@@ -126,9 +133,6 @@ CHOICES = Entry(
         (["neutral", "anywhere"], ["OTHER"], [ANYWHERE, NEUTRAL]),
         # The service does not run: its tools are not installed.
         (["neutral", "service-tool", "service-page"], ["DESK"], [NEUTRAL]),
-        # The same name twice: the line of the desktop.
-        (["neutral", "terminal", "packaged"], ["DESK"], [TWICE, PACKAGED]),
-        (["neutral", "terminal", "packaged"], [], [NEUTRAL, PACKAGED]),
     ],
 )
 def test_offers_the_installed_tools_that_work_here(
@@ -158,6 +162,37 @@ def test_offers_only_the_tools_of_a_service_that_runs(
         install(name)
     add_file("/run/service")
     assert offered(CHOICES, desktops) == expected
+
+
+@pytest.mark.parametrize(
+    ("installed", "desktops", "expected"),
+    [
+        # What a package would bring, in the same order. Nobody can bring the neutral tool.
+        ([], ["DESK"], [DESK, OTHER, PACKAGED, ANYWHERE]),
+        ([], ["UNKNOWN"], [PACKAGED, ANYWHERE]),
+        (["neutral"], ["DESK"], [DESK, OTHER, NEUTRAL, PACKAGED, ANYWHERE]),
+        # The tool that opens now stays, even when it is the settings of another desktop.
+        (["desk-settings"], ["UNKNOWN"], [PACKAGED, DESK, ANYWHERE]),
+    ],
+)
+def test_lists_the_tools_that_a_package_would_bring(
+    install: Callable[..., Path], installed: list[str], desktops: list[str], expected: list[Alternative]
+) -> None:
+    for name in installed:
+        install(name)
+    current = choose(CHOICES, desktops)
+    assert listed(CHOICES, desktops, current) == expected
+
+
+def test_lists_only_the_tools_of_a_service_that_runs(
+    install: Callable[..., Path], add_file: Callable[[str], Path]
+) -> None:
+    add_file("/run/service")
+    install("neutral")
+    # Missing or not. The tool that opens now stays, until one of them is installed.
+    assert listed(CHOICES, ["DESK"], choose(CHOICES, ["DESK"])) == [SERVICE_PAGE, SERVICE, NEUTRAL]
+    install("service-tool")
+    assert listed(CHOICES, ["UNKNOWN"], SERVICE) == [SERVICE]
 
 
 def test_opens_the_tool_that_the_user_prefers(install: Callable[..., Path]) -> None:

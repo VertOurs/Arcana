@@ -21,5 +21,23 @@
   <launchable type="desktop-id">io.github.vertours.Arcana.desktop</launchable>
   <url type="homepage">https://github.com/VertOurs/Arcana</url>
   <url type="bugtracker">https://github.com/VertOurs/Arcana/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The settings of the system, as cards</caption>
+      <image type="source" width="1566" height="972">https://raw.githubusercontent.com/VertOurs/Arcana/main/docs/screenshots/arcana.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The same window in dark mode</caption>
+      <image type="source" width="1566" height="972">https://raw.githubusercontent.com/VertOurs/Arcana/main/docs/screenshots/arcana-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The hardware and the disks, as a list</caption>
+      <image type="source" width="1566" height="972">https://raw.githubusercontent.com/VertOurs/Arcana/main/docs/screenshots/arcana-list.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Another tool for the same task</caption>
+      <image type="source" width="1566" height="972">https://raw.githubusercontent.com/VertOurs/Arcana/main/docs/screenshots/arcana-tools.png</image>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
 </component>

@@ -12,7 +12,8 @@
 # Usage: vm-acceptance-guest.sh COMMAND [ARGUMENTS]
 #   version                      the protocol it speaks
 #   status                       sudo, session, agent, keyboard, environment, versions
-#   install                      builds the RPM, installs it with dnf, verifies it (rpm -V)
+#   install                      builds the RPM, installs it with dnf, verifies it (rpm -V), and
+#                                notes the services and the open ports before and after
 #   prepare SCENARIO             the starting state of one scenario
 #   start SCENARIO               the level "info" of polkit, the recorder of the password windows,
 #                                then the scenario (scenarios.py)
@@ -27,9 +28,10 @@
 #   open-session USER SESSION    as root, by "prepare" of the scenarios gnome and xfce: ends the
 #                                session of USER, then sddm opens the session of this file
 #
-# Everything it writes goes to <tree>/build/vm-acceptance/. Root (sudo -n) is used for: dnf, rpm,
-# journalctl, the level of polkitd, the recorder of the password windows (busctl monitor of the
-# system bus), the tools that a scenario could not close, and the change of session.
+# Everything it writes goes to <tree>/build/vm-acceptance/. Root (sudo -n) is used for: dnf,
+# journalctl, ss (which program has each open port), mv (hides the command of Emporium, then puts it
+# back), the level of polkitd, the recorder of the password windows (busctl monitor of the system
+# bus), the tools that a scenario could not close, and the change of session.
 
 set -euo pipefail
 
@@ -38,6 +40,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 RUN=$ROOT/build/vm-acceptance
 SCENARIOS_PY=$ROOT/scripts/acceptance/scenarios.py
 OTHER_DESKTOPS_PY=$ROOT/scripts/acceptance/other_desktops.py
+FRESH_PY=$ROOT/scripts/acceptance/fresh.py
 MONITOR_UNIT=arcana-vm-acceptance-monitor
 # Arcana itself, when a scenario starts the installed command (scenarios.py)
 ARCANA_UNIT=arcana-vm-acceptance-app
@@ -87,10 +90,51 @@ french_is_there() {
     say "traduction française d'Arcana : installée"
 }
 
+# The only RPM of Arcana that this run built
+built_package() {
+    local package
+    package=$(find "$RUN/rpmbuild/RPMS" -name 'arcana-*.noarch.rpm')
+    [ -f "$package" ] || fail "rpmbuild gave no package, or several (see install.log)"
+    printf '%s' "$package"
+}
+
+# The same version may be there already, from another commit or without the optional packages: dnf
+# would keep it.
+remove_arcana() {
+    rpm -q arcana > /dev/null 2>&1 || return 0
+    say "retiré d'abord : $(rpm -q arcana)"
+    dnf_log remove arcana || fail "dnf remove arcana failed (see install.log)"
+}
+
+# As a user does, with the optional packages, and verified
+install_arcana() {
+    local package=$1 differences
+    dnf_log install "$package" || fail "dnf install of the RPM failed (see install.log)"
+    say "installé : $(rpm -q arcana), construit depuis $(git -C "$ROOT" rev-parse HEAD)"
+    french_is_there
+    differences=$(rpm -V arcana 2>&1) || fail "rpm -V arcana: $differences"
+    say "rpm -V arcana : aucune différence"
+}
+
+# The services that the packages recommended by Arcana may switch on, "UNIT ENABLED ACTIVE", then the
+# open ports, "port PROTOCOL ADDRESS PROGRAM". Read by fresh.py.
+services_now() {
+    local unit
+    for unit in avahi-daemon.service avahi-daemon.socket cups.service cups.socket cups.path cups-browsed.service; do
+        printf '%s %s %s\n' "$unit" "$(systemctl is-enabled "$unit" 2> /dev/null || true)" "$(systemctl is-active "$unit" 2> /dev/null || true)"
+    done
+    sudo -n ss --tcp --udp --listening --processes --numeric --no-header \
+        | awk '{ program = $7; sub(/^users:\(\("/, "", program); sub(/".*/, "", program); print "port", $1, $5, program }'
+}
+
+package_names() { rpm -qa --queryformat '%{NAME}\n' | grep -v -x gpg-pubkey | sort -u; }
+
 cmd_install() {
-    local version top package differences requires=()
+    local version top package requires=() built=()
     mkdir -p "$RUN"
     : > "$RUN/install.log"
+    rm -f "$RUN/proved-on-a-new-system.txt"
+    package_names > "$RUN/packages-before.txt"
     top=$RUN/rpmbuild
     rm -rf "$top"
     mkdir -p "$top/SOURCES"
@@ -105,19 +149,46 @@ cmd_install() {
     [ "${#requires[@]}" -gt 0 ] || fail "the BuildRequires of packaging/arcana.spec could not be read (see install.log)"
     dnf_tools install "${requires[@]}" || fail "dnf install of the BuildRequires failed (see install.log)"
     rpmbuild -bb --define "_topdir $top" packaging/arcana.spec >> "$RUN/install.log" 2>&1 || fail "rpmbuild failed (see install.log)"
-    package=$(find "$top/RPMS" -name 'arcana-*.noarch.rpm')
-    [ -f "$package" ] || fail "rpmbuild gave no package, or several (see install.log)"
-    # The same version may be there already, from another commit: dnf would keep it
-    if rpm -q arcana > /dev/null 2>&1; then
-        say "retiré d'abord : $(rpm -q arcana)"
-        dnf_log remove arcana || fail "dnf remove arcana failed (see install.log)"
+    package=$(built_package)
+    # A new Mageia has none of what the build needed: a package left here could hide one that the RPM of
+    # Arcana should ask for
+    mapfile -t built < <(package_names | comm -13 "$RUN/packages-before.txt" -)
+    if [ "${#built[@]}" -gt 0 ]; then
+        dnf_log --setopt=clean_requirements_on_remove=False remove "${built[@]}" || fail "dnf remove of the build packages failed (see install.log)"
     fi
-    # As a user does, with the optional packages
-    dnf_log install "$package" || fail "dnf install of the RPM failed (see install.log)"
-    say "installé : $(rpm -q arcana), construit depuis $(git rev-parse HEAD)"
-    french_is_there
-    differences=$(rpm -V arcana 2>&1) || fail "rpm -V arcana: $differences"
-    say "rpm -V arcana : aucune différence"
+    say "paquets de construction retirés : ${#built[@]}"
+    remove_arcana
+    services_now > "$RUN/services-before.txt"
+    install_arcana "$package"
+    services_now > "$RUN/services-after.txt"
+}
+
+# --- A new Mageia --------------------------------------------------------------------
+
+# Emporium is in the snapshot, but not in a new Mageia. Its package has no repository, so it is never
+# removed. Its command is hidden, which is what Arcana looks at, and it comes back whatever happens.
+EMPORIUM=/usr/bin/emporium
+HIDDEN=$EMPORIUM.hidden-by-the-acceptance-test
+hide_emporium() {
+    if [ -e "$EMPORIUM" ]; then
+        sudo -n mv "$EMPORIUM" "$HIDDEN" || fail "Emporium could not be hidden"
+        say "Emporium: hidden for this scenario"
+    else
+        say "Emporium: not installed"
+    fi
+}
+show_emporium() {
+    [ -e "$HIDDEN" ] || return 0
+    sudo -n mv "$HIDDEN" "$EMPORIUM" || fail "Emporium is still hidden: $HIDDEN"
+    say "Emporium: back"
+}
+
+# After "double-click", whatever it left: Arcana with every tool that dnf brings with it
+restore_arcana() {
+    [ -f "$RUN/double-click-played" ] || return 0
+    remove_arcana
+    install_arcana "$(built_package)"
+    rm "$RUN/double-click-played"
 }
 
 # The tools of the catalog that the snapshot does not have: installed for the run (the next
@@ -134,12 +205,11 @@ install_tools() {
     dnf_tools install "${packages[@]}" || fail "dnf install ${packages[*]} failed: $(tail -n 3 "$RUN/install.log" | tr '\n' ' ')"
 }
 
-# For the button "Install": no tool for the disks nor for the cleaning, whoever installed it, and
-# dnfdragora with its Qt window. The RPM of Arcana only recommends it.
+# For the button "Install" with Emporium: no tool for the disks, whoever installed it.
 prepare_missing() {
     local package wanted=() found=()
-    mapfile -t wanted < <(/usr/bin/python3 "$SCENARIOS_PY" packages disks free-space)
-    [ "${#wanted[@]}" -gt 0 ] || fail "scenarios.py gave no package for the disks and the cleaning"
+    mapfile -t wanted < <(/usr/bin/python3 "$SCENARIOS_PY" packages disks)
+    [ "${#wanted[@]}" -gt 0 ] || fail "scenarios.py gave no package for the disks"
     for package in "${wanted[@]}"; do
         if rpm -q "$package" > /dev/null 2>&1; then found+=("$package"); fi
     done
@@ -147,12 +217,6 @@ prepare_missing() {
     if [ "${#found[@]}" -gt 0 ]; then
         dnf_log remove "${found[@]}" || fail "dnf remove ${found[*]} failed (see install.log)"
     fi
-    if rpm -q dnfdragora > /dev/null 2>&1; then
-        say "dnfdragora: installed with Arcana, or before: $(rpm -q dnfdragora)"
-    else
-        say "dnfdragora: MISSING, installed for this scenario"
-    fi
-    dnf_tools install dnfdragora dnfdragora-qt || fail "dnf install dnfdragora failed (see install.log)"
 }
 
 # The screen reader. Orca does not start without lib64louis20, and its package does not ask for it.
@@ -246,7 +310,14 @@ cmd_prepare() {
     local name
     name=$(scenario_name "${1:-}")
     mkdir -p "$RUN"
+    show_emporium
+    restore_arcana
     case $name in
+        fresh) hide_emporium ;;
+        double-click)
+            hide_emporium
+            touch "$RUN/double-click-played"
+            ;;
         start-light) theme_save; apply_scheme BreezeLight ;;
         start-dark) theme_save; apply_scheme BreezeDark ;;
         cancelled | tools | left-open | software | keyboard) install_tools ;;
@@ -387,7 +458,10 @@ cmd_run_scenario() {
     local name dir rc=0 program=$SCENARIOS_PY
     name=$(scenario_name "${1:-}")
     dir=$RUN/$name
-    case $name in gnome | xfce) program=$OTHER_DESKTOPS_PY ;; esac
+    case $name in
+        gnome | xfce) program=$OTHER_DESKTOPS_PY ;;
+        fresh | double-click) program=$FRESH_PY ;;
+    esac
     # /usr/bin/python3 and the installed package: never the sources of the tree
     env -u PYTHONPATH /usr/bin/python3 "$program" run "$name" "$dir" "$RUN/ack" > "$dir/scenario.log" 2>&1 || rc=$?
     echo "$rc" > "$dir/exit-code"
@@ -436,6 +510,7 @@ cmd_stop() {
     systemctl --user stop "$(unit_of "$name").service" "$ARCANA_UNIT.service" > /dev/null 2>&1 || true
     sudo -n systemctl stop "$MONITOR_UNIT.service" > /dev/null 2>&1 || true
     [ "$name" != screen-reader ] || restore_screen_reader
+    show_emporium
     say "stopped: $name"
 }
 

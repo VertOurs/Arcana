@@ -194,12 +194,29 @@ entry = "language"
 command = "draklocale"
 class = "Draklocale"
 
-# The window is the one of the terminal, Konsole on Plasma
-[[tool]]
-entry = "old-kernels"
-command = "gio"
-class = "org.kde.konsole"
+# Seen in a full session of Plasma, in a Mageia 10 container, 2026-12-31. Not seen in the virtual
+# machine yet.
 
-# Never seen, so no line: GParted, manafirewall, firewall-config, drakproxy, drakuser,
-# system-config-printer, and drakfirewall, which has no window in the virtual machine (a defect of
-# Mageia, docs/INVENTORY.md).
+[[tool]]
+entry = "updates"
+command = "emporium"
+class = "io.github.vertours.Emporium"
+
+[[tool]]
+entry = "updates"
+command = "drakrpm-update"
+class = "Drakrpm-update"
+
+[[tool]]
+entry = "services"
+command = "drakxservices"
+class = "Drakxservices"
+
+[[tool]]
+entry = "free-space"
+command = "filelight"
+class = "org.kde.filelight"
+
+# Never seen, so no line: GParted, manafirewall, firewall-config, drakproxy, drakuser, Disk Usage
+# Analyzer, system-config-printer, and drakfirewall, which has no window (a defect of Mageia,
+# docs/INVENTORY.md).

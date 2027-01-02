@@ -26,27 +26,63 @@ Recommended (`Recommends`), so that dnf installs it when it can, and Arcana work
 
 | Package | Version | Repository | Why |
 |---|---|---|---|
-| dnfdragora | 2.99.7-1 | core/updates | The button "Install" (ADR 0009, "Missing tool"). GPL-3.0-or-later (RPM tag): a separate program that Arcana starts, not linked. Checked on 2026-12-25 |
+| dnfdragora-qt | 2.99.7-1 | core/updates | The button "Install" (ADR 0009, "Missing tool"). An empty package that brings dnfdragora and its Qt interface. GPL-3.0-or-later (RPM tag): a separate program that Arcana starts, not linked. Checked on 2026-12-25 |
 | breeze-common | 6.5.5-1 | core/release | The file `BreezeDark.colors`, for the dark mode outside Plasma (ADR 0010). Without it, Arcana stays light. 39 MB installed, mostly wallpapers. The file is LGPL-2.0-or-later (its SPDX header): read, not copied. Checked on 2026-12-29 |
 
-dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file names neither: dnfdragora-qt supplements dnfdragora as soon as Qt 6 is installed, and Arcana needs Qt 6. On a bare Mageia 10, `dnf --assumeno install` of our RPM chooses dnfdragora-qt (checked on 2026-12-25). Emporium is not in the Mageia repositories, so the spec file does not name it.
+dnfdragora needs an interface, dnfdragora-qt or dnfdragora-gtk. The spec file names the first one, since Arcana already brings Qt 6. Until 0.10.1 it named dnfdragora: dnf chose Qt by itself, but gurpmi, which a double-click on the RPM opens, asked the user to choose, with GTK ticked. Tried on 2026-12-31 in containers with Plasma, GNOME and Xfce, before and after: the question is gone on the three, and gurpmi adds 30 packages instead of 32 on Plasma, 158 instead of 167 on Xfce, 158 as before on GNOME. On GNOME and Xfce alone, it still asks for a dictionary of aspell, with the one of the language ticked: this comes from the packages of KDE.
+
+### The tools
+
+Since 0.10.0, the package also recommends the tools that Arcana opens first and that a new Mageia does not have (ADR 0012). They are separate programs, which Arcana starts: neither linked nor copied. `tests/core/test_new_system.py` compares this list, in `packaging/arcana.spec`, with the catalog. Versions read on 2026-12-30.
+
+| Package | Version | Repository | For | Entry |
+|---|---|---|---|---|
+| emporium | none | in no repository of Mageia | every desktop | Software, updates, sources. dnf passes over the name without an error |
+| timeshift | 25.12.2-1 | core/release | every desktop | System backups |
+| filelight | 25.12.1-1 | core/release | Plasma | Free up space |
+| ksystemlog | 25.12.1-1 | core/release | Plasma | System logs |
+| partitionmanager | 25.12.1-1 | core/release | Plasma | Disks and partitions |
+| print-manager | 6.5.5-1 | core/release | Plasma | Printers. It brings Avahi, which Mageia switches on, and CUPS, which it leaves off (ADR 0012, "Consequences"; `SECURITY.md`) |
+| qtlocation6 | 6.10.0-1 | core/release | Plasma | Date and time: its tab of the time zone is empty without it |
+| gnome-disk-utility | 46.1-2 | core/release | GNOME | Disks and partitions |
+| baobab | 49.1-1 | core/release | GNOME, Xfce, LXQt, Cinnamon | Free up space. MATE has its own tool |
+| gnome-font-viewer | 49.0-1 | core/release | every desktop except Plasma | Fonts |
+| gnome-logs | 49.0-1 | core/release | every desktop except Plasma | System logs |
+| gparted | 1.7.0-2 | core/release | Xfce, MATE, LXQt, Cinnamon | Disks and partitions |
+
+What it adds on the disk, beside the whole desktop, measured on 2026-12-30 in containers with a test package that has the same lines (dnfdragora and breeze-common not counted):
+
+| Plasma | GNOME | Xfce | MATE | LXQt | Cinnamon |
+|---|---|---|---|---|---|
+| 88 MB, mostly CUPS | 12 MB | 45 MB | 41 MB | 45 MB | 44 MB |
+
+Left to the button "Install": skanpage on Plasma (28 MB), simple-scan outside GNOME (149 MB).
+
+How it behaves, tried with dnf 5 in Mageia 10 containers on 2026-12-30:
+
+- the conditions (`(filelight if plasma-workspace)`) work, at the installation and at an update of Arcana, which installs what a new version recommends;
+- `--setopt=install_weak_deps=False` installs Arcana alone;
+- `dnf remove arcana` also removes the tools that came with it and that nobody asked for since; `dnf mark user <package>` keeps one (Filelight, marked, stayed; KSystemLog left);
+- urpmi and gurpmi, which a double-click on the RPM opens, install the plain names (timeshift, dnfdragora-qt) and ignore the conditions without a word: the tools of the desktop do not come.
 
 ### What dnf adds, and what it leaves
 
-Measured on 2026-12-29 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the RPM 0.8.0 and the command of the README (`dnf install ./arcana-*.noarch.rpm`). Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. Arcana itself counts for one package and 227 KiB.
+Measured on 2026-12-31 with `bash scripts/rpm-lifecycle.sh`, in Mageia 10 containers, with the RPM 0.10.1 and the command of the README (`dnf install ./arcana-*.noarch.rpm`), then again with 0.10.2: the same figures. Each desktop is its smallest task package without the optional ones: a real installation has more packages, so dnf adds fewer there. The figures are the ones that dnf prints before it asks for an agreement.
 
 | System before | Its packages | Added by default, with the recommended packages | Added without them (`--setopt=install_weak_deps=False`) |
 |---|---|---|---|
-| Plasma alone (`task-plasma-minimal`) | 1290 | 36 packages, 11 MiB to download, 57 MiB on the disk | 10 packages, 6 MiB, 32 MiB |
-| GNOME alone (`task-gnome-minimal`) | 959 | 150 packages, 108 MiB, 342 MiB | 135 packages, 64 MiB, 278 MiB |
-| Xfce alone (`task-xfce-minimal`) | 712 | 163 packages, 112 MiB, 351 MiB | 138 packages, 61 MiB, 257 MiB |
-| The bare container image | 246 | 442 packages, 1 GiB on the disk | not measured |
+| A new Mageia with Plasma, up to date (the container of the acceptance test) | not counted | 68 packages, 37 MiB to download, 138 MiB on the disk | not measured |
+| Plasma alone (`task-plasma-minimal`) | 1291 | 99 packages, 47 MiB, 179 MiB | 10 packages, 6 MiB, 32 MiB |
+| GNOME alone (`task-gnome-minimal`) | 958 | 167 packages, 115 MiB, 374 MiB | 135 packages, 64 MiB, 278 MiB |
+| Xfce alone (`task-xfce-minimal`) | 712 | 189 packages, 123 MiB, 398 MiB | 138 packages, 61 MiB, 257 MiB |
 
-Outside Plasma, most of it is Qt 6, PySide6, Kirigami and the Breeze icons, which qqc2-desktop-style requires (27 MiB). The recommended packages are dnfdragora with what it needs, and breeze-common (38 MiB).
+Outside Plasma, most of it is Qt 6, PySide6, Kirigami and the Breeze icons, which qqc2-desktop-style requires (27 MiB). Arcana itself counts for one package and 404 KiB.
+
+What stays missing then, on these three small systems, is what the whole Mageia has (rpmdrake, the drak* tools, and on Xfce the power manager and the tool for the printers), and the scanner, left to the button "Install".
 
 The same script proves, at each run:
 
-- the update: with Arcana 0.5.0 installed (built from `main`) and another tool preferred for an entry, `dnf install` of the new RPM replaces the old package, `rpm -V` finds no difference, the new version reads the choice, and the window opens;
+- the update: with Arcana 0.8.1 installed (built from `main`, or from the commit that `OLD_REF` gives) and another tool preferred for an entry, `dnf install` of the new RPM replaces the old package, `rpm -V` finds no difference, the new version reads the choice, and the window opens;
 - the removal: after `dnf remove arcana`, none of the files and folders of the package is left, and dnf removes with it the packages that only Arcana needed. Two folders of the user stay: `~/.config/arcana`, with the choices, and `~/.cache/arcana`, where Qt keeps a compiled copy of the window.
 
 After each of these installations, `rpm -V arcana` prints nothing. What rpmlint says of the package: `docs/ARCHITECTURE.md`, "Package".

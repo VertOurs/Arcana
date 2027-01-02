@@ -11,7 +11,7 @@ A step is one of:
 * "hover:LINE", which puts the mouse over a line;
 * "no-browser", after which nothing can open an address;
 * "wait:TEXT", which waits until TEXT is in the message or in a notification, 10 seconds at most;
-* "wait-end", which waits until every tool has ended, 10 seconds at most;
+* "wait-end", which waits until every tool has ended, 10 seconds at most, the ones that are awaited left out;
 * "look", which does nothing: only the state is printed;
 * "smallest", which gives the window its smallest size, and "size:1044x648", another one;
 * "measure", which also gives the colours really drawn for each text that is inside the window;
@@ -50,7 +50,7 @@ from PySide6.QtGui import (
     QKeyEvent,
     QMouseEvent,
 )
-from PySide6.QtQml import QQmlProperty
+from PySide6.QtQml import QQmlProperty, qmlEngine
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
 
@@ -66,14 +66,20 @@ DELAY = 150
 PATIENCE = 10
 # Command and exit status of the tools that ended.
 ENDED: list[tuple[str, int]] = []
+# The one of Arcana.
+LAUNCHERS: list[Launcher] = []
 # The addresses that a browser would have opened.
 PAGES: list[str] = []
-MENUS = ("toolMenu", "generalMenu")
-DIALOGS = ("shortcutsDialog", "aboutDialog")
+MENUS = ("generalMenu",)
+DIALOGS = ("toolsDialog", "shortcutsDialog", "aboutDialog")
 
 
 class RecordingLauncher(Launcher):
     """The launcher of Arcana, which also notes how each tool ended."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        LAUNCHERS.append(self)
 
     def ended(self) -> list[tuple[Alternative, int]]:
         ended = super().ended()
@@ -135,8 +141,10 @@ def drawn(label: QQuickItem, picture: QImage) -> list[str]:
         return []
     # A text covers less than half of its rectangle: the colour behind it is the most common one.
     pixels = picture.copy(area).convertToFormat(QImage.Format.Format_RGB32)
-    behind = QColor(Counter(memoryview(pixels.constBits()).cast("I")).most_common(1)[0][0])
-    color = QColor(label.property("color"))
+    colors = Counter(memoryview(pixels.constBits()).cast("I")).most_common()
+    behind = QColor(colors[0][0])
+    # Only one colour: something is drawn over the text.
+    color = QColor(label.property("color")) if len(colors) > 1 else behind
     opacity = color.alphaF()
     item: QQuickItem | None = label
     while item:
@@ -166,6 +174,12 @@ def visible_place(item: QQuickItem) -> QRectF:
             place = place.intersected(parent.mapRectToScene(QRectF(0, 0, parent.width(), parent.height())))
         parent = parent.parentItem()
     return place
+
+
+def is_whole(item: QQuickItem) -> bool:
+    """Nothing of it is out of its list. Half a pixel is nothing: a place is not always a round number."""
+    place = visible_place(item)
+    return place.width() > item.width() - 0.5 and place.height() > item.height() - 0.5
 
 
 def overlaps(parts: list[QQuickItem]) -> list[list[str]]:
@@ -203,12 +217,9 @@ def zone(item: QQuickItem, picture: QImage | None) -> dict[str, object]:
         "texts": [label.property("text") for label in found],
         "fonts": [label.property("font").family() for label in found],
         "cut": [label.property("text") for label in found if is_cut(label, *[holder(label, item)] * 2)],
-        "in_sight": [
-            label.property("text")
-            for label in found
-            if visible_place(label).size() == QRectF(0, 0, label.width(), label.height()).size()
-        ],
+        "in_sight": [label.property("text") for label in found if is_whole(label)],
         "drawn": [drawn(label, picture) for label in found] if picture else [],
+        "icons": [icon_name(icon)[0] for icon in icons(item)] if found else [],
         "icon_drawn": [drawn_icon(icon, picture) for icon in icons(item)] if picture and found else [],
         "buttons_drawn": [
             drawn_button(button, picture)
@@ -217,6 +228,8 @@ def zone(item: QQuickItem, picture: QImage | None) -> dict[str, object]:
             if button.inherits("QQuickButton")
             and button.property("text")
             and button.width() > button.height()
+            # A button that cannot be used is pale on purpose: WCAG asks nothing of it.
+            and button.isEnabled()
         ]
         if picture and found
         else [],
@@ -231,6 +244,27 @@ def popup(window: QQuickWindow) -> tuple[str, QQuickItem | None]:
         if dialog.property("visible"):
             return name, cast(QQuickItem, dialog.property("contentItem")).parentItem()
     return "", None
+
+
+def tasks(content: QQuickItem) -> dict[str, object]:
+    """The lines of the window "Choose the tools", and the tools of the one that is open."""
+    found = [child for child in descendants(content) if child.inherits("QQuickAbstractButton")]
+    return {
+        # The name of each line and the tool under it.
+        "tasks": [for_screen_reader(line) for line in found if line.inherits("QQuickItemDelegate")],
+        # The name of each tool, what is said of it, and whether it is the chosen one.
+        "choices": [
+            [*for_screen_reader(tool), tool.property("checked")]
+            for tool in found
+            if tool.inherits("QQuickRadioButton")
+        ],
+        # The other buttons, and whether they can be used.
+        "actions": [
+            [button.property("text"), button.isEnabled()]
+            for button in found
+            if button.inherits("QQuickButton") and button.property("text")
+        ],
+    }
 
 
 def keyboard_place(window: QQuickWindow) -> str:
@@ -251,8 +285,14 @@ def background(line: QQuickItem) -> tuple[bool, bool]:
     return QColor(found.property("color")).alpha() > 0, QQmlProperty.read(found, "border.width") > 0
 
 
+def is_round_button(item: QQuickItem) -> bool:
+    """The circle of a tool in the window "Choose the tools"."""
+    above: QQuickItem | None = item.parentItem()
+    return above is not None and above.inherits("QQuickRadioButton") and above.property("indicator") == item
+
+
 def is_icon(item: QQuickItem) -> bool:
-    return str(item.metaObject().className()) == "Icon" or item.inherits("QQuickImage")
+    return item.inherits("Icon") or item.inherits("QQuickImage") or is_round_button(item)
 
 
 def icons(item: QQuickItem) -> list[QQuickItem]:
@@ -262,6 +302,8 @@ def icons(item: QQuickItem) -> list[QQuickItem]:
 
 def icon_name(icon: QQuickItem) -> list[str]:
     """The name of an icon and its spare one, or the file of a drawing."""
+    if is_round_button(icon):
+        return ["round-button"]
     if icon.inherits("QQuickImage"):
         return [cast(QUrl, icon.property("source")).fileName()]
     return [str(icon.property("source")), str(icon.property("fallback"))]
@@ -270,9 +312,11 @@ def icon_name(icon: QQuickItem) -> list[str]:
 def drawn_icon(button: QQuickItem, picture: QImage) -> list[str]:
     """The colour of an icon, or of the one of a button, and the one behind it, as the user sees them.
 
-    Nothing for an icon that is not whole in the window.
+    Nothing for an icon that is not whole in the window, or in its list.
     """
     scale = picture.devicePixelRatio()
+    if not is_whole(button):
+        return []
     place = button.mapRectToScene(QRectF(0, 0, button.width(), button.height()))
     area = QRectF(place.topLeft() * scale, place.size() * scale).toRect()
     if not picture.rect().contains(area):
@@ -327,22 +371,6 @@ def menu_is_cut(window: QQuickWindow) -> list[str]:
     ]
 
 
-def hidden_by_menu(window: QQuickWindow, view: QQuickItem) -> list[str]:
-    """The selected lines of a list that the open menu covers, even in part."""
-
-    def place(item: QQuickItem) -> QRectF:
-        return item.mapRectToScene(QRectF(0, 0, item.width(), item.height()))
-
-    covered = [place(item) for item in menu_items(window)]
-    return [
-        str(line.property("text"))
-        for line in descendants(view)
-        if line.inherits("QQuickItemDelegate")
-        and line.property("highlighted")
-        and any(place(line).intersects(area) for area in covered)
-    ]
-
-
 def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
     """What each line of a list shows, from top to bottom and from left to right in a row of cards.
 
@@ -356,6 +384,8 @@ def lines(view: QQuickItem, picture: QImage | None) -> list[dict[str, object]]:
             # The background shows which line is selected, and its border which one Enter opens.
             "background": background(delegate),
             "cut": [label.property("text") for label in labels(delegate) if is_cut(label, delegate, view)],
+            # On how many lines each text is written.
+            "rows": [label.property("lineCount") for label in labels(delegate)],
             "drawn": [drawn(label, picture) for label in labels(delegate)] if picture else [],
             "icons": [icon_name(icon) for icon in icons(delegate)],
             "icon_drawn": [drawn_icon(icon, picture) for icon in icons(delegate)] if picture else [],
@@ -406,6 +436,12 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
 
     def play(self) -> None:
         window = self.window()
+        engine = qmlEngine(window)
+        controller = engine.incubationController() if engine else None
+        if controller and controller.incubatingObjectCount():
+            # A line that is only half made, on a slow machine: it has neither its colours nor its texts.
+            QTimer.singleShot(DELAY, self.play)
+            return
         state = self.state(window, window.grabWindow() if self.measuring else None)
         if self.steps and self.steps[0].startswith("wait") and self.must_wait(state):
             QTimer.singleShot(DELAY, self.play)
@@ -461,7 +497,8 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
         """Click on a line or on a button. Without any button of the mouse: only go over it."""
         item = next(
             child
-            for child in descendants(window.contentItem())
+            # A small window covers the rest.
+            for child in descendants(popup(window)[1] or window.contentItem())
             if child.inherits("QQuickAbstractButton") and child.property("text") == text
         )
         place = item.mapToScene(QPointF(item.width() / 2, item.height() / 2))
@@ -513,7 +550,9 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             return found
 
         names = ("searchField", "categoryList", "entryList")
-        message = child("message")
+        # The window of the tools has its own.
+        messages = [child("message"), child("toolsMessage")]
+        message = next((found for found in messages if found.isVisible()), messages[0])
         watch = window.property("backend").findChild(QTimer)
         parts = list(descendants(window.contentItem()))
         # What comes over the window: the reminders, the menus and the small windows.
@@ -538,7 +577,7 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "brand": zone(child("brand"), picture),
             "message_zone": zone(message, picture),
             # The small window that is open: its name, and what it shows.
-            "dialog": {"name": dialog, **zone(content, picture)} if content else {},
+            "dialog": {"name": dialog, **zone(content, picture), **tasks(content)} if content else {},
             "overlaps": overlaps([part for part in parts if id(part) not in over])
             + (overlaps(list(descendants(content))) if content else []),
             "style": QQuickStyle.name(),
@@ -549,8 +588,9 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "current": child("entryList").property("currentIndex"),
             "place": child("entryList").property("contentY"),
             "pages": PAGES,
-            # Whether Arcana still watches an open tool.
-            "watching": watch.isActive(),
+            # Whether a tool is still open, and whether Arcana still looks for something each second.
+            "watching": any(launcher.is_waiting for launcher in LAUNCHERS),
+            "looking": watch.isActive(),
             "ended": ENDED,
             "message": message.property("text") if message.property("visible") else "",
             # Something went wrong: Kirigami.MessageType.Error, the last of its four kinds.
@@ -568,8 +608,6 @@ class ProbeApplication(application.QApplication):  # type: ignore[name-defined,m
             "menu_drawn": [drawn(label, picture) for item in menu_items(window) for label in labels(item)]
             if picture
             else [],
-            # The menu must leave the line that it speaks about in sight.
-            "menu_hides": hidden_by_menu(window, child("entryList")),
             "categories": lines(child("categoryList"), picture),
             "tools": tools,
             # What the list of the tools shows outside its lines.

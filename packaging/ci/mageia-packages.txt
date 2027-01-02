@@ -57,6 +57,7 @@ plasma-desktop
 plasma-workspace
 powerdevil
 print-manager
+qtlocation6
 sddm-kcm
 
 # To build and check the RPM (same list as the BuildRequires of packaging/arcana.spec)

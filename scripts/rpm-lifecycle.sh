@@ -10,10 +10,11 @@
 #            and the file of the user stays
 #   plasma, gnome, xfce
 #            install the smallest task of that desktop, then the new RPM: how many packages
-#            and megabytes dnf adds, then "rpm -V" and the window
+#            and megabytes dnf adds, the tools that are still missing, then "rpm -V" and the window
 #   Default: update remove gnome xfce. The RPMs are built first, and checked by rpmlint.
 #
-# OLD_REF: the commit whose RPM is updated (default: origin/main).
+# OLD_REF: the commit whose RPM is updated (default: origin/main). When it already has the version of
+# this tree, there is nothing to update: the step "update" is not tried, and the script says so.
 # CONTAINER_ENGINE, CONTAINER_ARGS: as for scripts/checks/mageia.sh.
 # Everything that a step printed is in build/lifecycle/<step>.log.
 set -euo pipefail
@@ -165,13 +166,15 @@ inside_desktop() {
     echo "$(rpm -qa | wc -l) packages installed"
 
     title "What dnf adds for Arcana on $desktop"
-    echo "With the recommended packages (dnfdragora, breeze-common), as dnf does by default:"
+    echo "With the recommended packages, as dnf does by default:"
     would_add
     echo "Without them:"
     would_add --setopt=install_weak_deps=False
     user_dnf install "$(new_rpm)"
-    rpm -q arcana dnfdragora breeze-common || true
+    rpm -q arcana
     rpm -V arcana
+    echo "Packages of the tools that are still missing:" \
+        "$(as_user env "XDG_CURRENT_DESKTOP=$current" python3 /source/scripts/acceptance/scenarios.py missing-packages | xargs)"
     test -f "/usr/share/applications/$app_id.desktop"
     opens_window "XDG_CURRENT_DESKTOP=$current"
     echo "RESULT $desktop: installed beside $task, rpm -V says nothing, the window opens"
@@ -237,7 +240,12 @@ git ls-files -z --cached --others --exclude-standard |
         --owner=0 --group=0 --transform "s,^,arcana-$new_version/," --file "$work/new/arcana-$new_version.tar.gz"
 
 failed=()
+not_tried=
 echo "From $old_version ($old_ref) to $new_version"
+if [[ $old_version == "$new_version" && " ${steps[*]} " == *" update "* ]]; then
+    not_tried="update: NOT TRIED, $old_ref already has the version $new_version. Give an older commit: OLD_REF=..."
+    echo "$not_tried"
+fi
 in_container build build
 if ((${#failed[@]} == 0)); then
     for step in "${steps[@]}"; do
@@ -245,6 +253,7 @@ if ((${#failed[@]} == 0)); then
             plasma) in_container plasma desktop Plasma task-plasma-minimal KDE ;;
             gnome) in_container gnome desktop GNOME task-gnome-minimal GNOME ;;
             xfce) in_container xfce desktop Xfce task-xfce-minimal XFCE ;;
+            update) [[ $not_tried ]] || in_container update update ;;
             *) in_container "$step" "$step" ;;
         esac
     done
@@ -255,4 +264,9 @@ if ((${#failed[@]})); then
     printf 'FAILED %s\n' "${failed[@]}"
     exit 1
 fi
-echo "All steps passed."
+if [[ $not_tried ]]; then
+    echo "$not_tried"
+    echo "The other steps passed."
+else
+    echo "All steps passed."
+fi

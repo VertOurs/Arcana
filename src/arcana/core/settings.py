@@ -62,6 +62,11 @@ def prefer_tool(path: Path, entry_id: str, command: str | None) -> None:
     _write(path, content | {TOOLS: tools})
 
 
+def forget_tools(path: Path) -> None:
+    """Forget the preferred tool of every entry. Raises OSError as prefer_tool()."""
+    _write(path, _read(path) | {TOOLS: {}})
+
+
 def chosen_view(path: Path) -> str:
     """The view that the user chose. The default one when the file does not name a known one."""
     view = _read(path).get(VIEW)

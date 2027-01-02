@@ -7,7 +7,7 @@
 %global __requires_exclude ^python3(\\.[0-9]+)?dist\\(pyside6
 
 Name:           arcana
-Version:        0.9.0
+Version:        0.10.2
 Release:        %mkrel 1
 Summary:        Unofficial control center for Mageia
 Group:          System/Configuration/Other
@@ -42,10 +42,32 @@ Requires:       qtdeclarative6
 # The drawings of Arcana are SVG files: this package brings what reads them.
 Requires:       qtsvg6
 Requires:       qqc2-desktop-style >= 6.22
-# The button "Install" opens it. Its Qt interface follows by itself (docs/DEPENDENCIES.md).
-Recommends:     dnfdragora
+# The button "Install" opens dnfdragora. By the name of its Qt interface: with "dnfdragora", a double-click
+# on the RPM asks the user to choose between GTK and Qt (docs/DEPENDENCIES.md).
+Recommends:     dnfdragora-qt
 # The dark colours outside Plasma. Without them, Arcana stays light (ADR 0010).
 Recommends:     breeze-common
+# The tools that Arcana opens first and that a new Mageia does not have (ADR 0012, docs/DEPENDENCIES.md).
+# tests/core/test_new_system.py compares these lines with the catalog. On every desktop. Emporium is in no
+# repository of Mageia: dnf passes over it.
+Recommends:     emporium
+Recommends:     timeshift
+# On Plasma. The page of the date does not show the map of the time zones without qtlocation6.
+Recommends:     (filelight if plasma-workspace)
+Recommends:     (ksystemlog if plasma-workspace)
+Recommends:     (partitionmanager if plasma-workspace)
+Recommends:     (print-manager if plasma-workspace)
+Recommends:     (qtlocation6 if plasma-workspace)
+# On GNOME.
+Recommends:     (baobab if gnome-shell)
+Recommends:     (gnome-disk-utility if gnome-shell)
+Recommends:     (gnome-font-viewer if gnome-shell)
+Recommends:     (gnome-logs if gnome-shell)
+# On the desktops that have no tool of their own for it. MATE has one for the disk space.
+Recommends:     (baobab if (xfce4-session or lxqt-session or cinnamon-session))
+Recommends:     (gnome-font-viewer if (xfce4-session or mate-session-manager or lxqt-session or cinnamon-session))
+Recommends:     (gnome-logs if (xfce4-session or mate-session-manager or lxqt-session or cinnamon-session))
+Recommends:     (gparted if (xfce4-session or mate-session-manager or lxqt-session or cinnamon-session))
 
 %description
 Arcana gathers the system settings of Mageia in one window. It does not

@@ -17,7 +17,9 @@ import signal
 import subprocess
 import tarfile
 import time
-from dataclasses import dataclass
+from collections.abc import Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
@@ -102,8 +104,10 @@ class Computer:
             **variables,
         }
         options = ["--password-file", str(self.password_file), "--out", str(self.folder / "out")]
+        # A shell that starts these tests in the background ("&") makes them ignore Ctrl-C.
+        listening = ("env", "--default-signal=INT")
         return subprocess.Popen(
-            [str(self.script), *self.reference, *options, *scenarios],
+            [*listening, str(self.script), *self.reference, *options, *scenarios],
             env=environment,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -146,97 +150,121 @@ def computer(tmp_path: Path) -> Computer:
     return Computer(tmp_path)
 
 
+@dataclass
+class Case:
+    """What makes a run different from the others. Without a scenario, the script plays them all."""
+
+    scenarios: tuple[str, ...]
+    variables: dict[str, str] = field(default_factory=dict)
+    password: str = NEUTRAL
+
+
+# The runs that only have to be started, by the name that their test gives to "played". The others change
+# something before, or count the seconds.
+CASES = {
+    "full": Case((), {"MOCK_SCENARIO": "judge"}),
+    "two scenarios": Case(("tools", "cancelled")),
+    "keys fr": Case(("keyboard",), {"MOCK_LAYOUT": "fr"}),
+    "keys us": Case(("keyboard",), {"MOCK_LAYOUT": "us"}),
+    "keys de": Case(("keyboard",), {"MOCK_LAYOUT": "de"}),
+    "requests": Case(("tools",), {"MOCK_SCENARIO": "orders"}),
+    "unknown key": Case(("tools",), {"MOCK_SCENARIO": "bad-keys"}),
+    "failure": Case(("left-open", "tools"), {"MOCK_SCENARIO": "fail"}),
+    "leak": Case(("tools",), {"MOCK_SCENARIO": "leak"}),
+    "short leak": Case(("tools",), {"MOCK_SCENARIO": "leak"}, "kfj"),
+    "short leak-word": Case(("tools",), {"MOCK_SCENARIO": "leak-word"}, "kfj"),
+    "uid": Case(("tools",), {"MOCK_ID": "thrice-first", "ARCANA_VM_LOCK_PAUSE": "0"}),
+    "screen": Case(("tools",)),
+    "crash": Case(("tools", "cancelled"), {"MOCK_CRASH": "late"}),
+    "colours": Case(("start-dark",), {"MOCK_THEME_FAIL": "1"}),
+    "azerty on us": Case(("tools",), {"MOCK_LAYOUT": "us"}, "azerty12"),
+    "desktops": Case(("gnome", "tools", "xfce")),
+}
+
+
+@pytest.fixture(scope="module")
+def played(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Future[Run]]]:
+    """The runs of CASES, all started by the first test that asks for one: one by one takes a minute more.
+
+    A run that goes wrong fails the test that asks for its result, and no other one.
+    """
+
+    def play(name: str) -> Future[Run]:
+        case = CASES[name]
+        computer = Computer(tmp_path_factory.mktemp("computer"), case.password)
+        return pool.submit(computer.run, *case.scenarios, **case.variables)
+
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        yield {name: play(name) for name in CASES}
+
+
 def verdict(run: Run, scenario: str) -> str:
     found = re.search(f'<h2 id="{scenario}">{scenario} : ([^<]*)</h2>', run.report)
     assert found
     return found.group(1)
 
 
-def test_a_full_run(computer: Computer) -> None:
-    scenarios = subprocess.run(
-        [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
-    ).stdout.split()
-    run = computer.run(MOCK_SCENARIO="judge")
-    assert run.status == 0, run.said
-    assert [verdict(run, scenario) for scenario in scenarios] == ["à juger sur la capture"] * len(scenarios)
-    assert "Avant de partager : vérifier qu'aucune capture ne montre de compte" in run.report
-    assert SHA in run.report
-    assert "data:image/" in run.report
-    # The RPM, and what its installation says
-    assert "rpm -V arcana : aucune différence" in run.report
-    # What comes from the VM is text, never HTML
-    assert "a fact &lt;escaped&gt; of the VM" in run.report
-    assert "a point &lt;judged&gt; by a person" in run.report
-    assert "<escaped>" not in run.report
-    assert "<judged>" not in run.report
-    assert "<td>drakfirewall</td><td>pas encore connue</td><td>drakfw</td>" in run.report
-    assert "1 ouverte(s) (attendu : 1-1), 1 validée(s)" in run.report
-    assert run.keyboard.count("typed") == len(scenarios)
-    # The pictures are in the report: the archive has only texts
-    (archive,) = computer.folder.joinpath("out").glob("*.tar.gz")
-    with tarfile.open(archive) as content:
-        names = content.getnames()
-    assert any(name.endswith("rapport.html") for name in names)
-    assert any(name.endswith("scenario.log") for name in names)
-    assert not any(name.endswith(".png") for name in names)
-
-
-def test_each_point_of_the_report_has_its_scenarios(computer: Computer) -> None:
-    run = computer.run("tools", "cancelled")
+def test_each_point_of_the_report_has_its_scenarios(played: dict[str, Future[Run]]) -> None:
+    run = played["two scenarios"].result()
     assert run.status == 0
     points = re.findall(r'<tr><td>(\d+)\. [^<]*</td><td class="(\w+)">', run.report)
     assert points == [
         ("1", "none"),
-        ("2", "ok"),
+        # Its scenario "fresh" was not played.
+        ("2", "none"),
         ("3", "ok"),
-        *[(str(number), "none") for number in range(4, 12)],
+        *[(str(number), "none") for number in range(4, 14)],
     ]
 
 
 @pytest.mark.parametrize(("layout", "letters"), [("fr", "20 10 14 12"), ("us", "20 1e 14 12")])
-def test_real_keys(computer: Computer, layout: str, letters: str) -> None:
-    run = computer.run("keyboard", MOCK_LAYOUT=layout)
+def test_real_keys(played: dict[str, Future[Run]], layout: str, letters: str) -> None:
+    run = played[f"keys {layout}"].result()
     assert run.status == 0
     typed = [f"scancode {place} {int(place, 16) + 0x80:02x}" for place in letters.split()]
     arrows = ["scancode e0 50 e0 d0", "scancode e0 4b e0 cb", "scancode 38 3e be b8"]
     assert run.keyboard == ["typed", *arrows, *typed]
 
 
-def test_letters_on_a_keyboard_that_is_not_known(computer: Computer) -> None:
-    run = computer.run("keyboard", MOCK_LAYOUT="de")
+def test_letters_on_a_keyboard_that_is_not_known(played: dict[str, Future[Run]]) -> None:
+    run = played["keys de"].result()
     assert verdict(run, "keyboard") == "KO"
     assert "ni français ni américain" in run.report
     assert run.keyboard[-1] == "scancode 38 3e be b8"
 
 
-def test_requests_that_are_not_allowed(computer: Computer) -> None:
+def test_requests_that_are_not_allowed(played: dict[str, Future[Run]]) -> None:
     """What the VM says is data: a wrong name is refused, never used."""
-    run = computer.run("tools", MOCK_SCENARIO="orders")
+    run = played["requests"].result()
     assert verdict(run, "tools") == "KO"
     assert "une capture a été demandée avec un nom refusé" in run.report
     assert len(run.written("*/*.png")) == 2
-    assert not list(computer.folder.glob("*.png"))
+    assert not list(run.folder.glob("*.png"))
     assert run.keyboard[-1] == "scancode 12 92"
 
 
 def test_the_keys_of_the_scenarios_are_known() -> None:
     """A key that the host does not know makes the scenario fail, and only a real run would tell."""
-    files = ("scenarios.py", "other_desktops.py")
+    files = ("scenarios.py", "fresh.py", "other_desktops.py")
     scenarios = "".join(SCRIPT.with_name(name).read_text(encoding="utf-8") for name in files)
-    asked = " ".join(re.findall(r'(?:host\.keys\(|ACCEPT = )"([^"]+)"', scenarios)).split()
+    asked = " ".join(re.findall(r'host\.keys\("([^"]+)"', scenarios)).split()
+    # The keys that have a name at the top of the file.
+    for constant in re.findall(r"host\.keys\(([A-Z_]+)", scenarios):
+        (keys,) = re.findall(rf'^{constant} = "([^"]+)"$', scenarios, re.MULTILINE)
+        asked += keys.split()
     known = re.findall(r'\[(\w+)\]="(?:[0-9a-f]{2} ?)+"', SCRIPT.read_text(encoding="utf-8"))
-    assert "Space" in asked
+    assert {"Space", "CtrlF"} <= set(asked)
     assert set(asked) <= set(known)
 
 
-def test_unknown_key(computer: Computer) -> None:
-    run = computer.run("tools", MOCK_SCENARIO="bad-keys")
+def test_unknown_key(played: dict[str, Future[Run]]) -> None:
+    run = played["unknown key"].result()
     assert verdict(run, "tools") == "KO"
     assert "des touches n'ont pas pu être envoyées (KEYS Delete)" in run.report
 
 
-def test_a_scenario_that_fails(computer: Computer) -> None:
-    run = computer.run("left-open", "tools", MOCK_SCENARIO="fail")
+def test_a_scenario_that_fails(played: dict[str, Future[Run]]) -> None:
+    run = played["failure"].result()
     assert run.status == 0
     assert verdict(run, "left-open") == "KO"
     assert "<li>1 échec(s) sur 2 vérifications : HardDrake ne se ferme pas</li>" in run.report
@@ -246,30 +274,28 @@ def test_a_scenario_that_fails(computer: Computer) -> None:
 
 
 def test_the_order_of_a_full_run() -> None:
-    """Emporium is removed once nothing needs it any more, and Plasma ends last.
+    """The new system comes first, before anything else is installed, and Plasma ends last.
 
     The screen reader changes how the programs of the session start: after every other one of Plasma.
     """
     listed = subprocess.run(
         [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
     ).stdout.split()
-    assert listed[-4:] == ["software", "screen-reader", "gnome", "xfce"]
-    # The button "Install" opens Emporium: before "software", which removes it.
-    assert listed.index("install-button") < listed.index("software")
-    # The password window is closed before polkit keeps a password.
-    assert listed.index("cancelled") < listed.index("tools")
+    # gurpmi needs the sources that "fresh" accepts.
+    assert listed[:2] == ["fresh", "double-click"]
+    assert listed[-3:] == ["screen-reader", "gnome", "xfce"]
 
 
-def test_a_password_that_leaks_into_a_log(computer: Computer) -> None:
-    run = computer.run("tools", MOCK_SCENARIO="leak")
+def test_a_password_that_leaks_into_a_log(played: dict[str, Future[Run]]) -> None:
+    run = played["leak"].result()
     assert "Fichiers supprimés, ils contenaient le mot de passe" in run.report
     assert run.written("*/scenario.log") == []
 
 
 @pytest.mark.parametrize(("scenario", "is_kept"), [("leak", False), ("leak-word", True)])
-def test_a_short_password(tmp_path: Path, scenario: str, is_kept: bool) -> None:
+def test_a_short_password(played: dict[str, Future[Run]], scenario: str, is_kept: bool) -> None:
     """Three letters are in many words: only a whole word is the password."""
-    run = Computer(tmp_path, "kfj").run("tools", MOCK_SCENARIO=scenario)
+    run = played[f"short {scenario}"].result()
     assert "comme mot entier" in run.report
     assert bool(run.written("*/scenario.log")) == is_kept
     assert ("Fichiers supprimés" in run.report) != is_kept
@@ -282,16 +308,16 @@ def test_a_password_window_that_nobody_asked_for(computer: Computer) -> None:
     assert "2 fenêtre(s) de mot de passe, attendu de 1 à 1" in run.report
 
 
-def test_the_uid_is_read_from_one_line(computer: Computer) -> None:
-    run = computer.run("tools", MOCK_ID="thrice-first", ARCANA_VM_LOCK_PAUSE="0")
+def test_the_uid_is_read_from_one_line(played: dict[str, Future[Run]]) -> None:
+    run = played["uid"].result()
     assert run.status == 0
     assert r'id -u, try 1: code 0, output "1000\n1000\n1000\n" (15 bytes)' in run.events
     assert "XDG_RUNTIME_DIR=/run/user/1000 " in run.calls
     assert "100010001000" not in run.calls
 
 
-def test_the_screen_is_kept_on_and_unlocked(computer: Computer) -> None:
-    run = computer.run("tools")
+def test_the_screen_is_kept_on_and_unlocked(played: dict[str, Future[Run]]) -> None:
+    run = played["screen"].result()
     written = run.text("written").splitlines()
     assert written == [
         "--file kscreenlockerrc --group Daemon --key Autolock",
@@ -350,16 +376,16 @@ def test_it_stops_and_says_why(tmp_path: Path) -> None:
         assert not_reached not in run.calls, name
 
 
-def test_a_crash_goes_to_its_scenario(computer: Computer) -> None:
-    run = computer.run("tools", "cancelled", MOCK_CRASH="late")
+def test_a_crash_goes_to_its_scenario(played: dict[str, Future[Run]]) -> None:
+    run = played["crash"].result()
     assert verdict(run, "tools") == "KO"
     assert verdict(run, "cancelled") == "OK"
     assert "plantage pendant le scénario, trouvé après ses vérifications" in run.report
     assert "crash outside the scenarios" in run.events
 
 
-def test_the_colours_of_the_start_cannot_come_back(computer: Computer) -> None:
-    run = computer.run("start-dark", MOCK_THEME_FAIL="1")
+def test_the_colours_of_the_start_cannot_come_back(played: dict[str, Future[Run]]) -> None:
+    run = played["colours"].result()
     assert run.status == 0
     assert 'colour scheme after start-dark: Could not find theme "Breeze"' in run.events
 
@@ -411,12 +437,12 @@ def test_a_password_that_moves_on_the_keyboard(tmp_path: Path) -> None:
     assert run.keyboard == []
 
 
-def test_the_same_password_on_a_us_keyboard(tmp_path: Path) -> None:
-    assert Computer(tmp_path, "azerty12").run("tools", MOCK_LAYOUT="us").status == 0
+def test_the_same_password_on_a_us_keyboard(played: dict[str, Future[Run]]) -> None:
+    assert played["azerty on us"].result().status == 0
 
 
-def test_the_other_desktops_come_last(computer: Computer) -> None:
-    run = computer.run("gnome", "tools", "xfce")
+def test_the_other_desktops_come_last(played: dict[str, Future[Run]]) -> None:
+    run = played["desktops"].result()
     assert run.status == 0
     assert re.findall(r" prepare ([\w-]+)$", run.calls, re.MULTILINE) == ["tools", "gnome", "xfce"]
     assert [verdict(run, name) for name in ("tools", "gnome", "xfce")] == ["OK", "OK", "OK"]
@@ -516,10 +542,42 @@ def test_the_host_and_the_vm_know_the_same_scenarios() -> None:
     listed = subprocess.run(
         [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
     ).stdout.split()
-    source = SCRIPT.with_name("scenarios.py").read_text(encoding="utf-8")
+    texts = [SCRIPT.with_name(name).read_text(encoding="utf-8") for name in ("scenarios.py", "fresh.py")]
+    # The table that gives each scenario its name.
+    source = "".join(text.partition("def by_name(")[2].partition("}")[0] for text in texts)
     other = SCRIPT.with_name("other_desktops.py").read_text(encoding="utf-8")
     known = re.findall(r'^ +"([a-z-]+)": (?:lambda: )?self\.\w+(?:\(.*\))?,$', source, re.MULTILINE)
     known += re.findall(r'^    "([a-z-]+)": Session\(', other, re.MULTILINE)
     assert sorted(known) == sorted(listed)
     # Those that end the session of Plasma are the last ones.
     assert listed[-2:] == ["gnome", "xfce"]
+
+
+# The last test of the file: the longest run of CASES goes on while the tests above play theirs.
+def test_a_full_run(played: dict[str, Future[Run]]) -> None:
+    scenarios = subprocess.run(
+        [str(SCRIPT), "--list"], capture_output=True, text=True, check=True
+    ).stdout.split()
+    run = played["full"].result()
+    assert run.status == 0, run.said
+    assert [verdict(run, scenario) for scenario in scenarios] == ["à juger sur la capture"] * len(scenarios)
+    assert "Avant de partager : vérifier qu'aucune capture ne montre de compte" in run.report
+    assert SHA in run.report
+    assert "data:image/" in run.report
+    # The RPM, and what its installation says
+    assert "rpm -V arcana : aucune différence" in run.report
+    # What comes from the VM is text, never HTML
+    assert "a fact &lt;escaped&gt; of the VM" in run.report
+    assert "a point &lt;judged&gt; by a person" in run.report
+    assert "<escaped>" not in run.report
+    assert "<judged>" not in run.report
+    assert "<td>drakfirewall</td><td>pas encore connue</td><td>drakfw</td>" in run.report
+    assert "1 ouverte(s) (attendu : 1-1), 1 validée(s)" in run.report
+    assert run.keyboard.count("typed") == len(scenarios)
+    # The pictures are in the report: the archive has only texts
+    (archive,) = run.folder.joinpath("out").glob("*.tar.gz")
+    with tarfile.open(archive) as content:
+        names = content.getnames()
+    assert any(name.endswith("rapport.html") for name in names)
+    assert any(name.endswith("scenario.log") for name in names)
+    assert not any(name.endswith(".png") for name in names)

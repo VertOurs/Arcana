@@ -408,12 +408,34 @@ def test_arcana_on_another_desktop(
         return (luminance(background_of(arcana.press("measure"))) < 0.2) is expected
 
     def look_at_the_menu_and_the_list() -> None:
-        """The general menu, what it says about Arcana, then the other view."""
+        """The general menu, the window of the tools, the one about Arcana, then the other view."""
         session.press("F10")
-        wait_for("the general menu", lambda state: len(state["menu"]) == 3)
+        wait_for("the general menu", lambda state: len(state["menu"]) == 4)
         state = arcana.press("measure")
-        assert len(state["menu_drawn"]) == 3
+        assert len(state["menu_drawn"]) == 4
         can_be_read(state)
+        session.press("Return")
+        wait_for("the window of the tools", lambda state: bool(state["dialog"]))
+        # The first line, with its tools.
+        session.press("Down")
+        session.press("Return")
+        wait_for("the tools of a line", lambda state: len(state["dialog"]["choices"]) > 1)
+        state = arcana.press("measure")
+        choosing = texts_drawn(state)
+        assert len(choosing) > 8
+        for text, colors in choosing:
+            assert contrast(*colors) >= READABLE, (text, *colors)
+        assert hidden_icons(state) == []
+        dialog = state["dialog"]
+        drawn = zip(dialog["icons"], dialog["icon_drawn"], strict=True)
+        circles = [colors for name, colors in drawn if name == "round-button" and colors]
+        assert len(circles) > 1
+        for color, behind in circles:
+            assert contrast(color, behind) >= VISIBLE, (color, behind)
+        session.press("Escape")
+        wait_for("its end", lambda state: state["keyboard"] == "General menu")
+        session.press("F10")
+        wait_for("the general menu", lambda state: bool(state["menu"]))
         session.press("Up")
         session.press("Return")
         wait_for("the window about Arcana", lambda state: bool(state["dialog"]))

@@ -50,6 +50,35 @@ msgstr "Arcana n’a pas pu lire sa liste d’outils :"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
+msgid "The missing component is installed. {tool} now opens \"{entry}\"."
+msgstr "Le composant est installé. {tool} ouvre maintenant « {entry} »."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} is installed. It now opens \"{entry}\"."
+msgstr "L’outil « {tool} » est installé. Il ouvre maintenant « {entry} »."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "The missing component is installed, and \"{entry}\" opens."
+msgstr "Le composant est installé, et « {entry} » s’ouvre."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} is installed and opens."
+msgstr "L’outil « {tool} » est installé et s’ouvre."
+
+#: src/arcana/core/control_center.py
+msgid "A password may be asked for."
+msgstr "Un mot de passe peut être demandé."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "You can close {installer}."
+msgstr "Vous pouvez fermer {installer}."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
 msgid "Your choice could not be saved. Reason given by the system: {reason}"
 msgstr ""
 "Votre choix n’a pas pu être enregistré. Raison donnée par le système : "
@@ -79,25 +108,66 @@ msgid "Not installed"
 msgstr "Pas installé"
 
 #: src/arcana/core/control_center.py
+msgid "Changing the tool changes no setting of the computer."
+msgstr "Changer d’outil ne modifie aucun réglage de l’ordinateur."
+
+#: src/arcana/core/control_center.py
+msgid "A component is missing"
+msgstr "Il manque un composant"
+
+#: src/arcana/core/control_center.py
+msgid "Tool of your desktop"
+msgstr "Outil de votre bureau"
+
+#: src/arcana/core/control_center.py
+msgid "Tool of Mageia"
+msgstr "Outil de Mageia"
+
+#: src/arcana/core/control_center.py
+msgid "Works on every desktop"
+msgstr "Marche sur tous les bureaux"
+
+#: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "Not installed (Mageia package: {package})"
 msgstr "Pas installé (paquet Mageia : {package})"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} is not installed."
-msgstr "{tool} n’est pas installé."
+msgid "A component is missing for \"{entry}\"."
+msgstr "Il manque un composant pour « {entry} »."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
-msgid "{tool} is not installed. The Mageia package to install is: {package}"
+msgid "{tool} is not installed."
+msgstr "L’outil « {tool} » n’est pas installé."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid ""
+"\"Install\" opens {installer}: {steps}. The tool will then open by itself."
 msgstr ""
-"{tool} n’est pas installé. Le paquet Mageia à installer est : {package}"
+"« Installer » ouvre {installer} : {steps}. L’outil s’ouvrira tout seul."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "\"Install\" opens {installer}, then the tool will open by itself."
+msgstr "« Installer » ouvre {installer}, puis l’outil s’ouvrira tout seul."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "The Mageia package to install is: {package}"
+msgstr "Le paquet Mageia à installer est : {package}"
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
 msgid "{tool} was not opened."
-msgstr "{tool} n’a pas été ouvert."
+msgstr "L’outil « {tool} » n’a pas été ouvert."
+
+#: src/arcana/core/control_center.py
+#, python-brace-format
+msgid "{tool} closed before the end."
+msgstr "L’outil « {tool} » s’est fermé avant la fin."
 
 #: src/arcana/core/control_center.py
 #, python-brace-format
@@ -105,8 +175,8 @@ msgid ""
 "{tool} stopped with an error (status {status}). To see the details, run this "
 "command in a terminal: {command}"
 msgstr ""
-"{tool} s’est arrêté sur une erreur (code {status}). Pour voir les détails, "
-"lancez cette commande dans un terminal : {command}"
+"L’outil « {tool} » s’est arrêté sur une erreur (code {status}). Pour voir "
+"les détails, lancez cette commande dans un terminal : {command}"
 
 #: src/arcana/ui/application.py
 msgid ""
@@ -145,9 +215,17 @@ msgstr "Licence : GPL-2.0-or-later"
 msgid "Open this page in the browser"
 msgstr "Ouvrir cette page dans le navigateur"
 
+#: src/arcana/ui/qml/BaseDialog.qml
+msgid "Close"
+msgstr "Fermer"
+
 #: src/arcana/ui/qml/EntryDelegate.qml
 msgid "Menu key: other tools."
 msgstr "Touche Menu : autres outils."
+
+#: src/arcana/ui/qml/GeneralMenu.qml
+msgid "Choose the tools..."
+msgstr "Choisir les outils…"
 
 #: src/arcana/ui/qml/GeneralMenu.qml src/arcana/ui/qml/ShortcutsDialog.qml
 msgid "Keyboard shortcuts"
@@ -160,10 +238,6 @@ msgstr "Signaler un problème…"
 #: src/arcana/ui/qml/Main.qml
 msgid "Results: {count}"
 msgstr "Résultats : {count}"
-
-#: src/arcana/ui/qml/Main.qml
-msgid "Back to the default choice"
-msgstr "Revenir au choix par défaut"
 
 #: src/arcana/ui/qml/Main.qml
 msgid "No browser could open this page: {address}"
@@ -193,7 +267,7 @@ msgstr "Vue en liste"
 msgid "General menu"
 msgstr "Menu général"
 
-#: src/arcana/ui/qml/Main.qml
+#: src/arcana/ui/qml/Main.qml src/arcana/ui/qml/ToolDelegate.qml
 msgid "Install"
 msgstr "Installer"
 
@@ -215,6 +289,10 @@ msgid ""
 msgstr ""
 "Le son, l’apparence et l’accessibilité sont dans les réglages de votre "
 "bureau."
+
+#: src/arcana/ui/qml/Padlock.qml
+msgid "Asks for a password"
+msgstr "Demande un mot de passe"
 
 #: src/arcana/ui/qml/ShortcutsDialog.qml
 msgid "Enter, Space"
@@ -272,9 +350,37 @@ msgstr "Ouvrir le menu général"
 msgid "Close Arcana"
 msgstr "Fermer Arcana"
 
-#: src/arcana/ui/qml/SmallWindow.qml
-msgid "Close"
-msgstr "Fermer"
+#: src/arcana/ui/qml/TaskDelegate.qml
+msgid "Expanded"
+msgstr "Déplié"
+
+#: src/arcana/ui/qml/TaskDelegate.qml
+msgid "Collapsed"
+msgstr "Replié"
+
+#: src/arcana/ui/qml/TaskDelegate.qml
+msgid "Read this before you change."
+msgstr "À savoir avant de changer."
+
+#: src/arcana/ui/qml/ToolDelegate.qml
+msgid "Default"
+msgstr "Par défaut"
+
+#: src/arcana/ui/qml/ToolsDialog.qml
+msgid "Choose the tools"
+msgstr "Choisir les outils"
+
+#: src/arcana/ui/qml/ToolsDialog.qml
+msgid "Back to the default choices"
+msgstr "Revenir aux choix par défaut"
+
+#: src/arcana/ui/qml/ToolsDialog.qml
+msgid ""
+"For each task, Arcana opens the tool chosen for your desktop. You can take "
+"another one here."
+msgstr ""
+"Pour chaque tâche, Arcana ouvre l’outil choisi pour votre bureau. Vous "
+"pouvez en prendre un autre ici."
 
 #. The name of the category "software"
 #: src/arcana/data/catalog.toml
@@ -313,19 +419,38 @@ msgstr "Installer et supprimer des logiciels"
 
 #. The description of the entry "install-software"
 #: src/arcana/data/catalog.toml
-msgid "Find, add, update and remove applications."
-msgstr "Trouver, ajouter, mettre à jour et supprimer des applications."
+msgid "Find, add and remove applications."
+msgstr "Trouver, ajouter et supprimer des applications."
 
 #. The keywords of the entry "install-software": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
 msgid ""
-"app;program;package;uninstall;update;rpmdrake;emporium;apps;programs;"
-"packages;updates;installation;system update;update the system"
+"app;program;package;uninstall;rpmdrake;emporium;apps;programs;packages;"
+"installation"
 msgstr ""
-"application;programme;paquet;désinstaller;mise à jour;mettre à jour;rpmdrake;"
-"emporium;logiciel;appli;installation;mises à jour;mise à jour du système;"
-"mettre à jour le système"
+"application;programme;paquet;désinstaller;rpmdrake;emporium;logiciel;appli;"
+"installation;programmes;paquets;télécharger;jeu;jeux;codecs;flatpak;dnf;dnfdragora"
+
+#. The name of the entry "updates"
+#: src/arcana/data/catalog.toml
+msgid "Updates"
+msgstr "Mises à jour"
+
+#. The description of the entry "updates"
+#: src/arcana/data/catalog.toml
+msgid "Install the new versions of the system and of the applications."
+msgstr "Installer les nouvelles versions du système et des applications."
+
+#. The keywords of the entry "updates": words that people type to find it, with ; between them.
+#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#: src/arcana/data/catalog.toml
+msgid ""
+"update;upgrade;system update;update the system;new version;mageiaupdate;"
+"emporium"
+msgstr ""
+"mise à jour;mettre à jour;mise à jour du système;mettre à jour le système;"
+"nouvelle version;mageiaupdate;emporium"
 
 #. The name of the entry "software-sources"
 #: src/arcana/data/catalog.toml
@@ -342,8 +467,9 @@ msgstr "Choisir d’où viennent les logiciels et les mises à jour."
 #: src/arcana/data/catalog.toml
 msgid ""
 "repository;media;mirror;package;rpmdrake;drakrpm-edit-media;repositories;"
-"mirrors"
-msgstr "dépôt;média;miroir;paquet;rpmdrake;drakrpm-edit-media;dépôts"
+"mirrors;packages"
+msgstr ""
+"dépôt;média;miroir;paquet;rpmdrake;drakrpm-edit-media;dépôts;miroirs;paquets"
 
 #. The name of the entry "network-connections"
 #: src/arcana/data/catalog.toml
@@ -379,10 +505,10 @@ msgstr "Choisir les services de cet ordinateur que le réseau peut joindre."
 #. The keywords of the entry "firewall": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "security;block;allow;port;shorewall;firewalld;drakfirewall"
+msgid "security;block;allow;port;shorewall;firewalld;drakfirewall;ports"
 msgstr ""
 "sécurité;bloquer;autoriser;port;firewall;shorewall;firewalld;drakfirewall;"
-"parefeu"
+"parefeu;ports"
 
 #. The name of the entry "backup-firewall"
 #: src/arcana/data/catalog.toml
@@ -454,10 +580,10 @@ msgstr "Régler la résolution et disposer plusieurs écrans."
 #: src/arcana/data/catalog.toml
 msgid ""
 "monitor;display;resolution;projector;refresh rate;scale;xfdrake;second "
-"screen;dual screen;hdmi;screen size"
+"screen;dual screen;hdmi;screen size;monitors"
 msgstr ""
 "moniteur;affichage;résolution;vidéoprojecteur;fréquence;échelle;xfdrake;"
-"double écran;deuxième écran;second écran;hdmi;taille de l’écran"
+"double écran;deuxième écran;second écran;hdmi;taille de l’écran;moniteurs"
 
 #. The name of the entry "night-light"
 #: src/arcana/data/catalog.toml
@@ -523,8 +649,8 @@ msgstr "Choisir comment les fenêtres bougent, apparaissent et disparaissent."
 #. The keywords of the entry "desktop-effects": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "animation;transparency;shadow;compositing;3d;drak3d"
-msgstr "animation;transparence;ombre;composition;3d;drak3d"
+msgid "animation;transparency;shadow;compositing;3d;drak3d;animations"
+msgstr "animation;transparence;ombre;composition;3d;drak3d;animations"
 
 #. The name of the entry "date-time"
 #: src/arcana/data/catalog.toml
@@ -542,6 +668,11 @@ msgstr "Régler l’horloge et le fuseau horaire."
 msgid "clock;hour;timezone;summer time;ntp;drakclock"
 msgstr "horloge;fuseau;heure d’été;pendule;ntp;drakclock"
 
+#. The about_change of the entry "date-time": what to know before another tool is chosen.
+#: src/arcana/data/catalog.toml
+msgid "Changing the tool is safe: they all set the same clock."
+msgstr "Changer d’outil est sans risque : ils règlent tous la même horloge."
+
 #. The name of the entry "services"
 #: src/arcana/data/catalog.toml
 msgid "System services"
@@ -556,8 +687,17 @@ msgstr ""
 #. The keywords of the entry "services": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "daemon;systemd;server;drakxservices"
-msgstr "démon;daemon;systemd;serveur;drakxservices"
+msgid "daemon;systemd;server;drakxservices;servers;cups"
+msgstr "démon;daemon;systemd;serveur;drakxservices;serveurs;cups"
+
+#. The about_change of the entry "services": what to know before another tool is chosen.
+#: src/arcana/data/catalog.toml
+msgid ""
+"SystemdGenie shows every service, even those that the system needs to start. "
+"Stopping one at random can block the computer."
+msgstr ""
+"SystemdGenie montre tous les services, même ceux dont le système a besoin "
+"pour démarrer. En arrêter un au hasard peut bloquer l’ordinateur."
 
 #. The name of the entry "startup"
 #: src/arcana/data/catalog.toml
@@ -592,10 +732,10 @@ msgstr "Ajouter et supprimer des comptes, et changer les mots de passe."
 #: src/arcana/data/catalog.toml
 msgid ""
 "account;password;group;family;userdrake;drakuser;user;new account;forgotten "
-"password;administrator"
+"password;administrator;groups"
 msgstr ""
 "compte;mot de passe;groupe;famille;userdrake;drakuser;utilisateur;nouveau "
-"compte;mot de passe oublié;administrateur"
+"compte;mot de passe oublié;administrateur;groupes"
 
 #. The name of the entry "language"
 #: src/arcana/data/catalog.toml
@@ -671,8 +811,8 @@ msgid ""
 "device;driver;graphics card;sound card;peripheral;nvidia;harddrake;drivers;"
 "processor;memory;network card;webcam"
 msgstr ""
-"pilote;carte graphique;carte son;composant;nvidia;harddrake;pilotes;"
-"processeur;mémoire;carte réseau;webcam"
+"pilote;carte graphique;carte son;composant;nvidia;harddrake;pilotes;ram;"
+"processeur;mémoire;carte réseau;webcam;composants"
 
 #. The name of the entry "disks"
 #: src/arcana/data/catalog.toml
@@ -693,6 +833,15 @@ msgstr ""
 "disque dur;ssd;clé usb;formater;monter;partitionner;partitionnement;"
 "diskdrake;disque externe"
 
+#. The about_change of the entry "disks": what to know before another tool is chosen.
+#: src/arcana/data/catalog.toml
+msgid ""
+"Changing the tool is safe. Changing a disk can erase data: make a backup "
+"first."
+msgstr ""
+"Changer d’outil est sans risque. C’est modifier un disque qui peut effacer "
+"des données : faites une sauvegarde avant."
+
 #. The name of the entry "printers"
 #: src/arcana/data/catalog.toml
 msgid "Printers"
@@ -708,6 +857,15 @@ msgstr "Ajouter une imprimante et voir ses impressions en cours."
 #: src/arcana/data/catalog.toml
 msgid "print;printing;cups;ink;paper;printerdrake"
 msgstr "imprimer;impression;cups;encre;papier;printerdrake"
+
+#. The advice of the entry "printers": what to say when its tool opens. Name the buttons as drakxservices does in your language.
+#: src/arcana/data/catalog.toml
+msgid ""
+"Printing is off on this computer. To switch it on: \"System services\", line "
+"\"cups\", \"On boot\", then \"Start\"."
+msgstr ""
+"L’impression est éteinte sur cet ordinateur. Pour l’allumer : « Services du "
+"système », ligne « cups », « Au démarrage », puis « Démarrer »."
 
 #. The name of the entry "scanner"
 #: src/arcana/data/catalog.toml
@@ -758,10 +916,11 @@ msgstr "Enregistrer l’état du système et y revenir après un problème."
 #. The keywords of the entry "system-backups": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save"
+msgid ""
+"backup;restore;snapshot;undo;timeshift;draksnapshot;backups;save;snapshots"
 msgstr ""
 "restaurer;restauration;instantané;revenir en arrière;timeshift;draksnapshot;"
-"sauvegarde;sauvegarder"
+"sauvegarde;sauvegarder;instantanés"
 
 #. The name of the entry "free-space"
 #: src/arcana/data/catalog.toml
@@ -770,18 +929,27 @@ msgstr "Libérer de l’espace"
 
 #. The description of the entry "free-space"
 #: src/arcana/data/catalog.toml
-msgid "Delete caches, temporary files and other files you do not need."
-msgstr ""
-"Supprimer les caches, les fichiers temporaires et d’autres fichiers inutiles."
+msgid "See what takes up room, and delete what you no longer need."
+msgstr "Voir ce qui prend de la place, et supprimer ce qui ne sert plus."
 
 #. The keywords of the entry "free-space": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
 msgid ""
-"clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty"
+"clean;cleaner;cleanup;full disk;trash;history;bleachbit;disk space;empty;"
+"baobab;filelight;big files;cache"
 msgstr ""
 "nettoyer;nettoyage;ménage;disque plein;corbeille;historique;bleachbit;place;"
-"faire de la place;espace disque;vider"
+"faire de la place;espace disque;vider;baobab;filelight;gros fichiers;cache"
+
+#. The about_change of the entry "free-space": what to know before another tool is chosen.
+#: src/arcana/data/catalog.toml
+msgid ""
+"BleachBit deletes files for good. Read what is ticked before you start the "
+"cleaning."
+msgstr ""
+"BleachBit supprime des fichiers pour de bon. Lisez ce qui est coché avant de "
+"lancer le nettoyage."
 
 #. The name of the entry "logs"
 #: src/arcana/data/catalog.toml
@@ -796,28 +964,14 @@ msgstr "Lire ce que le système a noté, pour comprendre un problème."
 #. The keywords of the entry "logs": words that people type to find it, with ; between them.
 #. Write the usual words of your language, as many as you like. Keep the names of programs.
 #: src/arcana/data/catalog.toml
-msgid "journal;log;error;crash;syslog;logdrake;logs"
-msgstr "log;historique;erreur;plantage;syslog;logdrake;journal;logs"
-
-#. The name of the entry "old-kernels"
-#: src/arcana/data/catalog.toml
-msgid "Old kernels"
-msgstr "Anciens noyaux"
-
-#. The description of the entry "old-kernels"
-#: src/arcana/data/catalog.toml
-msgid ""
-"Remove the old versions of the heart of the system, which updates leave "
-"behind."
+msgid "journal;log;error;crash;syslog;logdrake;logs;errors;crashes"
 msgstr ""
-"Supprimer les anciennes versions du cœur du système, que les mises à jour "
-"laissent derrière elles."
+"log;historique;erreur;plantage;syslog;logdrake;journal;logs;erreurs;plantages"
 
-#. The keywords of the entry "old-kernels": words that people type to find it, with ; between them.
-#. Write the usual words of your language, as many as you like. Keep the names of programs.
+#. The about_change of the entry "logs": what to know before another tool is chosen.
 #: src/arcana/data/catalog.toml
-msgid "kernel;boot menu;full disk;remove-old-kernels"
-msgstr "kernel;linux;menu de démarrage;disque plein;remove-old-kernels"
+msgid "Changing the tool is safe: they all read the same logs."
+msgstr "Changer d’outil est sans risque : ils lisent tous les mêmes journaux."
 
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
 #. desktop after it when the English name tells it. The same as in English when there is none.
@@ -836,6 +990,12 @@ msgstr "dnfdragora"
 #: src/arcana/data/catalog.toml
 msgid "rpmdrake"
 msgstr "rpmdrake"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Mageia Update"
+msgstr "Mise à jour de Mageia"
 
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
 #. desktop after it when the English name tells it. The same as in English when there is none.
@@ -1008,6 +1168,12 @@ msgstr "drakclock"
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
 #. desktop after it when the English name tells it. The same as in English when there is none.
 #: src/arcana/data/catalog.toml
+msgid "drakxservices"
+msgstr "drakxservices"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
 msgid "SystemdGenie"
 msgstr "SystemdGenie"
 
@@ -1104,8 +1270,26 @@ msgstr "Timeshift"
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
 #. desktop after it when the English name tells it. The same as in English when there is none.
 #: src/arcana/data/catalog.toml
+msgid "Disk Usage Analyzer"
+msgstr "Analyseur d’utilisation des disques"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
 msgid "BleachBit"
 msgstr "BleachBit"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "Filelight"
+msgstr "Filelight"
+
+#. The name of a tool. Write the name that its own desktop file has in your language, and the
+#. desktop after it when the English name tells it. The same as in English when there is none.
+#: src/arcana/data/catalog.toml
+msgid "MATE Disk Usage Analyzer"
+msgstr "Analyseur d’utilisation des disques (MATE)"
 
 #. The name of a tool. Write the name that its own desktop file has in your language, and the
 #. desktop after it when the English name tells it. The same as in English when there is none.
@@ -1119,11 +1303,21 @@ msgstr "Journaux (GNOME)"
 msgid "KSystemLog"
 msgstr "KSystemLog"
 
-#. The name of a tool. Write the name that its own desktop file has in your language, and the
-#. desktop after it when the English name tells it. The same as in English when there is none.
+#. What to do in the window of dnfdragora to install a tool. It takes the place of {steps} in another text,
+#. after a colon. Name the button as dnfdragora does in your language.
 #: src/arcana/data/catalog.toml
-msgid "remove-old-kernels"
-msgstr "remove-old-kernels"
+msgid "click Ok, then type the administrator password"
+msgstr "cliquez sur Ok, puis tapez le mot de passe administrateur"
+
+#. A few words under the name of the tool SystemdGenie, to help to choose it. Keep it short.
+#: src/arcana/data/catalog.toml
+msgid "More complete, menus in English"
+msgstr "Plus complet, menus en anglais"
+
+#. A few words under the name of the tool BleachBit, to help to choose it. Keep it short.
+#: src/arcana/data/catalog.toml
+msgid "For experienced users"
+msgstr "Pour utilisateurs avertis"
 
 #: packaging/io.github.vertours.Arcana.desktop.in
 msgid "Find and open the settings of Mageia"
@@ -1140,3 +1334,19 @@ msgid ""
 msgstr ""
 "Arcana rassemble les réglages système de Mageia dans une seule fenêtre. Il "
 "ne remplace pas les outils : il les trouve et les ouvre."
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "The settings of the system, as cards"
+msgstr "Les réglages du système, en cartes"
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "The same window in dark mode"
+msgstr "La même fenêtre en mode sombre"
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "The hardware and the disks, as a list"
+msgstr "Le matériel et les disques, en liste"
+
+#: packaging/io.github.vertours.Arcana.metainfo.xml.in
+msgid "Another tool for the same task"
+msgstr "Un autre outil pour la même tâche"

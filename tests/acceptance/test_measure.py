@@ -9,10 +9,17 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 if TYPE_CHECKING:
-    from scripts.acceptance.measure import contrast, hidden_icons, luminance, measure_window, parts_of
+    from scripts.acceptance.measure import (
+        Measure,
+        contrast,
+        hidden_icons,
+        luminance,
+        measure_window,
+        parts_of,
+    )
 else:
     # pytest.ini has the folder "scripts" in its path.
-    from acceptance.measure import contrast, hidden_icons, luminance, measure_window, parts_of
+    from acceptance.measure import Measure, contrast, hidden_icons, luminance, measure_window, parts_of
 
 LIGHT, DARK, GREY = "#eff0f1", "#202326", "#888888"
 ZONES = ("brand", "message_zone")
@@ -113,6 +120,14 @@ def test_only_what_the_user_sees_is_measured() -> None:
     state |= {"menu": [], "dialog": {"texts": ["Arcana"], "drawn": [[]], "buttons_drawn": [button]}}
     assert [part["texts"] for part in parts_of(state)] == [["Arcana"], ["Close"]]
     assert hidden_icons(state) == [("Close", LIGHT, LIGHT)]
+
+
+def test_a_small_window_is_measured_alone() -> None:
+    dialog = {"texts": ["Arcana", "Close"], "drawn": [[DARK, LIGHT], [GREY, LIGHT]], "buttons_drawn": []}
+    measure = Measure(dark=False)
+    measure.look(FakeWindow().state() | {"dialog": dialog})
+    assert measure.texts == {("Arcana", "Arcana"), ("Arcana", "Close")}
+    assert measure.problems == [f"« Close » : {GREY} sur {LIGHT}"]
 
 
 def test_a_window_that_stays_light() -> None:

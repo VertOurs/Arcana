@@ -30,6 +30,11 @@ def is_installed(alternative: Alternative) -> bool:
     return find_command(alternative.command[0]) is not None and all(map(exists, alternative.needs))
 
 
+def is_incomplete(alternative: Alternative) -> bool:
+    """Tell whether the system has the command of a tool, but not everything that the tool needs."""
+    return find_command(alternative.command[0]) is not None and not is_installed(alternative)
+
+
 def is_installable(alternative: Alternative) -> bool:
     """Tell whether installing the package of a tool is enough to use it."""
     return alternative.package is not None and all(
@@ -65,11 +70,23 @@ def offered(entry: Entry, desktops: Sequence[str]) -> list[Alternative]:
     # for Shorewall, nor NetworkManager for the service "network".
     tools = [tool for tool in tools if needs_service(tool)] or tools
     # The default tool is always there, even the settings of another desktop when nothing else is.
-    # One line for each name, the first one: the same tool can have one command for each desktop.
-    names: dict[str, Alternative] = {}
-    for tool in (*installed[:1], *tools):
-        names.setdefault(tool.tool, tool)
-    return list(names.values())
+    return list(dict.fromkeys([*installed[:1], *tools]))
+
+
+def listed(entry: Entry, desktops: Sequence[str], current: Alternative | None) -> list[Alternative]:
+    """The tools to choose from for an entry, installed or not, the best ones first.
+
+    The ones of offered(), and the ones that a Mageia package would bring. The rule of the services goes
+    for all of them. ``current``, the tool that opens the entry now, is always there.
+    """
+    ready = offered(entry, desktops)
+    tools = [
+        tool
+        for tool in by_preference(entry, desktops)
+        if tool in ready or (works_here(tool, desktops) and is_installable(tool) and not is_installed(tool))
+    ]
+    with_service = [tool for tool in tools if needs_service(tool)]
+    return [tool for tool in tools if tool in (with_service or tools) or tool == current]
 
 
 def is_shown(entry: Entry, desktops: Sequence[str]) -> bool:
@@ -101,7 +118,7 @@ def installation(installers: Iterable[Installer], missing: Alternative) -> Alter
         name = {"package": missing.package, "appstream": missing.appstream}[installer.name]
         if name:
             command = tuple(item.replace(f"{{{installer.name}}}", name) for item in installer.command)
-            tool = Alternative(installer.tool, command)
+            tool = Alternative(installer.tool, command, steps=installer.steps)
             if is_installed(tool):
                 return tool
     return None

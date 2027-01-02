@@ -15,7 +15,7 @@ from arcana.core.catalog import Entry, load_catalog
 from arcana.core.control_center import ControlCenter
 from arcana.core.i18n import load_translations
 from arcana.core.search import simplify
-from arcana.core.selection import choose, installation, offered, suggest
+from arcana.core.selection import choose, current_desktops, installation, offered, suggest
 
 CATALOG = load_catalog()
 # Read as files: the core knows nothing of the interface.
@@ -49,8 +49,7 @@ def test_every_entry_has_its_own_drawing() -> None:
     drawings = {file.stem: file.read_text(encoding="utf-8") for file in DRAWINGS.glob("*.svg")}
     entries = {entry.id for entry in CATALOG.entries}
     assert entries - set(drawings) == set(), "no drawing (CONTRIBUTING.md, Add or replace a tool)"
-    # "updates" waits for its entry, in 0.10.0.
-    assert set(drawings) - entries <= {"updates"}, "a drawing without an entry"
+    assert set(drawings) - entries == set(), "a drawing without an entry"
     # No entry may look like another one.
     assert len(set(drawings.values())) == len(drawings)
 
@@ -69,6 +68,7 @@ def test_the_drawings_say_their_licence_and_stand_alone(file: Path) -> None:
 # desktop has no such setting, the entry is not shown. "*": the same everywhere.
 OPENS: dict[str, dict[str, str | None]] = {
     "install-software": {"*": "emporium"},
+    "updates": {"*": "emporium --mode update"},
     "software-sources": {"*": "emporium --mode sources"},
     "network-connections": {
         "*": "nm-connection-editor",
@@ -135,7 +135,7 @@ OPENS: dict[str, dict[str, str | None]] = {
         "GNOME": "gnome-control-center system datetime",
         "X-Cinnamon": "cinnamon-settings calendar",
     },
-    "services": {"*": "systemdgenie"},
+    "services": {"*": "drakxservices"},
     "startup": {"*": "drakboot"},
     "users": {
         "*": "drakuser",
@@ -166,16 +166,13 @@ OPENS: dict[str, dict[str, str | None]] = {
         "X-Cinnamon": "cinnamon-settings power",
     },
     "system-backups": {"*": "timeshift-launcher"},
-    "free-space": {"*": "bleachbit"},
+    "free-space": {"*": "baobab", "KDE": "filelight", "MATE": "mate-disk-usage-analyzer"},
     "logs": {"*": "gnome-logs", "KDE": "ksystemlog"},
-    "old-kernels": {
-        "*": "gio launch /usr/share/applications/remove-old-kernels.desktop",
-        "LXQt": "qterminal -e /usr/sbin/remove-old-kernels-pkexec",
-    },
 }
 
 
 def test_the_table_has_every_entry() -> None:
+    assert len(CATALOG.entries) == 28
     assert list(OPENS) == [entry.id for entry in CATALOG.entries]
     assert all("*" in row or set(row) == DESKTOPS for row in OPENS.values())
 
@@ -204,6 +201,25 @@ def test_what_each_entry_opens(
     assert " ".join(chosen.command) == expected
 
 
+def test_gnome_classic_is_gnome(
+    install: Callable[..., Path], add_file: Callable[[str], Path], settings: Path
+) -> None:
+    """Its session gives two names, "GNOME-Classic:GNOME": the same entries and the same tools."""
+    for tool in {tool for entry in CATALOG.entries for tool in entry.alternatives}:
+        install(tool.command[0])
+        for path in tool.needs:
+            add_file(path)
+    classic = current_desktops({"XDG_CURRENT_DESKTOP": "GNOME-Classic:GNOME"})
+    shown, expected = (
+        [item.id for item in ControlCenter(CATALOG, NullTranslations(), desktops, settings).search("")]
+        for desktops in (classic, ("GNOME",))
+    )
+    assert shown == expected
+    assert [choose(entry, classic) for entry in CATALOG.entries] == [
+        choose(entry, ["GNOME"]) for entry in CATALOG.entries
+    ]
+
+
 @pytest.mark.parametrize("desktops", [[], *([name] for name in sorted(DESKTOPS))], ids=str)
 def test_no_category_is_empty(settings: Path, desktops: list[str]) -> None:
     center = ControlCenter(CATALOG, NullTranslations(), desktops, settings)
@@ -220,9 +236,10 @@ FIREWALLS = ["ManaFirewall", "firewall-config"]
 PLASMA, GNOME, CINNAMON = "Plasma System Settings", "GNOME Settings", "Cinnamon Settings"
 # The entries that have a choice on each desktop when everything is installed and neither
 # NetworkManager nor firewalld runs: the tools offered, the default one first. "*": the same on the
-# desktops that are not named. Every other entry has one tool, so no button.
+# desktops that are not named. Every other entry has one tool.
 CHOICES: dict[str, dict[str, list[str]]] = {
     "install-software": {"*": SOFTWARE},
+    "updates": {"*": ["Emporium", "Mageia Update"]},
     "software-sources": {"*": SOURCES},
     # On GNOME, the page of the proxy is the one of the network: empty without NetworkManager.
     "proxy": {"KDE": [PLASMA, "drakproxy"]},
@@ -231,6 +248,7 @@ CHOICES: dict[str, dict[str, list[str]]] = {
         "GNOME": [GNOME, "drakclock"],
         "X-Cinnamon": [CINNAMON, "drakclock"],
     },
+    "services": {"*": ["drakxservices", "SystemdGenie"]},
     "users": {"KDE": [PLASMA, "drakuser"], "GNOME": [GNOME, "drakuser"]},
     "language": {"KDE": [PLASMA, "draklocale"], "GNOME": [GNOME, "draklocale"]},
     "fonts": {"KDE": [PLASMA, "GNOME Fonts"]},
@@ -241,6 +259,11 @@ CHOICES: dict[str, dict[str, list[str]]] = {
     },
     "printers": {"KDE": [PLASMA, "system-config-printer"], "GNOME": [GNOME, "system-config-printer"]},
     "scanner": {"*": ["Simple Scan", "Skanpage"], "KDE": ["Skanpage", "Simple Scan"]},
+    "free-space": {
+        "*": ["Disk Usage Analyzer", "BleachBit", "Filelight"],
+        "KDE": ["Filelight", "Disk Usage Analyzer", "BleachBit"],
+        "MATE": ["MATE Disk Usage Analyzer", "Disk Usage Analyzer", "BleachBit", "Filelight"],
+    },
     "logs": {"*": ["GNOME Logs", "KSystemLog"], "KDE": ["KSystemLog", "GNOME Logs"]},
 }
 # What changes while both services run. drakfirewall and draknetcenter are never offered then, and
@@ -280,19 +303,9 @@ def test_which_tools_are_offered(
     assert all(len(set(tools)) == len(tools) for tools in found.values())
 
 
-def test_the_same_tool_is_offered_once(install: Callable[..., Path], add_file: Callable[[str], Path]) -> None:
-    """On LXQt, "Old kernels" has two commands for one tool: the one of the desktop stays."""
-    (entry,) = [entry for entry in CATALOG.entries if entry.id == "old-kernels"]
-    for tool in entry.alternatives:
-        install(tool.command[0])
-        add_file(tool.needs[0])
-    assert [tool.command[0] for tool in offered(entry, ["LXQt"])] == ["qterminal"]
-    assert [tool.command[0] for tool in offered(entry, ["KDE"])] == ["gio"]
-
-
 def test_only_these_tools_are_offered_on_every_desktop() -> None:
     everywhere = {tool.tool for entry in CATALOG.entries for tool in entry.alternatives if tool.elsewhere}
-    assert everywhere == {"KDE Partition Manager", "GNOME Disks", "Skanpage", "KSystemLog"}
+    assert everywhere == {"KDE Partition Manager", "GNOME Disks", "Skanpage", "Filelight", "KSystemLog"}
 
 
 def commands(desktop: str, *entries: str) -> list[tuple[str, ...] | None]:
@@ -345,6 +358,29 @@ def test_a_page_of_plasma_whose_module_is_missing(
     assert {"plasma-applet-nm", "plasma-desktop"} <= set(packages)
 
 
+def test_the_clock_of_plasma_needs_its_map(
+    install: Callable[..., Path], add_file: Callable[[str], Path]
+) -> None:
+    """Without QtLocation, the page of the time zone is empty: the clock of Mageia opens."""
+    page, qt_location = next(
+        tool.needs
+        for entry in CATALOG.entries
+        for tool in entry.alternatives
+        if entry.id == "date-time" and tool.desktops == ("KDE",)
+    )
+    assert page.endswith("/kcm_clock.so")
+    install("systemsettings")
+    add_file(page)
+    entry = next(entry for entry in CATALOG.entries if entry.id == "date-time")
+    assert commands("KDE", "date-time") == [None]
+    # What is missing on a Mageia with Plasma.
+    assert suggest(entry, ["KDE"]).package == "qtlocation6"
+    install("drakclock")
+    assert commands("KDE", "date-time") == [("drakclock",)]
+    add_file(qt_location)
+    assert commands("KDE", "date-time") == [("systemsettings", "kcm_clock")]
+
+
 def test_every_page_of_plasma_names_its_module() -> None:
     pages = [
         (tool.command[1], Path(tool.needs[0]).stem)
@@ -357,14 +393,19 @@ def test_every_page_of_plasma_names_its_module() -> None:
 
 
 @pytest.mark.parametrize("desktop", ["KDE", "GNOME", "XFCE"])
-def test_emporium_opens_the_software_sources(install: Callable[..., Path], desktop: str) -> None:
-    entries = ("install-software", "software-sources")
-    assert commands(desktop, *entries) == [None, None]
-    install("drakrpm")
-    install("drakrpm-editmedia")
-    assert commands(desktop, *entries) == [("drakrpm",), ("drakrpm-editmedia",)]
+def test_emporium_or_the_tools_of_mageia_for_the_software(install: Callable[..., Path], desktop: str) -> None:
+    entries = ("install-software", "updates", "software-sources")
+    assert commands(desktop, *entries) == [None] * 3
+    without = ["drakrpm", "drakrpm-update", "drakrpm-editmedia"]
+    for command in without:
+        install(command)
+    assert commands(desktop, *entries) == [(command,) for command in without]
     install("emporium")
-    assert commands(desktop, *entries) == [("emporium",), ("emporium", "--mode", "sources")]
+    assert commands(desktop, *entries) == [
+        ("emporium",),
+        ("emporium", "--mode", "update"),
+        ("emporium", "--mode", "sources"),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -391,7 +432,8 @@ def test_names_the_package_of_a_missing_tool(desktop: str, disks: str) -> None:
     packages = {entry.id: suggest(entry, [desktop]).package for entry in CATALOG.entries}
     assert packages["disks"] == disks
     # Emporium has no Mageia package: the entry names the tool that has one.
-    assert packages["install-software"] == packages["software-sources"] == "rpmdrake"
+    software = ("install-software", "updates", "software-sources")
+    assert [packages[name] for name in software] == ["rpmdrake"] * 3
 
 
 def test_only_these_tools_go_through_emporium() -> None:
@@ -420,7 +462,8 @@ def test_emporium_then_dnfdragora_install_a_missing_tool(install: Callable[..., 
     # One colon, no "//": the name would become a host name, in small letters.
     page = "appstream:org.kde.partitionmanager.desktop"
     assert installers("disks") == ("emporium", "--application", page)
-    assert installers("free-space") == ("dnfdragora", "--install", "bleachbit")
+    # Filelight is on Flathub: Emporium could install that version, which adds no command.
+    assert installers("free-space") == ("dnfdragora", "--install", "filelight")
 
 
 @pytest.mark.parametrize(
@@ -430,6 +473,8 @@ def test_emporium_then_dnfdragora_install_a_missing_tool(install: Callable[..., 
         ("en", "services", ["services", "firewall"]),
         ("fr", "services", ["services", "firewall"]),
         ("en", "software", ["install-software", "software-sources"]),
+        ("en", "update", ["updates"]),
+        ("fr", "mettre à jour", ["updates"]),
         ("fr", "logiciels", ["install-software", "software-sources"]),
         ("en", "disks delete", ["disks"]),
     ],
@@ -452,6 +497,12 @@ def test_a_name_comes_before_a_description(
         ("fr", "clé usb", "disks"),
         ("fr", "imprimante", "printers"),
         ("fr", "imprimer", "printers"),
+        ("fr", "impression", "printers"),
+        ("fr", "ram", "hardware"),
+        ("fr", "flatpak", "install-software"),
+        ("fr", "dnf", "install-software"),
+        # A small word, which still counts when it is alone.
+        ("fr", "ordinateur", "startup"),
         ("en", "print", "printers"),
         ("fr", "écran", "display"),
         ("fr", "mode nuit", "night-light"),
@@ -462,6 +513,8 @@ def test_a_name_comes_before_a_description(
         *((language, "diskdrake", "disks") for language in ("en", "fr")),
         *((language, "drakfont", "fonts") for language in ("en", "fr")),
         *((language, "drakxservices", "services") for language in ("en", "fr")),
+        # The page of the printers says to switch this service on.
+        *((language, "cups", "services") for language in ("en", "fr")),
         # HardDrake leads to the settings of the graphics card.
         *((language, "nvidia", "hardware") for language in ("en", "fr")),
     ],
@@ -481,19 +534,25 @@ def test_finds_with_everyday_words(
         ("fr", "changer mon mot de passe", "users"),
         ("fr", "plus de place sur le disque", "free-space"),
         ("fr", "installer un logiciel", "install-software"),
-        # Not "Old kernels", which removes kernels, and whose description speaks of the updates.
-        ("fr", "mettre à jour le système", "install-software"),
-        ("fr", "mise à jour du système", "install-software"),
+        ("fr", "mettre à jour", "updates"),
+        ("fr", "mettre à jour le système", "updates"),
+        ("fr", "mise à jour du système", "updates"),
+        # "mettre" and "ordinateur" are small words.
+        ("fr", "mettre en veille", "power"),
+        ("fr", "nettoyer mon ordinateur", "free-space"),
+        ("fr", "nettoyer mon pc", "free-space"),
+        ("fr", "télécharger un jeu", "install-software"),
         ("fr", "l'heure", "date-time"),
         ("fr", "l’heure", "date-time"),
         ("fr", "changer la langue", "language"),
         ("fr", "connecter une imprimante", "printers"),
         ("fr", "formater une clé usb", "disks"),
         ("fr", "l'écran", "display"),
-        ("fr", "coeur", "old-kernels"),
+        ("fr", "noyau", "startup"),
+        ("fr", "gros fichiers", "free-space"),
         ("en", "internet not working", "network-connections"),
         ("en", "no space left", "free-space"),
-        ("en", "update the system", "install-software"),
+        ("en", "update the system", "updates"),
         # Not "Login screen", whose name only starts like it.
         ("en", "log", "logs"),
         ("en", "add a user", "users"),
@@ -502,7 +561,7 @@ def test_finds_with_everyday_words(
         ("fr", "journal", "logs"),
         ("fr", "logs", "logs"),
         ("fr", "parefeu", "firewall"),
-        ("fr", "mises à jour", "install-software"),
+        ("fr", "mises à jour", "updates"),
         ("fr", "depots", "software-sources"),
         ("fr", "mise en veille", "power"),
         ("fr", "partager", "network-folders"),
@@ -514,7 +573,28 @@ def test_finds_with_everyday_words(
         ("fr", "mémoire", "hardware"),
         ("fr", "clic droit", "mouse"),
         ("en", "drivers", "hardware"),
-        ("en", "updates", "install-software"),
+        ("en", "updates", "updates"),
+        ("en", "upgrade", "updates"),
+        # The plural of a keyword: longer than the word of the entry, so it is a keyword too.
+        ("fr", "programmes", "install-software"),
+        ("fr", "miroirs", "software-sources"),
+        ("fr", "moniteurs", "display"),
+        ("fr", "ouvrir des ports", "firewall"),
+        ("fr", "animations", "desktop-effects"),
+        ("fr", "serveurs", "services"),
+        ("fr", "groupes", "users"),
+        ("fr", "composants", "hardware"),
+        ("fr", "instantanés", "system-backups"),
+        ("fr", "erreurs", "logs"),
+        ("fr", "plantages", "logs"),
+        ("en", "monitors", "display"),
+        ("en", "ports", "firewall"),
+        ("en", "animations", "desktop-effects"),
+        ("en", "servers", "services"),
+        ("en", "groups", "users"),
+        ("en", "snapshots", "system-backups"),
+        ("en", "errors", "logs"),
+        ("en", "crashes", "logs"),
     ],
 )
 def test_finds_with_a_sentence(
@@ -552,7 +632,12 @@ def test_every_text_is_translated(locale_dir: Path) -> None:
     translations.add_fallback(Missing())
     texts = [category.name for category in CATALOG.categories]
     texts += [text for entry in CATALOG.entries for text in (entry.name, entry.description, entry.keywords)]
-    for text in texts:
+    texts += [text for entry in CATALOG.entries for text in (entry.about_change, entry.advice)]
+    texts += [installer.steps for installer in CATALOG.installers]
+    texts += [
+        text for entry in CATALOG.entries for tool in entry.alternatives for text in (tool.tool, tool.note)
+    ]
+    for text in filter(None, texts):
         translations.gettext(text)
     assert missing == []
 
@@ -579,3 +664,60 @@ def test_the_tools_of_mageia_that_run_as_root_are_declared() -> None:
     declared = {tool.command[0] for tool in tools if tool.root_window}
     of_mageia = {tool.command[0] for tool in tools if tool.command[0].startswith("drak")}
     assert declared == of_mageia - {"draklocale"}
+
+
+def test_which_tools_ask_for_a_password() -> None:
+    """Read in the rules of polkit of their packages (docs/INVENTORY.md, "Passwords")."""
+    tools = {tool for entry in CATALOG.entries for tool in entry.alternatives}
+    asking = {tool.command[0] for tool in tools if tool.asks_password}
+    assert asking == {
+        *("drakrpm", "drakrpm-update", "drakrpm-editmedia", "drakfirewall", "drakinvictus", "drakproxy"),
+        *("drakxservices", "drakboot", "drakuser", "drakhardware"),
+        *("manafirewall", "firewall-config"),
+        *("gparted", "partitionmanager", "timeshift-launcher"),
+    }
+    # A window of root is not enough to tell: polkit lets an active user open these two.
+    assert {tool.command[0] for tool in tools if tool.root_window} - asking == {"drakclock", "draknetcenter"}
+
+
+def test_which_tools_end_with_an_error_when_the_user_says_no() -> None:
+    """Seen in containers, with rpmdrake 6.36 and system-config-printer 1.5.18."""
+    tools = [tool for entry in CATALOG.entries for tool in entry.alternatives]
+    assert {tool.command[0]: tool.cancel_status for tool in tools if tool.cancel_status} == {
+        "drakrpm-update": 255,
+        "system-config-printer": 1,
+    }
+
+
+def test_what_to_know_before_another_tool_is_chosen() -> None:
+    assert {entry.id: entry.change_is_risky for entry in CATALOG.entries if entry.about_change} == {
+        **{"date-time": False, "services": True, "disks": False, "free-space": True, "logs": False},
+    }
+    # Said where there is a choice only.
+    assert all(len(entry.alternatives) > 1 for entry in CATALOG.entries if entry.about_change)
+    notes = {tool.tool: tool.note for entry in CATALOG.entries for tool in entry.alternatives if tool.note}
+    assert set(notes) == {"SystemdGenie", "BleachBit", "draklocale"}
+
+
+def test_only_the_printers_come_with_an_advice(locale_dir: Path) -> None:
+    (printers,) = [entry for entry in CATALOG.entries if entry.advice]
+    assert (printers.id, printers.advice_without) == ("printers", "/run/cups/cups.sock")
+    # It sends the user to another entry, by its name.
+    (services,) = [entry.name for entry in CATALOG.entries if entry.id == "services"]
+    for language in ("en", "fr"):
+        translate = load_translations(locale_dir, [language]).gettext
+        assert translate(services) in translate(printers.advice)
+
+
+def test_an_old_choice_for_a_removed_entry_is_harmless(install: Callable[..., Path], settings: Path) -> None:
+    """ "Old kernels" left the catalog in 0.10.0. The file of the user may still name it."""
+    settings.parent.mkdir(parents=True)
+    written = '{"tools": {"old-kernels": "gio", "disks": "gparted"}, "view": "list"}'
+    settings.write_text(written, encoding="utf-8")
+    install("gparted")
+    install("partitionmanager")
+    center = ControlCenter(CATALOG, NullTranslations(), ["KDE"], settings)
+    assert len(center.search("")) == len(CATALOG.entries)
+    assert center.open("disks").message.startswith("Opening GParted...")
+    assert center.view() == "list"
+    assert settings.read_text(encoding="utf-8") == written
