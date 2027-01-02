@@ -40,7 +40,7 @@ def main() -> None:
         print("Resume block (ROADMAP.md):" + match.group(1).rstrip())
     print(
         "Reminder: follow CLAUDE.md. Check that the resume block matches the repository; "
-        "if it does not, say so and fix docs/internal/STATE.md first."
+        "if it does not, say so and fix it first."
     )
 
 

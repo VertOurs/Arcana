@@ -6,7 +6,7 @@
 * Skips when nothing changed since the last green run (same HEAD and same diff).
 * Blocks at most MAX_BLOCKS times in a row per session, so a broken check can
   never trap the session in an endless loop. After that, Claude may stop and
-  must report the red check in docs/internal/STATE.md.
+  must report the red check in the resume block of ROADMAP.md.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ def main() -> int:
         blocks_file.unlink(missing_ok=True)
         print(
             "[stop-check] scripts/check.sh is still red after several attempts. "
-            "Record it as a blocker in docs/internal/STATE.md.",
+            "Record it as a blocker in the resume block of ROADMAP.md.",
             file=sys.stderr,
         )
         return 0
@@ -97,7 +97,7 @@ def main() -> int:
     print(
         f"[stop-check] scripts/check.sh is red (attempt {blocks}/{MAX_BLOCKS}). "
         f"Do not stop with a red check: fix it, or if you cannot, record the blocker in "
-        f"docs/internal/STATE.md.\n--- last lines ---\n{tail}",
+        f"the resume block of ROADMAP.md.\n--- last lines ---\n{tail}",
         file=sys.stderr,
     )
     return 2

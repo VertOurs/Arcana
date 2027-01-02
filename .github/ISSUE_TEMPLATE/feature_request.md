@@ -10,4 +10,4 @@ labels: enhancement
 
 **On which desktop?** (Plasma, GNOME, Xfce, MATE, LXQt, Cinnamon, all)
 
-Arcana opens existing tools and does not rewrite them. Its scope is in `docs/SPEC.md`. Before version 1.0.0, only fixes go in: an idea is kept for later.
+Arcana opens existing tools and does not rewrite them. Its scope is in `docs/SPEC.md`, and the ideas already kept for later are in `ROADMAP.md`.

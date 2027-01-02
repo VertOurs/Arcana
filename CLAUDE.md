@@ -4,10 +4,7 @@ Working rules for Claude Code on this repository. They do not repeat the project
 
 - `docs/SPEC.md`: what we build, scope, definition of done.
 - `docs/adr/`: decisions already taken (do not reopen an `accepted` ADR without a stop point).
-- `ROADMAP.md`: milestones, with the resume block at the top.
-- `docs/internal/STATE.md`: live state, blockers, decisions waiting for VertOurs.
-
-Created during milestone M0, absent before it: `scripts/check.sh`, `CHANGELOG.md`, `docs/internal/PROPOSALS.md`, `docs/DEPENDENCIES.md`. If one is missing, create it when your task needs it, or skip the step that uses it and say so. Until `scripts/check.sh` exists, write "check script not created yet" instead of saying the checks pass.
+- `ROADMAP.md`: the resume block at the top (live state, next action, blockers), what waits for VertOurs, the steps before a version, and the ideas for later.
 
 ## Mode: autonomous
 
@@ -15,8 +12,8 @@ Decide, act, record. Do not wait for approval between tasks. When something is n
 
 Stop and wait for VertOurs only at these points:
 
-1. End of milestone M0 (foundation) and end of milestone M4 (release candidate).
-2. A protected or locked file needs a change (write it in `docs/internal/PROPOSALS.md`, then continue with other work if you can).
+1. A version is ready for its release: VertOurs tries it, merges, and creates the tag.
+2. A protected or locked file needs a change (describe it in `ROADMAP.md`, "Waiting for VertOurs", then continue with other work if you can).
 3. A runtime dependency that is not in the official Mageia 10 repositories.
 4. Anything public or irreversible: repository visibility, tags, releases, contacting Mageia (forum, mailing list, bug tracker), publishing anything.
 5. A choice that contradicts a product rule below.
@@ -27,7 +24,7 @@ When you stop: summary in 5 lines at most, what VertOurs must check, and ONE act
 
 - A blocked action is a limit, not an obstacle to work around. Never look for another way to do what a hook or a deny rule refused.
 - Never change protected files (`.claude/**`, `CLAUDE.md`, `.github/**`: no new file there either), nor locked files once they exist on `main` (list in `.claude/locked-paths.txt`).
-- Never commit on `main`, push to `main` (of this repository; the only exception is the central state sync below, in another repository), force push, rewrite pushed history (no amend or rebase of pushed commits), bypass git hooks, merge a pull request, push tags, create releases, or change repository settings.
+- Never commit on `main`, push to `main`, force push, rewrite pushed history (no amend or rebase of pushed commits), bypass git hooks, merge a pull request, push tags, create releases, or change repository settings.
 - Never run anything as root on VertOurs's machines (no sudo, pkexec, su). In a disposable cloud VM you may install development packages.
 - Tool settings live in their own files (`ruff.toml`, `mypy.ini`, `pytest.ini`, `.coveragerc`), never in `pyproject.toml`. Never weaken a check: no `pragma: no cover`, no bare `# type: ignore` or `# noqa`, no skipped or deleted tests, no lowered thresholds.
 - The repository must be publishable at any time: no personal data (names, addresses, machine names, real screenshots of a personal system), no secrets.
@@ -55,36 +52,19 @@ When you stop: summary in 5 lines at most, what VertOurs must check, and ONE act
 - One task = one goal = one Conventional Commit. No "while I'm here" improvements.
 - For each task:
   1. Re-read the relevant part of `docs/SPEC.md`.
-  2. Write the plan in 3 to 5 lines in `docs/internal/STATE.md` (files, tests).
+  2. Write the plan in 3 to 5 lines in the description of the pull request (files, tests).
   3. Implement. Every new behaviour and every fixed bug gets a test.
   4. Run `bash scripts/check.sh` and read the output before saying done. List what could not be tested automatically (look, feel) as a manual checklist in the PR.
-  5. Update `CHANGELOG.md`, `docs/internal/STATE.md` and the resume block of `ROADMAP.md`.
+  5. Update `CHANGELOG.md` and the resume block of `ROADMAP.md`.
   6. Commit, then push (the VM can disappear at any time).
 - Check versions, APIs, package names, licences and commands against the official source of the day, never from memory. If you cannot, write "to verify".
-- Stuck 3 times on the same problem: record it under Blockers in `docs/internal/STATE.md` and move to the next independent task.
+- Stuck 3 times on the same problem: record it as a blocker in the resume block of `ROADMAP.md` and move to the next independent task.
 - Anything that needs a Mageia mirror and cannot be reached from the session: do it in CI (GitHub Actions) and read the result with `gh run view`.
 - When a milestone meets its definition of done: mark the PR ready, with a description (what, how it was tested, manual test checklist, and the line "Locked files changed: none"), then continue with the next milestone unless it is a stop point.
 
 ## Language
 
 Code, comments, commits, pull requests and documentation: English. Messages to VertOurs in the session: French, short, no em dash (use parentheses or a colon).
-
-## Central state (control tower)
-
-The state of this repository is tracked in the private GitHub repository VertOurs/etats-projets,
-file `claude/etat-arcana.md`. Rules: the `CLAUDE.md` of that repository.
-
-At the end of every big session, and when VertOurs says "synchro":
-1. If VertOurs/etats-projets is reachable, or can be added to the session
-   with write access: update the state following its rules, then commit
-   on its `main` with the message `etat(arcana): synchro du YYYY-MM-DD`.
-   This commit only touches etats-projets, never this repository.
-2. Otherwise: give VertOurs the complete file in a code block.
-
-For details, point to this repository's `docs/internal/STATE.md` if it exists,
-without copying it.
-
-Scope: the rule "never commit on `main`, push to `main`" covers this repository only; this sync is the one allowed commit on another repository's `main`, and `.claude/hooks/guard.py` allows it (only for a clone whose remote is VertOurs/etats-projets). Push it with `git -C <clone of etats-projets> push`: the deny rules of `.claude/settings.json` on `git push origin main` are written for this repository. If a safeguard still refuses it, that is a limit, not an obstacle: do not look for another way, use step 2.
 
 ## Traps to report as soon as you see them
 
