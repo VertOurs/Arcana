@@ -5,7 +5,7 @@ Status: VertOurs's decisions, December 2026. Commands and Mageia package names w
 ## Rules
 
 - A retired tool keeps its entry in Arcana: the entry opens the matching setting of the current desktop, or the replacement below.
-- The first tool of an entry is the one of the desktop when it does the job, otherwise the one of Mageia, otherwise a neutral one (Claude, 2026-12-30, to confirm by VertOurs; ADR 0012). The others stay a choice of the user. The disks were decided one by one (VertOurs, 2026-12-25).
+- The first tool of an entry is the one of the desktop when it does the job, otherwise the one of Mageia, otherwise a neutral one (Claude, 2026-12-30; accepted by VertOurs, 2027-01-02; ADR 0012). The others stay a choice of the user. The disks were decided one by one (VertOurs, 2026-12-25).
 - Tools that do not work are removed clearly rather than kept.
 
 ## Replaced

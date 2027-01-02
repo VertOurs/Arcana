@@ -1,7 +1,7 @@
 # Roadmap
 
 <!-- RESUME:START -->
-**Resume** (updated 2026-12-31)
+**Resume** (updated 2027-01-02)
 
 - Version 1.0.0 is the first published version (`CHANGELOG.md`).
 - Next action (VertOurs): choose what the next version holds, in "After version 1" below. Until then, only fixes go in.
@@ -14,15 +14,7 @@ What Arcana is and what is out of scope: `docs/SPEC.md`. Why it is made this way
 
 Proposals for the protected or locked files: in `scripts/checks/check_versions.py`, the first lines say that the changelog and the AppStream file may have no version yet, "nothing released". Not true any more. Only a comment: nothing depends on it.
 
-To confirm: what follows was chosen by Claude and applied. Each choice is easy to take back, and is explained in the document named beside it.
-
-- The first tool of an entry is the one of the desktop, then the one of Mageia, then a neutral one (ADR 0012; `docs/SPEC.md`, principle 3).
-- The tools that the package recommends: Timeshift on every desktop, print-manager on Plasma (it brings Avahi, which announces the computer on the local network), and no tool for the scanner (ADR 0012).
-- Arcana does not switch the print service on by itself (ADR 0012, "Consequences").
-- Arcana waits thirty minutes for an installation, then no longer opens the tool by itself (ADR 0009, "Missing tool").
-- The right button of the mouse, the Menu key and Shift+F10 open "Choose the tools" on the entry (ADR 0012).
-- The padlock and its texts (ADR 0012), and the fields of the catalog that came with the window of the tools: `asks_password`, `note`, `about_change`, `change_is_risky`, `cancel_status` (ADR 0009). The last one says that the status 255 of Mageia Update is not an error.
-- The French texts written since 0.8.1 (`po/fr.po`), except the four of 0.10.2 that VertOurs accepted on 2026-12-31.
+Choices to confirm: none. VertOurs accepted the last ones, and the French texts, on 2027-01-02.
 
 ## Done
 
